@@ -6,6 +6,8 @@ while read -r image; do
     grep -q 'plymouthd' <<<"$contents"
     grep -q 'themes/arch-os/' <<<"$contents"
     grep -q 'gpu/drm/' <<<"$contents"
+    # A restart from the image, as emergency mode does, starts through it too.
+    grep -q 'usr/local/lib/arch-os/plymouthd-shutdown' <<<"$contents"
 done < <(boot_images)
 
 # Every shutdown splash starts without the boot's delay. Listed, so a renamed

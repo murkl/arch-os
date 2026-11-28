@@ -362,7 +362,7 @@ Every declared variable under its own name, plus:
 | `MODULE_VERSION` | Program version |
 | `DRY_RUN` | `true` on a dry run, unset otherwise |
 
-Tasks, tests and actions run with `lib.sh` loaded and an `ERR` trap: no shebang, no `set -e`, no error handling. Checks and setting functions run without it, their status is the answer. Each runs in its own session without terminal, unless the action has `tty: true`.
+Tasks, tests and actions run with `lib.sh` loaded and an `ERR` trap: no shebang, no `set -e`, no error handling. Checks and setting functions run without it, their status is the answer. Each runs in its own session without terminal, unless the action has `tty: true`. Such an action gets the terminal and runs without trap and log, so only its last status counts.
 
 - **Any non-zero status is a failure**, from a command or the script. `[ "$X" = y ] && do_it` as last line fails where the test is false. A harmless status is allowed by name: `grep x file || allow 1`
 - Inside `$(…)` or `( … )` a failure ends only the subshell, and the enclosing command decides: `x=$(cmd)` fails the script at that line, `echo "$(cmd)"` continues

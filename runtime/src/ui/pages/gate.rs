@@ -9,6 +9,7 @@ use ratatui::layout::Rect;
 use crate::i18n::t;
 use crate::spec::{Action, Shell};
 use crate::ui::draw::{paragraph, put, waiting};
+use crate::ui::pages::Then;
 use crate::ui::{Ctx, Data, Does, Flow, Key, Nav, Page, Tone};
 
 /// Recheck interval: short enough that a plugged-in cable passes before anyone presses r, long
@@ -26,6 +27,8 @@ pub struct GatePage {
     /// The fallback opened by itself once. Reopening it on every return would make the gate
     /// unreachable.
     opened: bool,
+    /// The chain that opened the gate and goes on behind it.
+    then: Then,
 }
 
 pub struct Said {
@@ -37,8 +40,9 @@ pub struct Said {
 }
 
 impl GatePage {
-    pub fn new() -> GatePage {
+    pub fn new(then: Then) -> GatePage {
         GatePage {
+            then,
             at: 0,
             refused: None,
             checking: false,
@@ -190,7 +194,7 @@ impl Page for GatePage {
                 return Flow::Stay;
             }
             ctx.gated = true;
-            return match super::next(ctx) {
+            return match super::after(&self.then, ctx) {
                 Flow::Push(page) => Flow::Replace(page),
                 flow => flow,
             };

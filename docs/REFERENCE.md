@@ -229,7 +229,7 @@ The base is enough for a usable system and small enough to need no upkeep. Every
 | Chosen editor, `man-db`, `man-pages`, `openssh` | Not part of `base` |
 | `linux-firmware`, `sof-firmware`, `wireless-regdb` | `sof-firmware` drives the sound of many laptops. All three are left out in a VM without a passed-through card, since its drivers are in the kernel |
 
-A Wi-Fi network joined in the Installer becomes a NetworkManager connection, so the first boot is online. An 802.1X network has to be joined again.
+A Wi-Fi network joined in the Installer becomes a NetworkManager connection, so the first boot is online. An 802.1X network has to be joined again. The Wi-Fi regulatory domain in `/etc/conf.d/wireless-regdom` follows the time zone's country. **[➜ Arch Wiki](https://wiki.archlinux.org/title/Network_configuration/Wireless#Respecting_the_regulatory_domain)**
 
 Graphics drivers come with GNOME. Each card is detected in sysfs. Mesa, `mesa-utils` and `vulkan-tools` are always installed. **[➜ Arch Wiki](https://wiki.archlinux.org/title/Hardware_video_acceleration)**
 
@@ -402,7 +402,7 @@ From the ISO it asks for keyboard and disk. On its partition it asks for neither
 
 - Before it writes to the EFI partition, it checks it with `fsck.fat`, as the system does at boot
 - It repairs what the Installer of its release series creates, and needs no network for that. **Connect to Wi-Fi** on the dashboard is there for an update or for a download in the shell
-- A rollback builds the new `@` before it touches the old one and keeps the old one as a snapshot, so it can be undone. The next run completes an interrupted rollback
+- A rollback builds the new `@` before it touches the old one and keeps the old one as a snapshot, so it can be undone. The next run completes or undoes an interrupted rollback
 - `systemctl reboot --boot-loader-entry=arch-os-recovery.efi` starts it once. **Recovery** in the app grid does the same after a confirmation that opens on **Cancel**
 
 **Note:** _Without disk encryption, anyone at the machine can open the system from the Recovery, as from any USB stick._

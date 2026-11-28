@@ -174,7 +174,9 @@ impl QuestionPage {
         let Some(answers) = &self.loaded else { return };
         let mut current = ctx.store.get(self.which.name()).to_string();
         if let Which::Setting(s) = self.which {
-            if answers.options.iter().any(|(v, _)| *v == current) {
+            // The list just read counts: it takes back what an earlier one turned down.
+            let listed = |value: &str| answers.options.iter().any(|(v, _)| v == value);
+            if listed(&current) || ctx.store.turned(&s.name).is_some_and(listed) {
                 ctx.store.reoffer(&s.name);
             }
             // An invalid answer is why the question is asked again, so the error shows at once. A

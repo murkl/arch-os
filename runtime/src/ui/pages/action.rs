@@ -9,7 +9,7 @@ use super::confirm::{Outcome, YesNoPage};
 use super::report::{Close, ReportPage};
 use crate::i18n::t;
 use crate::script::{self, Event, Failure, Session};
-use crate::spec::Action;
+use crate::spec::{Action, Shell};
 use crate::ui::detail::Act;
 use crate::ui::draw::waiting;
 use crate::ui::{Ctx, Data, Does, Flow, Key, Page};
@@ -61,6 +61,8 @@ pub struct ActionPage {
     session: Option<Session>,
     /// Result of a simulated or terminal run, applied on the next tick.
     outcome: Option<Result<(), Failure>>,
+    /// The failure, while the fallbacks' requirements are asked.
+    failed: Option<Failure>,
 }
 
 impl ActionPage {
@@ -71,6 +73,7 @@ impl ActionPage {
             started: false,
             session: None,
             outcome: None,
+            failed: None,
         }
     }
 
@@ -134,22 +137,48 @@ impl ActionPage {
                         Close::PopN(self.depth),
                     )));
                 }
-                if let Some(fallback) = ctx.fallback(self.action) {
-                    crate::info!("action {}: opens {}", self.action.id, fallback.id);
-                    return Flow::Replace(page(ctx, fallback, 0, self.depth - 1));
+                // Asked now: what the dashboard last saw may be older than a cable plugged in.
+                let fallbacks: Vec<(&'static Action, Vec<Shell>)> = ctx
+                    .module
+                    .named(&self.action.on_failure)
+                    .into_iter()
+                    .map(|fb| {
+                        let checks = ctx.module.named(&fb.requires);
+                        (fb, checks.iter().map(|a| a.run.clone()).collect())
+                    })
+                    .collect();
+                if fallbacks.is_empty() {
+                    return self.fail(f, ctx);
                 }
-                let said = self.action.error.as_ref().map(|e| ctx.expand(&t(e)));
-                let depth = self.depth;
-                let acts = vec![Act::new(t("Back"), move |_| Flow::PopN(depth)).does(Does::Back)];
-                Flow::Replace(Box::new(super::failure::FailurePage::new(
-                    format!("failure {}", self.action.id),
-                    t(&self.action.title),
-                    said,
-                    f,
-                    acts,
-                )))
+                let env = ctx.env();
+                self.failed = Some(f);
+                ctx.spawn(move || {
+                    let has =
+                        |checks: &[Shell]| checks.iter().all(|c| script::guard(c, &env).is_ok());
+                    Data::Fallback(
+                        fallbacks
+                            .into_iter()
+                            .find(|(_, c)| has(c))
+                            .map(|(fb, _)| fb),
+                    )
+                });
+                Flow::Stay
             }
         }
+    }
+
+    /// The failure page, with the action's own words above what the script said.
+    fn fail(&self, f: Failure, ctx: &Ctx) -> Flow {
+        let said = self.action.error.as_ref().map(|e| ctx.expand(&t(e)));
+        let depth = self.depth;
+        let acts = vec![Act::new(t("Back"), move |_| Flow::PopN(depth)).does(Does::Back)];
+        Flow::Replace(Box::new(super::failure::FailurePage::new(
+            format!("failure {}", self.action.id),
+            t(&self.action.title),
+            said,
+            f,
+            acts,
+        )))
     }
 }
 
@@ -187,11 +216,23 @@ impl Page for ActionPage {
         Flow::Stay
     }
 
-    fn data(&mut self, data: Data, _: &mut Ctx) -> Flow {
-        if let Data::Done(result) = data {
-            self.outcome = Some(result.map_err(|f| *f));
+    fn data(&mut self, data: Data, ctx: &mut Ctx) -> Flow {
+        match (data, self.failed.take()) {
+            (Data::Done(result), failed) => {
+                self.failed = failed;
+                self.outcome = Some(result.map_err(|f| *f));
+                Flow::Stay
+            }
+            (Data::Fallback(Some(fallback)), Some(_)) => {
+                crate::info!("action {}: opens {}", self.action.id, fallback.id);
+                Flow::Replace(page(ctx, fallback, 0, self.depth - 1))
+            }
+            (Data::Fallback(None), Some(f)) => self.fail(f, ctx),
+            (_, failed) => {
+                self.failed = failed;
+                Flow::Stay
+            }
         }
-        Flow::Stay
     }
 
     fn tick(&mut self, ctx: &mut Ctx) -> Flow {

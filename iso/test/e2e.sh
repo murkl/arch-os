@@ -45,6 +45,9 @@ for tool in qemu-system-x86_64 qemu-img ssh ssh-keygen tesseract shellcheck; do
     command -v "$tool" >/dev/null || { echo "Error: ${tool} not found, see docs/CONTRIBUTING.md" >&2 && exit 1; }
 done
 [ -f "$OVMF_CODE" ] || { echo "Error: no OVMF firmware at ${OVMF_CODE}. Install edk2-ovmf." >&2 && exit 1; }
+# Without its language tesseract reads nothing, and the check for a login passes.
+languages="$(tesseract --list-langs 2>&1)" || true
+grep -qx eng <<<"$languages" || { echo "Error: tesseract lacks English. Install tesseract-data-eng." >&2 && exit 1; }
 
 rm -rf "$WORK"
 mkdir -p "$WORK"
@@ -465,6 +468,22 @@ EOF
     say "Made a subvolume inside the system"
 }
 
+# Signs a file after the newest snapshot, as fwupd's updater installed later. No
+# snapshot holds it, so a rollback must take it off sbctl's list.
+signed_file() {
+    live bash -s <<EOF
+set -euo pipefail
+$(declare -f close_luks)
+printf '%s' '${PASSWORD}' | cryptsetup open ${DISK}2 e2e-signed
+mount -t btrfs -o subvol=@ /dev/mapper/e2e-signed /mnt
+cp /mnt/usr/lib/systemd/boot/efi/systemd-bootx64.efi /mnt/usr/lib/e2e.efi
+arch-chroot /mnt sbctl sign -s /usr/lib/e2e.efi
+umount /mnt
+close_luks e2e-signed
+EOF
+    say "Signed a file no snapshot holds"
+}
+
 # Marks the EFI partition as not cleanly unmounted, at the FAT32 dirty flag, as a
 # start broken during a write leaves it. The repair checks it before writing.
 esp_dirty() {
@@ -724,6 +743,7 @@ until_ok "$BOOT_TIMEOUT" "ssh into the live image" live true
 live systemctl stop arch-os
 images_in_efi_linux
 nested_subvolume
+signed_file
 loader_gone
 esp_dirty
 live "printf \"MODULE_LANGUAGE='en'\nARCH_OS_RECOVERY_KEYMAP='us'\nARCH_OS_RECOVERY_DISK='${DISK}'\n\" >/opt/arch-os/recovery.conf"

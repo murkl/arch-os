@@ -35,23 +35,8 @@ pub struct LeavePage {
 
 impl LeavePage {
     pub fn new(ctx: &Ctx, bare: bool, running: bool) -> LeavePage {
-        let mut rows: Vec<Row<Way>> = Vec::new();
-        if running {
-            rows.push(Row::new(Way::Back, label(Way::Back, ctx)));
-        }
-        rows.extend(ctx.rows(&ctx.module.on.leave).into_iter().map(|a| {
-            Row::new(Way::Action(a), label(Way::Action(a), ctx)).describe(t(&a.description))
-        }));
-        let help = if ctx.kiosk {
-            t("Restarts this program. All answers are kept.")
-        } else {
-            t("Closes this program. The machine keeps running.")
-        };
-        rows.push(Row::new(Way::Exit, label(Way::Exit, ctx)).describe(help));
-        let mut list = List::new(rows);
-        list.described = !bare;
         LeavePage {
-            list,
+            list: ways(ctx, bare, running),
             bare,
             doing: None,
             failed: None,
@@ -192,6 +177,8 @@ impl Page for LeavePage {
         match (data, &self.doing) {
             (Data::Halted, Some((way, None))) => {
                 let way = *way;
+                // No run is left to go back to, should the row fail.
+                self.list = ways(ctx, self.bare, false);
                 self.carry_out(way, ctx)
             }
             _ => Flow::Stay,
@@ -224,6 +211,28 @@ impl Page for LeavePage {
     fn animating(&self, _: &Ctx) -> bool {
         self.doing.is_some()
     }
+}
+
+/// The ways out, behind the way back while a run goes on.
+fn ways(ctx: &Ctx, bare: bool, running: bool) -> List<Way> {
+    let mut rows: Vec<Row<Way>> = Vec::new();
+    if running {
+        rows.push(Row::new(Way::Back, label(Way::Back, ctx)));
+    }
+    rows.extend(
+        ctx.rows(&ctx.module.on.leave).into_iter().map(|a| {
+            Row::new(Way::Action(a), label(Way::Action(a), ctx)).describe(t(&a.description))
+        }),
+    );
+    let help = if ctx.kiosk {
+        t("Restarts this program. All answers are kept.")
+    } else {
+        t("Closes this program. The machine keeps running.")
+    };
+    rows.push(Row::new(Way::Exit, label(Way::Exit, ctx)).describe(help));
+    let mut list = List::new(rows);
+    list.described = !bare;
+    list
 }
 
 /// Row name, also the page title while the row runs.

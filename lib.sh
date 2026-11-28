@@ -687,10 +687,10 @@ retried() {
 
 # A repeat refreshes the databases first: a package the mirrors replaced since
 # the last sync fails the same way every time. With -u, since Arch supports no
-# partial upgrade.
+# partial upgrade. Not beside a caller's own -yu: given twice, pacman downgrades.
 pacman_attempt() {
     local operation=-S
-    [ "$attempt" -gt 1 ] && operation=-Syu
+    [ "$attempt" -gt 1 ] && [[ " $* " != *" -yu "* ]] && operation=-Syu
     arch-chroot "$MNT" pacman "$operation" --noconfirm --needed "$@"
 }
 
