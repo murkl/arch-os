@@ -44,8 +44,16 @@ WORK_DIR="$(realpath -m "${WORK_DIR:-/var/tmp/arch-os-iso-work}")"
 PLYMOUTH_THEME_REPO="https://github.com/murkl/plymouth-theme-arch-os"
 PLYMOUTH_THEME_REF="b1b784e55b74535afb61f66b85f4c0e916497e4d"
 
-# Console palette by slot and the reason for each boot argument:
-# docs/CONTRIBUTING.md#console. LIVE_ARGS go on every entry that starts Linux.
+# Console palette by slot: docs/CONTRIBUTING.md#console. LIVE_ARGS go on every
+# entry that starts Linux:
+#   nomodeset draws splash and interface on the firmware framebuffer, since the
+#     ram disk carries no graphics driver
+#   systemd.condition_needs_update=0, since the build ran ldconfig, sysusers
+#     and hwdb, which would run again at every boot
+#   fbcon=nodefer hands the console the screen at boot, not only with the
+#     interface
+# plymouth.ignore-serial-consoles, since every VM has a serial console, which
+# switches Plymouth to text.
 CONSOLE_RED=46,191,163,235,94,180,136,216,174,191,163,235,69,180,143,236
 CONSOLE_GRN=52,97,190,203,129,142,192,222,181,97,190,203,169,142,188,239
 CONSOLE_BLU=64,106,140,139,172,173,208,233,195,106,140,139,218,173,187,244

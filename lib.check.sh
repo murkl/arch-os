@@ -429,6 +429,11 @@ EOF
 (installs=1 offline=0 && as_action && PATH="${templates}/bin:${PATH}" chroot_pacman_install x) >/dev/null 2>&1 || true
 expect "chroot_pacman_install's operation per attempt" "$(sort "$operations" | uniq -c | paste -sd' ' | tr -s ' ')" " 1 -S $((RETRIES - 1)) -Syu"
 
+# A caller's own -yu stays single on a repeat.
+: >"$operations"
+(installs=1 offline=0 && as_action && PATH="${templates}/bin:${PATH}" chroot_pacman_install -yu) >/dev/null 2>&1 || true
+expect "chroot_pacman_install -yu's operation per attempt" "$(sort "$operations" | uniq -c | paste -sd' ' | tr -s ' ')" " ${RETRIES} -S"
+
 # An AUR build takes the passwordless sudo rule back however it ends. Offline
 # and an unreachable AUR end the task with the module's status.
 chroot_pacman_install() { :; }

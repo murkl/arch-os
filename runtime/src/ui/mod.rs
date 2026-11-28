@@ -177,6 +177,8 @@ pub enum Data {
     Unoffered(pages::dashboard::Unoffered),
     Tried(pages::password::Tried),
     Done(Result<(), Box<Failure>>),
+    /// The first fallback of a failed action this machine has right now.
+    Fallback(Option<&'static spec::Action>),
     /// Everything running behind the leaving page has stopped.
     Halted,
 }
@@ -435,11 +437,6 @@ impl Ctx {
             .into_iter()
             .filter(|a| self.has(a))
             .collect()
-    }
-
-    /// First `on_failure` action this machine has.
-    pub fn fallback(&self, action: &spec::Action) -> Option<&'static spec::Action> {
-        self.rows(&action.on_failure).into_iter().next()
     }
 
     /// Checks requirements off the drawing thread. Old results stay until replaced, so rows do not

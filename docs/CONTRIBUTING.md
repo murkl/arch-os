@@ -144,7 +144,7 @@ Translate every `msgstr` and open a pull request. The language appears on the fi
 
 ## Images
 
-`iso/build.sh` builds the Recovery image from Arch's `baseline` profile, then the ISO from `releng`, around the built program. Images carry the version the program reports. The ISO label is `ARCH_OS_` and that version in uppercase.
+`iso/build.sh` builds the Recovery image from Arch's `baseline` profile, then the ISO from `releng`, around the built program. Images carry the version the program reports. The ISO label is `ARCH_OS_` and that version, such as `ARCH_OS_2_1_0`.
 
 ```
 iso/build.sh <arch-os> <dist-dir>                 Recovery image, then the ISO

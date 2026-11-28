@@ -44,6 +44,15 @@ btrfs subvolume delete --recursive "${BTRFS_TOP}/@"
 mv "${BTRFS_TOP}/@.new" "${BTRFS_TOP}/@"
 mount_target
 
+# sbctl's list of files to sign came with the keys. An entry for a file the
+# snapshot lacks, such as an updater installed later, fails every signing.
+signed="${MNT}/var/lib/sbctl/files.json"
+if [ -s "$signed" ]; then
+    while IFS= read -r file; do
+        arch-chroot "$MNT" test -e "$file" || arch-chroot "$MNT" sbctl remove-file "$file"
+    done < <(jq -r 'keys[]' "$signed")
+fi
+
 # A lock left by the breaking transaction would block further repairs.
 rm -f "${MNT}/var/lib/pacman/db.lck"
 

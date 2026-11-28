@@ -66,8 +66,14 @@ impl Store {
         self.dry_run
     }
 
-    pub fn exists(&self) -> bool {
-        self.path.exists()
+    /// No answer beyond those asked before the profiles, whatever the file holds: choosing the
+    /// language writes it already.
+    pub fn untouched(&self) -> bool {
+        self.module
+            .settings
+            .iter()
+            .filter(|s| !s.first && !s.kind.secret() && !s.derived())
+            .all(|s| self.get(&s.name) == s.default)
     }
 
     pub fn get(&self, name: &str) -> &str {
@@ -137,11 +143,12 @@ impl Store {
     }
 
     /// Back to defaults without a file, so the next run is a first run. The log stays, it records
-    /// what was done to the machine.
+    /// what was done to the machine, and so does what was read off it, which nothing reads again.
     pub fn reset(&mut self) -> std::io::Result<()> {
-        for s in &self.module.settings {
+        for s in self.module.settings.iter().filter(|s| !s.derived()) {
             self.values.insert(s.name.clone(), s.default.clone());
         }
+        self.unoffered.clear();
         match std::fs::remove_file(&self.path) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
             _ => Ok(()),
@@ -214,6 +221,11 @@ impl Store {
 
     pub fn reoffer(&mut self, name: &str) {
         self.unoffered.remove(name);
+    }
+
+    /// The value a reread list turned down for the answer.
+    pub fn turned(&self, name: &str) -> Option<&str> {
+        self.unoffered.get(name).map(String::as_str)
     }
 
     /// The error for an invalid value. Typed and hand-edited values follow the same rules.
@@ -397,6 +409,16 @@ mod tests {
         );
     }
 
+    /// What was read off the machine is no answer, and nothing reads it again after a reset.
+    #[test]
+    fn a_reset_keeps_what_was_read_off_the_machine() {
+        let mut s = store("derived");
+        s.set("TUX_VM", "false");
+        s.set("TUX_HOST", "tuxbox");
+        s.reset().unwrap();
+        assert_eq!((s.get("TUX_VM"), s.get("TUX_HOST")), ("false", ""));
+    }
+
     #[test]
     fn an_open_list_takes_a_custom_entry() {
         let files: Vec<(&'static str, &'static [u8])> = spec::tests::fixture()
@@ -522,7 +544,9 @@ mod tests {
         s.forget();
         assert_eq!(s.get("TUX_PASSWORD"), "");
         s.reset().unwrap();
-        assert!(!s.exists() && s.get("TUX_HOST").is_empty() && s.get("TUX_ENCRYPT") == "true");
+        assert!(
+            !s.path().exists() && s.get("TUX_HOST").is_empty() && s.get("TUX_ENCRYPT") == "true"
+        );
     }
 
     #[test]

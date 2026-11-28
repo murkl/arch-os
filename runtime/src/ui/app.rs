@@ -30,8 +30,8 @@ impl App {
         console: bool,
     ) -> std::io::Result<App> {
         let mut store = Store::new(start.module, dir, start.dry_run);
-        let first = !store.exists();
         store.load()?;
+        let first = store.untouched();
         // Without a log the program still runs, and a failure page names no log.
         let _ = crate::log::init(store.log());
         crate::info!(
@@ -39,13 +39,14 @@ impl App {
             crate::i18n::t(&start.module.title),
             crate::version::version()
         );
-        // A saved language applies at once. Otherwise English stays until the language page asks,
-        // or for good where there is only one.
-        let settled = crate::i18n::matched(&store.language).is_some();
+        // A saved language applies at once, as its catalog's code, so a locale written by hand
+        // speaks the same language to the interface and the scripts. Otherwise English stays until
+        // the language page asks, or for good where there is only one.
+        let code = crate::i18n::matched(&store.language);
+        let settled = code.is_some();
+        store.language = code.unwrap_or(crate::i18n::SOURCE).to_string();
         if settled {
             crate::i18n::set(&store.language);
-        } else {
-            store.language = crate::i18n::SOURCE.to_string();
         }
         let trace = match &start.trace {
             Some(path) => crate::trace::Trace::open(path)
@@ -215,7 +216,13 @@ impl App {
                 self.deliver(id, |page, ctx| page.data(data, ctx));
             }
             Msg::Run(id, event) => self.deliver(id, |page, ctx| page.run(event, ctx)),
-            Msg::Status(pass) => self.ctx.status = Some(pass),
+            Msg::Status(pass) => {
+                // What a requirement said may rest on the same state, such as a cable.
+                if self.ctx.status.is_some_and(|was| was != pass) {
+                    self.ctx.look();
+                }
+                self.ctx.status = Some(pass);
+            }
             Msg::Offered(id, yes) => {
                 self.ctx.offered.insert(id, yes);
             }
@@ -234,11 +241,11 @@ impl App {
         if let Some(by) = self.ctx.halt.take() {
             let mut scripts: Vec<crate::script::Session> = Vec::new();
             for (id, page) in self.pages.iter_mut().filter(|(id, _)| *id != by) {
-                if let Some(script) = page.stop(&mut self.ctx) {
-                    scripts.push(script);
-                    // What its run asked for before the stop is void.
+                // What a run asked for before the stop is void, also between two scripts.
+                if page.running() {
                     self.waiting.retain(|(w, _)| w != id);
                 }
+                scripts.extend(page.stop(&mut self.ctx));
             }
             self.ctx.page = by;
             self.ctx.spawn(move || {
@@ -1438,6 +1445,65 @@ pub mod tests {
         );
     }
 
+    /// Also where the way out then fails and the page closes over the stopped run.
+    #[test]
+    fn a_run_stopped_for_a_way_out_asks_nothing_more() {
+        let _lang = crate::i18n::LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        crate::i18n::set("en");
+        let (mut app, mut term, rx) = app_with(&[("run: restart()", "run: broken()")], false);
+        answered(&mut app);
+        let run = Box::new(pages::run::RunPage::new(&app.ctx));
+        open(&mut app, run);
+        screen(&mut app, &mut term);
+        press(&mut app, &[Key::Esc]);
+        settle(&mut app, &mut term, &rx);
+        assert_eq!(app.titles().last().unwrap(), "Leave");
+        press(&mut app, &[Key::Down, Key::Enter]);
+        settle(&mut app, &mut term, &rx);
+        let shown = screen(&mut app, &mut term);
+        assert!(
+            shown.contains("Exit code") && !shown.contains("Back to the run"),
+            "{shown}"
+        );
+        press(&mut app, &[Key::Esc]);
+        settle(&mut app, &mut term, &rx);
+        assert_ne!(app.titles().last().unwrap(), "Snapshot");
+    }
+
+    /// What a requirement said may rest on the state the status watches, such as a cable.
+    #[test]
+    fn a_status_that_turns_asks_the_requirements_again() {
+        let _lang = crate::i18n::LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        crate::i18n::set("en");
+        let (mut app, mut term, rx) = app_with(&[("run: is_root()", "run: join()")], false);
+        app.ctx.offered.insert("net".into(), false);
+        app.handle(Msg::Status(false));
+        settle(&mut app, &mut term, &rx);
+        assert_eq!(app.ctx.offered.get("net"), Some(&false));
+        app.handle(Msg::Status(true));
+        settle(&mut app, &mut term, &rx);
+        assert_eq!(app.ctx.offered.get("net"), Some(&true));
+    }
+
+    /// Whatever the answer in between: the list just read is what counts.
+    #[test]
+    fn a_value_its_list_offers_again_is_taken() {
+        let _lang = crate::i18n::LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        crate::i18n::set("en");
+        let (mut app, mut term, rx) = app(false);
+        answered(&mut app);
+        app.ctx.store.unoffer("TUX_DISK");
+        app.ctx.store.set("TUX_DISK", "sdq");
+        let disk = app.ctx.module.setting("TUX_DISK").unwrap();
+        let page = pages::question::QuestionPage::setting(disk, pages::Then::Pop);
+        open(&mut app, Box::new(page));
+        settle(&mut app, &mut term, &rx);
+        press(&mut app, &[Key::Char('g'), Key::Enter]);
+        settle(&mut app, &mut term, &rx);
+        let shown = screen(&mut app, &mut term);
+        assert_eq!(app.ctx.store.get("TUX_DISK"), "sda", "{shown}");
+    }
+
     /// The footer names what enter does on the row under the cursor.
     #[test]
     fn enter_is_named_after_the_row_it_is_on() {
@@ -1822,6 +1888,26 @@ pub mod tests {
         assert!(shown.contains(refused) && !app.ctx.gated, "{shown}");
     }
 
+    /// Not back to the dashboard, where the work would have to be started again.
+    #[test]
+    fn a_requirement_that_passes_at_the_start_leads_on_to_the_work() {
+        let _lang = crate::i18n::LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        crate::i18n::set("en");
+        let (mut app, mut term, rx) = app_with(&[("run: is_root()", "run: join()")], false);
+        answered(&mut app);
+        app.ctx.gated = false;
+        screen(&mut app, &mut term);
+        press(&mut app, &[Key::Enter]);
+        settle(&mut app, &mut term, &rx);
+        assert!(app.ctx.gated);
+        assert_eq!(
+            app.titles().last().unwrap(),
+            "Password",
+            "{:?}",
+            app.titles()
+        );
+    }
+
     /// Nothing runs behind a report.
     #[test]
     fn leaving_over_a_report_warns_of_no_run() {
@@ -2013,6 +2099,35 @@ pub mod tests {
         assert_eq!(app.depth(), 1);
     }
 
+    /// Asked at that moment: what the dashboard last saw may be older than a cable plugged in.
+    #[test]
+    fn a_failed_action_asks_its_fallbacks_requirements_anew() {
+        let _lang = crate::i18n::LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        crate::i18n::set("en");
+        let (mut app, mut term, rx) = app_with(
+            &[
+                ("run: is_root()", "run: join()"),
+                (
+                    "    run: note()\n",
+                    "    run: broken()\n    on:\n      failure: [net]\n",
+                ),
+            ],
+            false,
+        );
+        answered(&mut app);
+        app.ctx.offered.insert("net".into(), false);
+        screen(&mut app, &mut term);
+        press(&mut app, &[Key::Char('f')]);
+        type_text(&mut app, "note");
+        press(&mut app, &[Key::Enter]);
+        settle(&mut app, &mut term, &rx);
+        type_text(&mut app, "hi");
+        press(&mut app, &[Key::Enter]);
+        settle(&mut app, &mut term, &rx);
+        let shown = screen(&mut app, &mut term);
+        assert_eq!(app.depth(), 1, "the fallback did not run:\n{shown}");
+    }
+
     /// The leave page on a bare first page is bare too, and esc has nothing to go back to.
     #[test]
     fn leaving_from_the_first_page_stays_bare() {
@@ -2040,29 +2155,29 @@ pub mod tests {
         assert_eq!(app.titles().last().unwrap(), "");
     }
 
+    /// The program on the real product, started beside the answer file given.
+    fn started(conf: Option<&str>) -> App {
+        let module = crate::spec::loaded().modules.first().unwrap();
+        let dir = std::env::temp_dir().join(format!("app-new-{}", crate::script::tests::unique()));
+        std::fs::create_dir_all(&dir).unwrap();
+        if let Some(conf) = conf {
+            std::fs::write(dir.join(format!("{}.conf", module.id)), conf).unwrap();
+        }
+        let (tx, _rx) = std::sync::mpsc::channel();
+        let start = Start {
+            module,
+            dry_run: true,
+            kiosk: false,
+            unattended: false,
+            trace: None,
+        };
+        App::new(start, &dir, tx, Arc::new(|| {}), false).unwrap()
+    }
+
     #[test]
     fn a_kept_language_skips_the_first_page() {
         let _lang = crate::i18n::LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        let module = crate::spec::loaded().modules.first().unwrap();
-        let depth = |conf: Option<&str>| {
-            let dir =
-                std::env::temp_dir().join(format!("app-new-{}", crate::script::tests::unique()));
-            std::fs::create_dir_all(&dir).unwrap();
-            if let Some(conf) = conf {
-                std::fs::write(dir.join(format!("{}.conf", module.id)), conf).unwrap();
-            }
-            let (tx, _rx) = std::sync::mpsc::channel();
-            let start = Start {
-                module,
-                dry_run: true,
-                kiosk: false,
-                unattended: false,
-                trace: None,
-            };
-            App::new(start, &dir, tx, Arc::new(|| {}), false)
-                .unwrap()
-                .depth()
-        };
+        let depth = |conf: Option<&str>| started(conf).depth();
         let asked = if crate::i18n::langs().len() > 1 { 3 } else { 2 };
         assert_eq!(
             depth(None),
@@ -2073,6 +2188,43 @@ pub mod tests {
             depth(Some("MODULE_LANGUAGE='en'\n")),
             2,
             "the dashboard and the wordmark"
+        );
+    }
+
+    /// Choosing the language writes the file already, with the profiles still to come.
+    #[test]
+    fn a_file_without_an_answer_is_a_first_run() {
+        let _lang = crate::i18n::LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let module = crate::spec::loaded().modules.first().unwrap();
+        let asked = module
+            .settings
+            .iter()
+            .find(|s| !s.first && !s.kind.secret() && !s.derived())
+            .unwrap();
+        assert!(started(Some("MODULE_LANGUAGE='en'\n")).ctx.first);
+        let answered = format!("MODULE_LANGUAGE='en'\n{}='answered'\n", asked.name);
+        assert!(!started(Some(&answered)).ctx.first);
+    }
+
+    /// A language edited by hand as a locale speaks its catalog, and the scripts get its code.
+    #[test]
+    fn a_kept_language_written_as_a_locale_speaks_its_catalog() {
+        let _lang = crate::i18n::LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let Some(other) = crate::i18n::langs()
+            .into_iter()
+            .map(|l| l.code)
+            .find(|code| *code != crate::i18n::SOURCE)
+        else {
+            return;
+        };
+        let locale = format!("{}_{}.UTF-8", other, other.to_uppercase());
+        let app = started(Some(&format!("MODULE_LANGUAGE='{locale}'\n")));
+        let spoken = crate::i18n::current().code.clone();
+        crate::i18n::set(crate::i18n::SOURCE);
+        assert_eq!(app.depth(), 2, "the dashboard and the wordmark");
+        assert_eq!(
+            (spoken.as_str(), app.ctx.store.language.as_str()),
+            (other.as_str(), other.as_str())
         );
     }
 
@@ -2153,7 +2305,7 @@ pub mod tests {
                 module.setting("TUX_PASSWORD").unwrap(),
                 pages::Then::Pop,
             )),
-            Box::new(pages::gate::GatePage::new()),
+            Box::new(pages::gate::GatePage::new(pages::Then::Opening)),
             Box::new(pages::presets::PresetsPage::new()),
             Box::new(pages::confirm::YesNoPage::reset()),
             Box::new(pages::report::ReportPage::new(

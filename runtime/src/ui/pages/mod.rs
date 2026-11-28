@@ -55,7 +55,7 @@ pub fn next(ctx: &mut Ctx) -> Flow {
         return Flow::Push(Box::new(question::QuestionPage::setting(s, Then::Opening)));
     }
     if !ctx.gated && !ctx.module.requires.is_empty() && !ctx.store.dry_run() {
-        return Flow::Push(Box::new(gate::GatePage::new()));
+        return Flow::Push(Box::new(gate::GatePage::new(Then::Opening)));
     }
     if ctx.first && !ctx.presets_seen && !ctx.module.presets.is_empty() {
         return Flow::Push(Box::new(presets::PresetsPage::new()));
@@ -75,7 +75,7 @@ pub fn next(ctx: &mut Ctx) -> Flow {
 /// still holds the work back.
 pub fn start(ctx: &mut Ctx) -> Flow {
     if !ctx.gated && !ctx.module.requires.is_empty() && !ctx.store.dry_run() {
-        return Flow::Push(Box::new(gate::GatePage::new()));
+        return Flow::Push(Box::new(gate::GatePage::new(Then::Start)));
     }
     if let Some(s) = ctx.store.missing().first() {
         return Flow::Push(Box::new(question::QuestionPage::setting(s, Then::Start)));

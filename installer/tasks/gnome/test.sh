@@ -37,7 +37,10 @@ else
     has_command gnome-software
 fi
 
-arch-chroot "$MNT" systemctl --global is-enabled pipewire.socket pipewire-pulse.socket wireplumber.service >/dev/null
+# One at a time: is-enabled exits 0 where any of several units is enabled.
+for unit in pipewire.socket pipewire-pulse.socket wireplumber.service; do
+    arch-chroot "$MNT" systemctl --global is-enabled "$unit" >/dev/null
+done
 
 # rtkit starts through D-Bus activation and has no service to enable.
 [ -f "${MNT}/usr/share/dbus-1/system-services/org.freedesktop.RealtimeKit1.service" ]
