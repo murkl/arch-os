@@ -30,13 +30,8 @@ kernel_args() {
     # https://wiki.archlinux.org/title/Silent_boot
     args+=(quiet vt.global_cursor_default=0 loglevel=3 rd.udev.log_level=3 systemd.show_status=auto)
 
-    # With encryption the passphrase prompt comes first: the splash waits for
-    # the GPU driver, and 3 s, longer than the disk takes to appear.
     if [ "$ARCH_OS_BOOTSPLASH_ENABLED" = "true" ]; then
         args+=(splash plymouth.ignore-serial-consoles)
-        if [ "$ARCH_OS_ENCRYPTION_ENABLED" = "true" ]; then
-            args+=(plymouth.use-simpledrm=0 plymouth.splash-delay=3)
-        fi
     fi
 
     [ -n "$ARCH_OS_KERNEL_ARGS" ] && args+=("$ARCH_OS_KERNEL_ARGS")
