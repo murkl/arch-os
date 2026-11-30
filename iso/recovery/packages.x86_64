@@ -18,7 +18,7 @@ mkinitcpio-archiso
 plymouth
 psmisc
 
-# Wi-Fi on demand: iwd starts once a card is asked for, see wifi_station in
+# Wi-Fi on demand: iwd starts once a card is asked for, see iwd_station in
 # lib.sh. Firmware of the default set's wireless cards, pacman.conf drops the
 # rest of those packages.
 iwd

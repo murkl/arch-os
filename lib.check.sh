@@ -361,6 +361,43 @@ done <<'EOF'
 0 no
 EOF
 
+# iwd's objects and a station's networks as busctl prints them: an access point,
+# the station, a name with spaces and one name under two kinds of security.
+network() { printf '"/net/connman/iwd/0/4/%s":{"net.connman.iwd.Network":{"Name":{"type":"s","data":"%s"}}}' "$1" "$2"; }
+device() {
+    printf '"/net/connman/iwd/0/%s":{"net.connman.iwd.Device":{"Name":{"type":"s","data":"%s"},"Mode":{"type":"s","data":"%s"}}%s}' \
+        "$1" "$2" "$3" "${4:-}"
+}
+station=',"net.connman.iwd.Station":{"Scanning":{"type":"b","data":false},"State":{"type":"s","data":"disconnected"}}'
+access_point="$(device 3 wlan1 ap)"
+objects="{\"type\":\"a{oa{sa{sv}}}\",\"data\":[{\"/net/connman/iwd\":{\"net.connman.iwd.AgentManager\":{}},${access_point},$(device 4 wlan0 station "$station"),$(network 486f6d65_psk Home),$(network 486f6d65_open Home),$(network 436f66666565_open 'Coffee Bar Free')}]}"
+ordered='{"type":"a(on)","data":[[["/net/connman/iwd/0/4/486f6d65_psk",-4500],["/net/connman/iwd/0/4/436f66666565_open",-6100],["/net/connman/iwd/0/4/486f6d65_open",-7000],["/net/connman/iwd/0/4/gone_psk",-8000]]]}'
+
+# In a subshell, so the stand-ins end with it. Scan fails as during a scan.
+(
+    has_wifi_card() { :; }
+    on_live_image() { return 1; }
+    sleep() { :; }
+    busctl() {
+        case "$*" in
+        *GetManagedObjects) printf '%s\n' "$listed" ;;
+        *GetOrderedNetworks) printf '%s\n' "$order" ;;
+        *Scanning) echo '{"type":"b","data":false}' ;;
+        *Scan) return 1 ;;
+        esac
+    }
+    DRY_RUN=false
+    for layout in compact spaced; do
+        listed="$objects" order="$ordered"
+        [ "$layout" = compact ] || listed="$(jq . <<<"$objects")" order="$(jq . <<<"$ordered")"
+        expect "wifi_station, ${layout}" "$(wifi_station)" wlan0
+        expect "options_wifi_networks, ${layout}" "$(options_wifi_networks)" $'Home\nCoffee Bar Free'
+    done
+    listed="{\"type\":\"a{oa{sa{sv}}}\",\"data\":[{${access_point}}]}"
+    expect "wifi_station with an access point only" "$(wifi_station)" ""
+    exit "$status"
+) || status=1
+
 # ─── The firmware ────────────────────────────────────────────────────────────
 
 # Four attribute bytes, then the value. - for a firmware without the variable.

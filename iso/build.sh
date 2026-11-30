@@ -311,7 +311,7 @@ ${SUDO} rm -rf "$readback"
 
 # Every command the scripts call is present, and pacman.conf removed no module
 # a repair may load. The ISO shares kernel and pacman.conf, so this covers it.
-for command in arch-chroot blkid blockdev bootctl btrfs cmp cryptsetup curl file findmnt fsck.fat fuser ip iwctl jq loadkeys localectl lsblk mount mountpoint setfont sha256sum swapoff tar umount; do
+for command in arch-chroot blkid blockdev bootctl btrfs busctl cmp cryptsetup curl file findmnt fsck.fat fuser ip iwctl jq loadkeys localectl lsblk mount mountpoint setfont sha256sum swapoff tar umount; do
     [ -x "${recovery_root}/usr/bin/${command}" ] || { echo "Error: the Recovery has no ${command}" >&2 && exit 1; }
 done
 # Enabled units, as systemd reads the links: the Recovery, the wired network
@@ -414,7 +414,7 @@ cp pacman.conf "$ISO_PROFILE/"
 # releng's units and files for the dropped packages, and its Memtest86+ entry,
 # each one gone already where releng no longer ships it. A link releng adds for
 # a dropped package fails the dangling link check below. iwd starts on demand as
-# on the Recovery: wifi_station in lib.sh, iwctl through D-Bus.
+# on the Recovery: iwd_station in lib.sh, iwctl through D-Bus.
 airootfs="${ISO_PROFILE}/airootfs"
 rm -rf "${airootfs}/etc/systemd/system/cloud-init.target.wants" \
     "${airootfs}/etc/systemd/system/sockets.target.wants/pcscd.socket" \

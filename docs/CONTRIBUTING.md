@@ -167,7 +167,7 @@ make smoke ISO=path/to.iso RECOVERY=path/to/recovery-dir
 make e2e ISO=path/to.iso START=desktop
 ```
 
-`make smoke` boots each image under QEMU and OVMF and works its first page. `make e2e` installs a Core with disk encryption, Secure Boot and Recovery, boots it, uses up its tries, rolls back, rebuilds and rewrites the Recovery from the ISO. `START=desktop` installs the Desktop profile up to GNOME's login screen. Both read pages from the interface's trace, never off the screen. **[➜ Trace](../runtime/README.md#trace)**
+`make smoke` boots each image under QEMU and OVMF and works its first page. `make e2e` joins a Wi-Fi network on simulated radios, installs a Core with disk encryption, Secure Boot and Recovery, boots it, uses up its tries, rolls back, rebuilds and rewrites the Recovery from the ISO. `START=desktop` installs the Desktop profile up to GNOME's login screen. Both read pages from the interface's trace, never off the screen. **[➜ Trace](../runtime/README.md#trace)**
 
 **Note:** _Frames and logs land in `dist/smoke/` and `dist/e2e/`._
 

@@ -565,6 +565,57 @@ recovery_dashboard() {
     cut_power
 }
 
+# lib.sh's Wi-Fi functions on the live image, under the runtime's rules for a
+# function: the kernel simulates three radios, iwd is the station on one and
+# the access point on the two others. Everything goes again, so the
+# installation starts as on a machine without a card.
+wifi() {
+    {
+        cat "$(dirname "$0")/../../lib.sh"
+        cat <<'EOF'
+set -Eo pipefail
+trap 'echo "wifi: status $? at: $BASH_COMMAND" >&2; exit 1' ERR
+export DRY_RUN=false
+modprobe mac80211_hwsim radios=3
+udevadm settle
+
+station="$(wifi_station)"
+[ -n "$station" ] || { echo "wifi: iwd lists no station" >&2; exit 1; }
+others=()
+for device in /sys/class/net/*/phy80211; do
+    device="${device%/phy80211}"
+    [ "${device##*/}" = "$station" ] || others+=("${device##*/}")
+done
+iwctl device "${others[0]}" set-property Mode ap
+iwctl ap "${others[0]}" start "Coffee Bar Free" passphrase-one
+iwctl device "${others[1]}" set-property Mode ap
+iwctl ap "${others[1]}" start Home passphrase-two
+[ "$(wifi_station)" = "$station" ] || { echo "wifi: the station changed beside two access points" >&2; exit 1; }
+
+# An access point shows a moment after it starts.
+for _ in 1 2 3 4 5; do
+    networks="$(options_wifi_networks | sort | paste -sd,)"
+    [ "$networks" = "Coffee Bar Free,Home" ] && break
+    sleep 2
+done
+[ "$networks" = "Coffee Bar Free,Home" ] || { echo "wifi: networks listed: ${networks}" >&2; exit 1; }
+
+export ARCH_OS_WIFI_SSID="Coffee Bar Free" ARCH_OS_WIFI_PASSPHRASE=wrong-passphrase
+status=0
+(join_wifi_with_passphrase) >/dev/null 2>&1 || status=$?
+[ "$status" -eq 10 ] || { echo "wifi: a wrong passphrase ended with ${status}, not 10" >&2; exit 1; }
+ARCH_OS_WIFI_PASSPHRASE=passphrase-one
+(join_wifi_with_passphrase)
+state="$(busctl --json=short get-property "$IWD" "$(iwd_station | cut -f1)" "${IWD}.Station" State | jq -r .data)"
+[ "$state" = connected ] || { echo "wifi: joined, but the station is ${state}" >&2; exit 1; }
+
+systemctl stop iwd
+rm -f /var/lib/iwd/*.psk
+modprobe -r mac80211_hwsim
+EOF
+    } | live bash -s
+}
+
 # ////////////////////////////////////////////////////////////////////////////
 # THE RUN
 # ////////////////////////////////////////////////////////////////////////////
@@ -627,6 +678,10 @@ EOF
 start install
 until_ok "$BOOT_TIMEOUT" "ssh into the live image" live true
 live systemctl stop arch-os
+
+wifi || fail "Wi-Fi on simulated radios"
+say "Wi-Fi: station, networks, join"
+
 live "getent passwd; getent group" | cut -d: -f1 | sort -u >"${WORK}/live-accounts"
 answers | live "cat >/opt/arch-os/installer.conf"
 

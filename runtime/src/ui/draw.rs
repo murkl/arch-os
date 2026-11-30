@@ -3,7 +3,8 @@
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::Style as Cell;
-use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
+use unicode_truncate::UnicodeTruncateStr;
+use unicode_width::UnicodeWidthStr;
 
 use super::{Ctx, Does, Tone};
 use crate::i18n::t;
@@ -16,22 +17,8 @@ pub fn cut(s: &str, max: usize, mark: &str) -> String {
     if s.width() <= max {
         return s.to_string();
     }
-    let room = max.saturating_sub(mark.width());
-    let mut out = String::new();
-    let mut used = 0;
-    for c in s.chars() {
-        let w = c.width().unwrap_or(0);
-        if used + w > room {
-            break;
-        }
-        used += w;
-        out.push(c);
-    }
-    // A sequence, such as an emoji with its variation selector, is wider than its characters.
-    while out.width() > room {
-        out.pop();
-    }
-    out + if max >= mark.width() { mark } else { "" }
+    let (kept, _) = s.unicode_truncate(max.saturating_sub(mark.width()));
+    kept.to_string() + if max >= mark.width() { mark } else { "" }
 }
 
 /// Cuts at the front, where a path says least.
@@ -39,22 +26,8 @@ pub fn cut_front(s: &str, max: usize, mark: &str) -> String {
     if s.width() <= max {
         return s.to_string();
     }
-    let room = max.saturating_sub(mark.width());
-    let mut kept: Vec<char> = Vec::new();
-    let mut used = 0;
-    for c in s.chars().rev() {
-        let w = c.width().unwrap_or(0);
-        if used + w > room {
-            break;
-        }
-        used += w;
-        kept.push(c);
-    }
-    let mut kept: String = kept.into_iter().rev().collect();
-    while kept.width() > room {
-        kept.remove(0);
-    }
-    mark.to_string() + &kept
+    let (kept, _) = s.unicode_truncate_start(max.saturating_sub(mark.width()));
+    mark.to_string() + kept
 }
 
 /// Whole `pieces` that fit in `max` columns, joined by `sep`, the rest as `mark`.
