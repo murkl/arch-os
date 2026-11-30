@@ -37,11 +37,6 @@ impl std::fmt::Display for Condition {
     }
 }
 
-/// An empty list holds.
-pub fn hold_all(conds: &[Condition], get: impl Fn(&str) -> String) -> bool {
-    conds.iter().all(|c| c.holds(&get))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

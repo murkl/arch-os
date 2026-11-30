@@ -68,16 +68,7 @@ impl GatePage {
             .module
             .named(&action.on_failure)
             .into_iter()
-            .map(|fb| {
-                (
-                    fb,
-                    ctx.module
-                        .named(&fb.requires)
-                        .iter()
-                        .map(|a| a.run.clone())
-                        .collect(),
-                )
-            })
+            .map(|fb| (fb, fb.requires.clone()))
             .collect();
         let run = action.run.clone();
         ctx.spawn(move || {

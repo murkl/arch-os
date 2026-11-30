@@ -28,20 +28,18 @@ pub enum Outcome {
 
 pub struct YesNoPage {
     id: String,
-    title: String,
     detail: Detail,
     list: List<bool>,
     outcome: Outcome,
 }
 
 impl YesNoPage {
-    pub fn new(id: String, title: String, text: &str, yes: bool, outcome: Outcome) -> YesNoPage {
+    pub fn new(id: String, text: &str, yes: bool, outcome: Outcome) -> YesNoPage {
         let mut detail = Detail::default();
         detail.set(words(text), Vec::new());
         let list = List::new(vec![Row::new(false, t("No")), Row::new(true, t("Yes"))]);
         let mut page = YesNoPage {
             id,
-            title,
             detail,
             list,
             outcome,
@@ -54,7 +52,6 @@ impl YesNoPage {
     pub fn start(ctx: &Ctx, text: &str) -> YesNoPage {
         YesNoPage::new(
             "confirm".into(),
-            t(&ctx.module.start),
             &ctx.expand(&t(text)),
             false,
             Outcome::Start,
@@ -62,14 +59,13 @@ impl YesNoPage {
     }
 
     /// Question of a page, answered through `ctx.answered`.
-    pub fn ask(id: String, title: String, text: &str, yes: bool) -> YesNoPage {
-        YesNoPage::new(id, title, text, yes, Outcome::Answer)
+    pub fn ask(id: String, text: &str, yes: bool) -> YesNoPage {
+        YesNoPage::new(id, text, yes, Outcome::Answer)
     }
 
     pub fn reset() -> YesNoPage {
         YesNoPage::new(
             "confirm reset".into(),
-            t("Reset all answers"),
             &format!(
                 "{}\n\n{}",
                 t("Reset all answers?"),
@@ -84,7 +80,6 @@ impl YesNoPage {
     pub fn home() -> YesNoPage {
         YesNoPage::new(
             "confirm home".into(),
-            t("Back to the dashboard"),
             &format!(
                 "{}\n\n{}",
                 t("Back to the dashboard?"),
@@ -139,8 +134,9 @@ impl Page for YesNoPage {
         Ok(self.chosen(true, ctx))
     }
 
+    /// The headline asks, so the header path stays on the page that asked.
     fn title(&self) -> String {
-        self.title.clone()
+        String::new()
     }
 
     fn id(&self, _: &Ctx) -> String {

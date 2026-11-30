@@ -447,12 +447,7 @@ impl Ctx {
             if action.requires.is_empty() {
                 continue;
             }
-            let checks: Vec<spec::Shell> = self
-                .module
-                .named(&action.requires)
-                .iter()
-                .map(|a| a.run.clone())
-                .collect();
+            let checks = action.requires.clone();
             let (tx, wake, id, env) = (
                 self.tx.clone(),
                 self.wake.clone(),
@@ -468,24 +463,23 @@ impl Ctx {
         }
     }
 
-    /// Reads every `value_from` off the drawing thread. A failed script leaves the value empty,
+    /// Reads every derived value off the drawing thread. A failed script leaves the value empty,
     /// like an unanswered question.
     pub fn resolve(&self) {
         let env = self.store.env();
-        for s in &self.module.settings {
-            let Some(shell) = &s.value_from else { continue };
+        for d in &self.module.derived {
             let (tx, wake, name, shell, env) = (
                 self.tx.clone(),
                 self.wake.clone(),
-                s.name.clone(),
-                shell.clone(),
+                d.name.clone(),
+                d.from.clone(),
                 env.clone(),
             );
             std::thread::spawn(move || {
                 let value = match script::run(&shell, &env) {
                     Ok(v) => v,
                     Err(e) => {
-                        crate::warn!("value-from for {name}: {e}");
+                        crate::warn!("derived {name}: {e}");
                         String::new()
                     }
                 };

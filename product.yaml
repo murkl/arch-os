@@ -40,11 +40,6 @@ actions:
     run: on_arch_live_image()
     error: Arch Linux live system required. Boot from the Arch OS ISO.
 
-  # A working cable wins: Wi-Fi only where none is online.
-  no-cable:
-    title: No wired internet
-    run: no_cable()
-
   # systemd unmounts the target and locks the disk on the way down.
   restart:
     title: Restart
@@ -62,33 +57,28 @@ actions:
     run: shut_down_machine()
 
   # An open or known network connects when chosen. One with a password says
-  # no, and wifi-passphrase asks for it.
+  # no, and wifi-passphrase asks for it. A working cable wins: Wi-Fi only where
+  # none is online.
   wifi:
     title: Connect to Wi-Fi
     description: Connects to a Wi-Fi network.
     group: Configuration
-    requires: [wifi-card, no-cable]
+    requires: [has_wifi_card(), no_cable()]
     inputs:
       - name: ARCH_OS_WIFI_SSID
         type: list
         title: Network
-        required: true
-        options-from: options_wifi_networks()
+        options: options_wifi_networks()
     run: join_wifi()
     on:
       failure: [wifi-passphrase]
 
-  wifi-card:
-    title: A Wi-Fi card
-    run: has_wifi_card()
-
   wifi-passphrase:
-    title: Wi-Fi network
+    title: Connect to Wi-Fi
     inputs:
       - name: ARCH_OS_WIFI_PASSPHRASE
         type: password
         title: Password
-        required: true
     run: join_wifi_with_passphrase()
     errors:
       10: |

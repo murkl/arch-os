@@ -425,9 +425,6 @@ msgstr "System Manager"
 msgid "Updates, maintains and repairs Arch Linux, in the terminal or on the desktop."
 msgstr "Aktualisiert, pflegt und repariert Arch Linux, im Terminal oder auf dem Desktop."
 
-msgid "Virtual machine"
-msgstr "Virtuelle Maschine"
-
 msgid "Environment"
 msgstr "Umgebung"
 
@@ -560,14 +557,11 @@ msgstr ""
 msgid "Install the base system"
 msgstr "Basissystem installieren"
 
-msgid "Set language and time zone"
-msgstr "Sprache und Zeitzone festlegen"
+msgid "Configure the system"
+msgstr "System konfigurieren"
 
 msgid "Set up the hostname and network"
 msgstr "Rechnernamen und Netzwerk einrichten"
-
-msgid "Tune the system"
-msgstr "System optimieren"
 
 msgid "Install the boot loader"
 msgstr "Bootloader installieren"
@@ -601,9 +595,6 @@ msgstr "AUR-Helper installieren"
 
 msgid "Install the boot splash"
 msgstr "Bootsplash installieren"
-
-msgid "Install the System Manager"
-msgstr "System Manager installieren"
 
 msgid "Set up the shell enhancement"
 msgstr "Shell-Erweiterung einrichten"
@@ -641,8 +632,8 @@ msgstr "Flatpak einrichten"
 msgid "Install the graphics drivers"
 msgstr "Grafiktreiber installieren"
 
-msgid "Add the System Manager to the apps"
-msgstr "System Manager zu den Anwendungen hinzufügen"
+msgid "Install the System Manager"
+msgstr "System Manager installieren"
 
 msgid "Add the Recovery to the apps"
 msgstr "Recovery zu den Anwendungen hinzufügen"
@@ -701,9 +692,6 @@ msgstr "Ein Arch-Linux-Live-System"
 msgid "Arch Linux live system required. Boot from the Arch OS ISO."
 msgstr "Arch-Linux-Live-System erforderlich. Vom Arch-OS-ISO starten."
 
-msgid "No wired internet"
-msgstr "Kein Internet per Kabel"
-
 msgid "Restart"
 msgstr "Neu starten"
 
@@ -736,12 +724,6 @@ msgstr "Verbindet mit einem WLAN."
 
 msgid "Network"
 msgstr "Netzwerk"
-
-msgid "A Wi-Fi card"
-msgstr "Eine WLAN-Karte"
-
-msgid "Wi-Fi network"
-msgstr "WLAN"
 
 msgid ""
 "Connection to {{ARCH_OS_WIFI_SSID}} failed\n"
@@ -851,11 +833,8 @@ msgstr ""
 "\n"
 "Auf einen anderen Snapshot zurücksetzen."
 
-msgid "A Recovery to update"
-msgstr "Eine Recovery zum Aktualisieren"
-
-msgid "Update the Recovery"
-msgstr "Recovery aktualisieren"
+msgid "Update"
+msgstr "Aktualisieren"
 
 msgid "Checks for a Recovery update."
 msgstr "Sucht nach einem Recovery-Update."
@@ -865,9 +844,6 @@ msgstr "Keine Internetverbindung. Auf dem Dashboard mit WLAN verbinden oder ein 
 
 msgid "Recovery is up to date"
 msgstr "Recovery ist auf dem neuesten Stand"
-
-msgid "Install the newest Recovery"
-msgstr "Neueste Recovery installieren"
 
 msgid "Installation failed. The Recovery may not start until an update succeeds."
 msgstr "Installation fehlgeschlagen. Die Recovery startet womöglich erst nach einem erfolgreichen Update."

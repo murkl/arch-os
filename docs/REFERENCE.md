@@ -420,7 +420,7 @@ Its root is verified against a key deleted after the build and copied to memory,
 
 ### Update
 
-**Update the Recovery** on the dashboard checks the GitHub releases and installs after a confirmation that opens on **No**.
+**Update** on the dashboard checks the GitHub releases and installs after a confirmation that opens on **No**.
 
 | Rule | Detail |
 | --- | --- |

@@ -76,7 +76,7 @@ The one place for script code outside the tasks. Loaded before every task, test 
 
 A key that runs shell code names a `lib.sh` function as `name()`. A missing function is refused at startup, and so is shell code inside the YAML: every line stays where a linter reads it and a failure can point to it.
 
-These keys are `check` of the status, `script` of a module, `run` of an action, `options-from` of `asks`, and `options-from`, `value-from`, `prefill`, `apply` and `check` of a setting. A setting's function is named after its key, such as `options_disks()` or `prefill_timezone()`, an action's after its work, such as `join_wifi()`.
+These keys are `check` of the status, `script` and `derived` of a module, `run` and `requires` of an action, `options` of `asks`, and `options`, `prefill`, `apply` and `check` of a setting. A setting's function is named after its key, such as `options_disks()` or `prefill_timezone()`, an action's after its work, such as `join_wifi()`.
 
 ## Module
 
@@ -98,6 +98,8 @@ start: Install now
 requires: [live-image, root, internet]
 presets: …
 settings: …
+derived:
+  ARCH_OS_VIRTUAL_MACHINE: value_virtual_machine()
 dashboard: [start, settings, reset, wifi]
 language: Region
 confirm: |
@@ -105,7 +107,7 @@ confirm: |
 
   All data on the disk is erased. An internet connection is required throughout.
 script: script_head()
-stages: …
+tasks: …
 report: |
   Arch OS installed
 
@@ -128,11 +130,12 @@ actions: …
 | `requires` | Actions checked in order after the `first` settings. The first no blocks everything with its page and is checked again every few seconds. Skipped on a dry run |
 | `presets` | Profiles. **[➜ Presets](#presets)** |
 | `settings` | Questions under their headings. **[➜ Settings](#settings)** |
+| `derived` | Values read off the machine. **[➜ Derived Values](#derived-values)** |
 | `dashboard` | **Required.** Dashboard rows in order. **[➜ Dashboard](#dashboard)** |
 | `language` | Heading of the interface language row. Refused where no setting is under it |
 | `confirm` | Question after every password and before the work, opening on No. First paragraph is the headline |
 | `script` | Prints the first lines of the run's script, which then holds every command the tasks record. **[➜ Script](#script)** |
-| `stages` | **Required.** Phases of the work in order, each with its tasks. **[➜ Tasks](#tasks)** |
+| `tasks` | **Required.** The work in run order. **[➜ Tasks](#tasks)** |
 | `report` | Text of a finished run. First paragraph is the headline |
 | `errors` | Text for each status its scripts stop with. **[➜ Stopping on Purpose](#stopping-on-purpose)** |
 | `on` | Where its other actions appear. **[➜ Actions](#actions)** |
@@ -144,7 +147,7 @@ actions: …
 2. Every setting marked `first`
 3. Actions under `requires`
 4. Profiles, while there are no answers yet
-5. Every required setting without answer, one page each, counted in the header
+5. Every setting without answer, one page each, counted in the header
 6. Dashboard
 
 ### Dashboard
@@ -175,8 +178,7 @@ settings:
       type: list
       title: Disk
       description: The target disk. All data on it is erased.
-      required: true
-      options-from: options_disks()
+      options: options_disks()
       pattern: '^/dev/[A-Za-z0-9_-]+$'
       error: Disk not found.
 ```
@@ -185,10 +187,10 @@ The type sets the widget and the allowed keys:
 
 | `type` | Widget | Keys |
 | --- | --- | --- |
-| `text` | Text box | `default`, `prefill`, `value-from`, `pattern` |
-| `bool` | Yes or No | `default`, `value-from` |
-| `list` | List | `options` or `options-from`, `filter`, `default`, `prefill`, `pattern` |
-| `open-list` | List plus a custom entry row | `options` or `options-from`, `filter`, `default`, `prefill`, `pattern` |
+| `text` | Text box | `default`, `prefill`, `pattern` |
+| `bool` | Yes or No | `default` |
+| `list` | List | `options`, `filter`, `default`, `prefill`, `pattern` |
+| `open-list` | List plus a custom entry row | `options`, `filter`, `default`, `prefill`, `pattern` |
 | `password` | Existing password, typed once | `check` |
 | `new-password` | New password, typed twice | |
 
@@ -200,13 +202,11 @@ The type sets the widget and the allowed keys:
 | `description` | Purpose of the value |
 | `when` | When it is asked. **[➜ Conditions](#conditions)** |
 | `first` | Asked right after the language, before `requires`, with the filter open |
-| `required` | Asked while unanswered |
-| `options` | Answers, inline |
-| `options-from` | Prints the answers, one per line. `value<TAB>label` stores the value and shows the label |
+| `optional` | An empty answer counts. Without it the setting is asked while unanswered |
+| `options` | Answers: a list, or a function printing one per line. `value<TAB>label` stores the value and shows the label |
 | `filter` | Filter box: `collapsed` behind `f`, or `open` |
 | `default` | Initial answer, such as `true`, `auto` or `none` |
 | `prefill` | Prints a suggestion. Still asked |
-| `value-from` | Prints the value instead of asking. Never asked, never on the dashboard, never stored |
 | `pattern` | Regular expression the answer must match |
 | `error` | Message for a wrong answer |
 | `check` | Tests a `password` before accepting it |
@@ -215,9 +215,8 @@ The type sets the widget and the allowed keys:
 - `true` and `false` show as Yes and No
 - `none` shows as None in a list. `none` and an empty answer show as — on the dashboard
 - A password is asked right before the run, used and forgotten
-- `value-from` runs when the module opens and on every answer change
-- An `options-from` that fails shows its error on the question
-- A `list` answer is checked against its `options-from` again at the start of the work, before any password. One no longer listed is asked again
+- An `options` function that fails shows its error on the question
+- A `list` answer is checked against its `options` function again at the start of the work, before any password. One no longer listed is asked again
 - An answer from the file passes `pattern` and the list like a typed one. One that fails is asked again
 
 ### Conditions
@@ -229,6 +228,17 @@ when:
 ```
 
 `VAR == value` and `VAR != value`, one or several, all must hold. No `or`: two unrelated conditions are two rows. An undeclared name is refused at startup.
+
+A condition on a setting that is not asked never holds, whatever answer it kept. So a condition names only the nearest setting: with the desktop declined, neither Flatpak nor what depends on Flatpak applies. Settings whose conditions name each other in a circle are refused at startup.
+
+### Derived Values
+
+```yaml
+derived:
+  ARCH_OS_VIRTUAL_MACHINE: value_virtual_machine()
+```
+
+A variable the function prints instead of a question: never asked, never on the dashboard, never stored. Read when the module opens and on every answer change. Conditions and placeholders name it like a setting.
 
 ### Placeholders
 
@@ -248,32 +258,28 @@ presets:
 
 ## Tasks
 
-An entry under its stage in `stages:` and a folder `tasks/<task>/` with `task.sh`. The stage is a **when**, the task a **what**.
+An entry under `tasks:` and a folder `tasks/<task>/` with `task.sh`. File order is run order.
 
 ```yaml
-stages:
-  desktop:
-    gnome:
-      title: Install GNOME
-    graphics:
-      title: Install the graphics drivers
-      needs: [gnome]
-      when: ARCH_OS_DESKTOP != none
+tasks:
+  gnome:
+    title: Install GNOME
+    when: ARCH_OS_DESKTOP == gnome
+  graphics:
+    title: Install the graphics drivers
+    when: ARCH_OS_DESKTOP != none
 ```
 
 | Key | Description |
 | --- | --- |
 | `title` | **Required.** Its row in the run |
-| `needs` | Tasks of its stage it runs after |
 | `when` | Every condition must hold, or it is left out |
-| `asks` | A question the run pauses for: `name`, `title`, `description`, `options` or `options-from` and `filter`, read when the run reaches it. An empty list skips the task, one that cannot be read fails it. Never stored |
+| `asks` | A question the run pauses for: `name`, `title`, `description`, `options` and `filter`, read when the run reaches it. An empty list skips the task, one that cannot be read fails it. Never stored |
 | `confirm` | Yes or no before it runs, opening on No. No skips it |
 | `yes-after` | Earlier tasks: if one of them ran, `confirm` opens on Yes |
 | `allow-failure` | `true`: its failure does not stop the run |
 | `errors` | Text for each status its `task.sh` stops with. **[➜ Stopping on Purpose](#stopping-on-purpose)** |
 | `texts` | `NAME: text` pairs its scripts get as variables, translated into the interface language. For text it writes into the system. A setting's name is refused |
-
-A task runs after every task of earlier stages, within its stage after its `needs`, otherwise in file order.
 
 ### Tests
 
@@ -311,13 +317,12 @@ actions:
   wifi:
     title: Connect to Wi-Fi
     description: Connects to a Wi-Fi network.
-    requires: [wifi-card, no-cable]
+    requires: [has_wifi_card(), no_cable()]
     inputs:
       - name: ARCH_OS_WIFI_SSID
         type: list
         title: Network
-        required: true
-        options-from: options_wifi_networks()
+        options: options_wifi_networks()
     run: join_wifi()
     on:
       failure: [wifi-passphrase]
@@ -328,8 +333,8 @@ actions:
 | `title` | **Required.** Its row and page heading |
 | `description` | Sentence under the list while its row has the cursor. The dashboard shows none. Choosing the row is the consent, so it names what leaves the machine |
 | `group` | Dashboard heading of its row. Refused where `dashboard` does not list the action |
-| `requires` | Actions that must say yes before this one appears |
-| `inputs` | Questions before it runs, one page each: settings without `first` or `value-from`. For this run only, never stored |
+| `requires` | `lib.sh` functions that must say yes before this one appears |
+| `inputs` | Questions before it runs, one page each: settings without `first`. For this run only, never stored |
 | `confirm` | Yes or no after the inputs, before the work, opening on No. For a second consent: the row agrees to a lookup, this to its result |
 | `run` | **Required.** The `lib.sh` function doing the work |
 | `tty` | The terminal itself is its only page |
@@ -340,7 +345,7 @@ actions:
 
 | Under | Shown |
 | --- | --- |
-| `requires` | Nowhere: runs by itself, a check without page. Its `error` blocks everything until it says yes |
+| `requires` of the module | Nowhere: runs by itself, a check without page. Its `error` blocks everything until it says yes |
 | `dashboard` | A dashboard row, at its place in the list |
 | `on: leave` | A row on the way out, above **Exit** |
 | `on: success` | A row under a finished run |
@@ -436,7 +441,7 @@ In the start directory:
 
 | File | Description |
 | --- | --- |
-| `<module>.conf` | Every answer as `KEY='value'`, under its group with its title as comment, interface language first. Editable by hand. No password, no derived answer, no task or action answer |
+| `<module>.conf` | Every answer as `KEY='value'`, under its group with its title as comment, interface language first. Editable by hand. No password, no derived value, no task or action answer |
 | `<module>.log` | Run progress and all script output, timestamped in the machine's time zone. The log of the previous run stays as `<module>.log.old` |
 | `<module>.sh` | The run as a script, in a module with `script`. **[➜ Script](#script)** |
 

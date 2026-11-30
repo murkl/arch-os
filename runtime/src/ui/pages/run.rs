@@ -225,7 +225,7 @@ impl RunPage {
             .module
             .tasks
             .iter()
-            .filter(|t| t.applies(ctx.store.getter()))
+            .filter(|t| ctx.store.applies(&t.when))
             .collect();
         crate::info!("run: {} tasks", steps.len());
         RunPage {
@@ -278,7 +278,6 @@ impl RunPage {
                         let yes = self.follows(task);
                         return Flow::Push(Box::new(YesNoPage::ask(
                             format!("confirm {}", task.id),
-                            t(&task.title),
                             &ctx.expand(&t(confirm)),
                             yes,
                         )));

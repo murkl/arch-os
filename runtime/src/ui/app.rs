@@ -1395,7 +1395,7 @@ pub mod tests {
         crate::i18n::set("en");
         let (mut app, mut term, rx) = app_with(
             &[(
-                "      asks:\n        name: TUX_SNAPSHOT\n        title: Snapshot\n        options-from: options_snapshots()\n      confirm: |\n        Put {{TUX_SNAPSHOT}} in place?\n",
+                "    asks:\n      name: TUX_SNAPSHOT\n      title: Snapshot\n      options: options_snapshots()\n    confirm: |\n      Put {{TUX_SNAPSHOT}} in place?\n",
                 "",
             )],
             false,
@@ -1475,7 +1475,13 @@ pub mod tests {
     fn a_status_that_turns_asks_the_requirements_again() {
         let _lang = crate::i18n::LOCK.lock().unwrap_or_else(|e| e.into_inner());
         crate::i18n::set("en");
-        let (mut app, mut term, rx) = app_with(&[("run: is_root()", "run: join()")], false);
+        let (mut app, mut term, rx) = app_with(
+            &[
+                ("run: is_root()", "run: join()"),
+                ("requires: [is_root()]", "requires: [join()]"),
+            ],
+            false,
+        );
         app.ctx.offered.insert("net".into(), false);
         app.handle(Msg::Status(false));
         settle(&mut app, &mut term, &rx);
@@ -1618,8 +1624,8 @@ pub mod tests {
         crate::i18n::set("en");
         let (mut app, mut term, rx) = app_with(
             &[(
-                "    - name: TUX_VM\n",
-                "    - name: TUX_DISK_PASSWORD\n      type: new-password\n      title: Disk password\n      required: true\n    - name: TUX_VM\n",
+                "  Storage:\n",
+                "    - name: TUX_DISK_PASSWORD\n      type: new-password\n      title: Disk password\n  Storage:\n",
             )],
             false,
         );
@@ -1742,8 +1748,8 @@ pub mod tests {
         crate::i18n::set("en");
         let (mut app, mut term, rx) = app_with(
             &[(
-                "      needs: [snapshot]\n",
-                "      needs: [snapshot]\n      allow-failure: true\n",
+                "    title: Install the base\n",
+                "    title: Install the base\n    allow-failure: true\n",
             )],
             false,
         );
@@ -1772,10 +1778,7 @@ pub mod tests {
         let _lang = crate::i18n::LOCK.lock().unwrap_or_else(|e| e.into_inner());
         crate::i18n::set("en");
         let (mut app, mut term, rx) = app_with(
-            &[(
-                "options-from: options_snapshots()",
-                "options-from: broken()",
-            )],
+            &[("options: options_snapshots()", "options: broken()")],
             false,
         );
         answered(&mut app);
@@ -1795,10 +1798,8 @@ pub mod tests {
     fn a_list_names_none_in_words() {
         let _lang = crate::i18n::LOCK.lock().unwrap_or_else(|e| e.into_inner());
         crate::i18n::set("en");
-        let (mut app, mut term, rx) = app_with(
-            &[("options-from: options_disks()", "options-from: note()")],
-            false,
-        );
+        let (mut app, mut term, rx) =
+            app_with(&[("options: options_disks()", "options: note()")], false);
         answered(&mut app);
         app.ctx.store.set("TUX_NOTE", "none");
         for name in ["TUX_DESKTOP", "TUX_DISK"] {
@@ -1850,10 +1851,8 @@ pub mod tests {
     fn a_list_a_setting_cannot_read_says_why() {
         let _lang = crate::i18n::LOCK.lock().unwrap_or_else(|e| e.into_inner());
         crate::i18n::set("en");
-        let (mut app, mut term, rx) = app_with(
-            &[("options-from: options_disks()", "options-from: broken()")],
-            false,
-        );
+        let (mut app, mut term, rx) =
+            app_with(&[("options: options_disks()", "options: broken()")], false);
         answered(&mut app);
         let s = app.ctx.module.setting("TUX_DISK").unwrap();
         open(
@@ -2107,6 +2106,7 @@ pub mod tests {
         let (mut app, mut term, rx) = app_with(
             &[
                 ("run: is_root()", "run: join()"),
+                ("requires: [is_root()]", "requires: [join()]"),
                 (
                     "    run: note()\n",
                     "    run: broken()\n    on:\n      failure: [net]\n",
@@ -2199,7 +2199,7 @@ pub mod tests {
         let asked = module
             .settings
             .iter()
-            .find(|s| !s.first && !s.kind.secret() && !s.derived())
+            .find(|s| !s.first && !s.kind.secret())
             .unwrap();
         assert!(started(Some("MODULE_LANGUAGE='en'\n")).ctx.first);
         let answered = format!("MODULE_LANGUAGE='en'\n{}='answered'\n", asked.name);
@@ -2362,6 +2362,26 @@ pub mod tests {
             press(&mut app, &[key]);
             assert_eq!(app.depth(), 1, "{key:?} led to {:?}", app.titles());
         }
+    }
+
+    /// The headline asks, so the header stays on the page that asked.
+    #[test]
+    fn a_confirmation_adds_nothing_to_the_path() {
+        let _lang = crate::i18n::LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        crate::i18n::set("en");
+        let (mut app, mut term, _rx) = app(false);
+        answered(&mut app);
+        let before = screen(&mut app, &mut term);
+        open(&mut app, Box::new(pages::confirm::YesNoPage::reset()));
+        let shown = screen(&mut app, &mut term);
+        assert!(shown.contains("Reset all answers?"), "{shown}");
+        let header = |screen: &str| {
+            screen
+                .lines()
+                .find(|l| !l.trim().is_empty())
+                .map(str::to_owned)
+        };
+        assert_eq!(header(&shown), header(&before), "{shown}");
     }
 
     /// The first character ends the splash, and the page under it never asked for the rest.
