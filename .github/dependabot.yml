@@ -26,13 +26,11 @@ updates:
       default-days: 7
     commit-message:
       prefix: build
-    # crossterm needs signal-hook 0.3 and ratatui unicode-truncate 2, as
-    # `cargo tree -i` names them. A newer one lands beside it, not instead.
+    # Majors by hand: they change the interface, and a library may still need
+    # the old one.
     ignore:
-      - dependency-name: signal-hook
-        versions: [">= 0.4"]
-      - dependency-name: unicode-truncate
-        versions: [">= 3"]
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       crates:
         patterns: ["*"]
