@@ -11,6 +11,8 @@ sudo pacman -S --needed git make
 ```
 make deps-check deps-image   # the packages of the targets below, as CI installs them
 make check                   # the whole gate, as CI runs it in an Arch container
+make test                    # cargo test: every module loaded, every catalog held to every text
+make lint                    # clippy, shellcheck, yamllint, actionlint, zizmor and own rules
 make fmt                     # cargo fmt and shfmt
 make run                     # the Installer from source
 make run MODULE=recovery     # the Recovery from source
@@ -23,6 +25,10 @@ make e2e                     # installs, boots, repairs and updates the newest I
 make e2e START=desktop       # the same with the Desktop profile
 make clean                   # removes every build output
 ```
+
+Each part of `make check` runs alone too: `secrets-check`, `fmt-check`, `lint`, `test`, `library-check`, `data-check`, `zsh-check`, `glyphs-check`.
+
+**Note:** _`make data-check` checks `lib32-` packages only with multilib enabled, as in CI._
 
 ### Layout
 
@@ -38,40 +44,20 @@ make clean                   # removes every build output
 
 A module is `module.yaml` with its settings, actions and tasks, and a folder `tasks/<id>/` per task with `task.sh`, an optional `test.sh` and the files it writes in `data/`.
 
+A `check.sh` in a module's `data/` or a task's folder runs in `make data-check`, a task's `check.zsh` in `make zsh-check`. Neither is embedded.
+
 ### Extending
 
 | Addition | How |
 | --- | --- |
 | Option | A row under `settings:`, its list or suggestion as a function in `lib.sh`. Dependent tasks get `when:` |
 | Task | An entry under `tasks:` in `module.yaml`, at its place in the run, and `tasks/<id>/task.sh`, plus `test.sh` where a result can be read back. **[➜ Commands](#commands)** |
-| Check, row or way out | An entry under `actions:` with its `lib.sh` function, named under the module's `requires:`, `dashboard:` or `on:`. A check that only hides a row is a function under that action's `requires:`. Shared with the Recovery: `product.yaml` |
+| Check, row or way out | An entry under `actions:` with its `lib.sh` function, named under the module's `requires:`, `dashboard:` or `on:`. Shared with the Recovery: `product.yaml` |
 | Profile | An entry under `presets:` |
+| Name passed to a program | A `check.sh` beside the task, against that program's list |
 | Language | **[➜ Adding a Language](#adding-a-language)** |
 
-## Workflow
-
-1. **Branch off `main`** and name the branch after the change: `feat/wireless-settings`, `fix/helix-test`
-2. **Open a draft pull request at once.** Every push is checked, built, booted and installed
-3. **Squash merge** or set auto-merge. The change lands once `Check` and `Image` pass, as one commit under the pull request's title
-
-- Only the title reaches `main`, not the commits inside the branch
-- A draft gets the same run and cannot be merged. Marking it ready starts no run
-- A pull request that changes only docs, tests, lint configuration or repository settings is checked, but not built
-
-### Title
-
-The title is the one line `main` keeps. The release notes are read from it, so it follows **[Conventional Commits](https://www.conventionalcommits.org)**: type, colon, change.
-
-| Title | Version | Release Page |
-| --- | --- | --- |
-| `fix: the Recovery finds a kernel on a separate /boot` | 2.0.0 → 2.0.1 | Bug Fixes |
-| `feat: join a wireless network before the first download` | 2.0.0 → 2.1.0 | Features |
-| `feat!: one answer file per module` | 2.0.0 → 3.0.0 | ⚠ BREAKING CHANGES |
-| `docs:` `refactor:` `test:` `build:` `ci:` `chore:` | None | Nothing |
-
-- A short phrase for someone who installs or repairs a machine. The release notes capitalize it
-- A title without a type lands under Other Changes
-- The description stays empty
+A check that only hides a row is a function under that action's `requires:`.
 
 ## Tasks
 
@@ -112,7 +98,7 @@ render "$(where)/locale.conf" LOCALE="$ARCH_OS_LOCALE_LANG" | write_file "${MNT}
 | Kind | Example | Page shows |
 | --- | --- | --- |
 | Expected | No internet, wrong disk, damaged download | Headline and next step, translated |
-| Broken script | A package Arch renamed, a tool with changed output | Module, task, script and line, function, command, exit code and output |
+| Broken script | A package Arch renamed, a tool with changed output | Module, task, script, line, function, command, exit code, output |
 
 A script stops on an expected problem with `exit` and a status, worded under `errors:` in `module.yaml`. **[➜ Stopping on Purpose](../runtime/README.md#stopping-on-purpose)**
 
@@ -145,16 +131,16 @@ Translate every `msgstr` and open a pull request. The language appears on the fi
 
 `iso/build.sh` builds the Recovery image from Arch's `baseline` profile, then the ISO from `releng`, around the built program. Images carry the version the program reports. The ISO label is `ARCH_OS_` and that version, such as `ARCH_OS_2_1_0`.
 
-```
-iso/build.sh <arch-os> <dist-dir>                 Recovery image, then the ISO
-iso/test/smoke.sh <image.iso | recovery-dir>      boots an image and works its first page
-iso/test/e2e.sh <image.iso> [core|desktop]        installs, boots, repairs and updates
-iso/font/build.sh <out-dir>                       console fonts in every size the launcher picks from
-iso/font/glyphs.sh <arch-os> <file>...            checks files and the program's glyphs against them
-iso/packages.x86_64                               ISO packages beyond the Recovery's
-iso/pacman.conf                                   what both images leave out of every package
-iso/recovery/                                     Recovery additions to baseline: packages and kiosk
-```
+| Path | Does |
+| --- | --- |
+| `iso/build.sh <arch-os> <dist-dir>` | Recovery image, then the ISO |
+| `iso/test/smoke.sh <image.iso \| recovery-dir>` | Boots an image and works its first page |
+| `iso/test/e2e.sh <image.iso> [core\|desktop]` | Installs, boots, repairs and updates |
+| `iso/font/build.sh <out-dir>` | Console fonts in every size the launcher picks from |
+| `iso/font/glyphs.sh <arch-os> <file>...` | Checks files and the program's glyphs against them |
+| `iso/packages.x86_64` | ISO packages beyond the Recovery's |
+| `iso/pacman.conf` | What both images leave out of every package |
+| `iso/recovery/` | Recovery additions to baseline: packages and kiosk |
 
 - The boot splash is **[plymouth-theme-arch-os](https://github.com/murkl/plymouth-theme-arch-os)** at `PLYMOUTH_THEME_REF` in `build.sh`. `PLYMOUTH_THEME_SRC=<folder>` builds with a local one
 - A patch of the stock profiles fails the build where it finds nothing to patch
@@ -167,18 +153,32 @@ make smoke ISO=path/to.iso RECOVERY=path/to/recovery-dir
 make e2e ISO=path/to.iso START=desktop
 ```
 
-`make smoke` boots each image under QEMU and OVMF and works its first page. `make e2e` joins a Wi-Fi network on simulated radios, installs a Core with disk encryption, Secure Boot and Recovery, boots it, uses up its tries, rolls back, rebuilds and rewrites the Recovery from the ISO. `START=desktop` installs the Desktop profile up to GNOME's login screen. Both read pages from the interface's trace, never off the screen. **[➜ Trace](../runtime/README.md#trace)**
+`make smoke` boots each image under QEMU and OVMF and works its first page. `make e2e` joins a Wi-Fi network on simulated radios, installs a Core with disk encryption, Secure Boot and Recovery, boots it, uses up its tries, rolls back, rebuilds and rewrites the Recovery from the ISO. `START=desktop` installs the Desktop profile up to GNOME's login screen. Both read pages from the interface's trace. Only e2e reads the screen, to rule out a login prompt. **[➜ Trace](../runtime/README.md#trace)**
 
-**Note:** _Frames and logs land in `dist/smoke/` and `dist/e2e/`._
+**Note:** _Frames and logs land beside the image, in `smoke/` and `e2e/`._
 
 ### Console
 
 Both images draw on the firmware framebuffer (`nomodeset`), with the console in Nord from the first frame. The interface uses color slots, filled with Nord by the palette in `build.sh`. **[➜ Nord](https://www.nordtheme.com)**
 
-| Slot | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Role | bezel | red | green | yellow | blue | magenta | cyan | white | gray | red+ | green+ | yellow+ | blue+ | magenta+ | cyan+ | white+ |
-| Nord | 0 | 11 | 14 | 13 | 10 | 15 | 8 | 4 | dim | 11 | 14 | 13 | accent | 15 | 7 | 6 |
+| Slot | Role | Nord |
+| --- | --- | --- |
+| 0 | bezel | 0 |
+| 1 | red | 11 |
+| 2 | green | 14 |
+| 3 | yellow | 13 |
+| 4 | blue | 10 |
+| 5 | magenta | 15 |
+| 6 | cyan | 8 |
+| 7 | white | 4 |
+| 8 | gray | dim |
+| 9 | red+ | 11 |
+| 10 | green+ | 14 |
+| 11 | yellow+ | 13 |
+| 12 | blue+ | accent |
+| 13 | magenta+ | 15 |
+| 14 | cyan+ | 7 |
+| 15 | white+ | 6 |
 
 - Gray: the interface's own dim, `#aeb5c3`, since nord3 is unreadable on nord0
 - Bright blue: the accent `#45a9da`, as `console-accent` in `product.yaml` names it
@@ -199,13 +199,39 @@ The images are generated, so none shows an outdated interface. CI never renders 
 | Command | Renders |
 | --- | --- |
 | `make screenshots` | Every page in **[screenshots.yaml](screenshots.yaml)**, which lists pages and answers |
-| `make banner` | The banner, from two screenshots and the tagline in `README.md` |
+| `make banner` | The banner, from two screenshots and the tagline in `README.md`, with murkl/workflows next to this project |
 | `docs/svg.py` | Download button and requirements, with their alt texts in `README.md` |
 
 - Rendering needs `chromium`, `imagemagick`, `python-fonttools`, `python-pyte`, `python-yaml`, `ttf-firacode-nerd` and systemd as PID 1
 - Every screenshot comes from a run with `--dry-run` and leaves the version out
 
-## CI
+## Workflow
+
+1. **Branch off `main`** and name the branch after the change: `feat/wireless-settings`, `fix/helix-test`
+2. **Open a draft pull request at once.** Every push is checked, built, booted and installed
+3. **Squash merge** or set auto-merge. The change lands once `Check` and `Image` pass, as one commit under the pull request's title
+
+- Only the title reaches `main`, not the commits inside the branch
+- A draft gets the same run and cannot be merged. Marking it ready starts no run
+- A pull request that changes only docs, checks, lint configuration or repository settings is checked, but not built
+
+### Title
+
+The title is the one line `main` keeps. The release notes are read from it, so it follows **[Conventional Commits](https://www.conventionalcommits.org)**: type, colon, change.
+
+| Title | Version | Release Page |
+| --- | --- | --- |
+| `fix: the Recovery finds a kernel on a separate /boot` | 2.0.0 → 2.0.1 | Bug Fixes |
+| `perf: faster mirror ranking` | 2.0.0 → 2.0.1 | Performance Improvements |
+| `feat: join a wireless network before the first download` | 2.0.0 → 2.1.0 | Features |
+| `feat!: one answer file per module` | 2.0.0 → 3.0.0 | ⚠ BREAKING CHANGES |
+| `docs:` `refactor:` `test:` `build:` `ci:` `chore:` | None | Nothing |
+
+- A short phrase for someone who installs or repairs a machine. The release notes capitalize it
+- A title without a type lands under Other Changes
+- The description stays empty
+
+### CI
 
 | Job | When | Does |
 | --- | --- | --- |
