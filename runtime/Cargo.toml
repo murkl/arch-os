@@ -6,10 +6,6 @@ license = "GPL-3.0-or-later"
 repository = "https://github.com/murkl/arch-os"
 publish = false
 
-# Same library name in every project, whatever the binary is called.
-[lib]
-name = "runtime"
-
 [dependencies]
 jiff = "0.2"
 libc = "0.2"

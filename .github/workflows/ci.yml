@@ -42,9 +42,7 @@ jobs:
       - run: |
           printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >>/etc/pacman.conf
           pacman -Sy --needed --noconfirm archlinux-keyring
-          pacman -Su --needed --noconfirm git make rust shellcheck shfmt zsh yamllint \
-            actionlint zizmor gettext diffutils gitleaks jq kbd terminus-font tzdata xkeyboard-config \
-            gjs libadwaita desktop-file-utils
+          pacman -Su --needed --noconfirm git make
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       # The whole history: the build reads the last release tag, the scope the
@@ -53,6 +51,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      - run: make deps-check
 
       # rustc is part of the key: a hit from another compiler rebuilds
       # everything. Pull requests only read, Monday's run on main writes, so the
@@ -115,8 +115,7 @@ jobs:
       # runner's user.
       - run: |
           pacman -Sy --needed --noconfirm archlinux-keyring
-          pacman -Su --needed --noconfirm git make rust archiso systemd-ukify diffutils \
-            kbd terminus-font qemu-base edk2-ovmf tesseract tesseract-data-eng openssh shellcheck
+          pacman -Su --needed --noconfirm git make
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       # The whole history, as the build reads the last release tag.
@@ -124,6 +123,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      - run: make deps-image
 
       # rustc is part of the key: a hit from another compiler rebuilds
       # everything. Pull requests only read, Monday's run on main writes, so the

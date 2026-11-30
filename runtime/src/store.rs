@@ -46,10 +46,6 @@ impl Store {
         }
     }
 
-    pub fn module(&self) -> &'static Module {
-        self.module
-    }
-
     pub fn path(&self) -> &Path {
         &self.path
     }
