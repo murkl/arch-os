@@ -45,6 +45,8 @@ dependencies = [
  "rustix",
  "serde",
  "serde-saphyr",
+ "signal-hook",
+ "unicode-truncate",
  "unicode-width",
 ]
 

@@ -21,10 +21,6 @@ fetch_url() {
         --speed-limit 1024 --speed-time 60 "$@"
 }
 
-# Output written for people, without color and carriage return, before it is
-# taken apart.
-plain() { sed -e 's/\x1b\[[0-9;]*m//g' -e 's/\r//'; }
-
 # data/ beside the calling task.sh or test.sh.
 where() { printf '%s/data' "$(dirname "${BASH_SOURCE[1]}")"; }
 
@@ -172,23 +168,32 @@ check_online() {
 
 has_wifi_card() { compgen -G '/sys/class/ieee80211/*' >/dev/null; }
 
-# The Wi-Fi station, or nothing. awk reads to the end, since a closed pipe fails
-# pipefail.
-wifi_station() {
+# iwd is read over D-Bus, the interface it keeps, since iwctl prints tables for
+# people. https://git.kernel.org/pub/scm/network/wireless/iwd.git/tree/doc
+IWD=net.connman.iwd
+
+# Every object of iwd by path, each interface with its properties.
+iwd_objects() { busctl --json=short call "$IWD" / org.freedesktop.DBus.ObjectManager GetManagedObjects; }
+
+# The Wi-Fi station as path, tab, name, or nothing.
+iwd_station() {
     local station=""
     has_wifi_card || return 0
     if on_live_image && ! systemctl is-active -q iwd; then
         systemctl start iwd
     fi
     for _ in $(seq 10); do
-        station="$(iwctl device list |
-            plain |
-            awk '!found && $NF == "station" { print $1; found = 1 }')"
+        station="$(iwd_objects | jq -r --arg iwd "$IWD" 'first(.data[0] | to_entries[]
+            | select(.value | has("\($iwd).Station"))
+            | "\(.key)\t\(.value["\($iwd).Device"].Name.data)")')"
         [ -n "$station" ] && break
         sleep 0.5 # a fresh iwd lists the card only after a moment
     done
     printf '%s' "$station"
 }
+
+# The station's name, as iwctl takes it.
+wifi_station() { iwd_station | cut -f2; }
 
 # DHCP completes a few seconds after joining.
 wifi_online() {
@@ -1017,39 +1022,26 @@ options_disks() {
 
 options_keymaps() { localectl list-keymaps; }
 
-# Networks in range, strongest first, after the scan ends. Columns split on two
-# spaces, since an SSID may hold one.
+# Networks in range in iwd's order, known and strongest first, after the scan
+# ends. A name under two kinds of security shows once.
 options_wifi_networks() {
-    local device state
+    local station ordered
     if dry_run; then
         printf '%s\n' Home "Coffee Bar Free"
         return 0
     fi
 
-    device="$(wifi_station)"
-    iwctl station "$device" scan || true
+    station="$(iwd_station | cut -f1)"
+    # Refused while a scan runs, which serves as well.
+    busctl call "$IWD" "$station" "${IWD}.Station" Scan || true
     for _ in $(seq 20); do
         sleep 0.5
-        state="$(iwctl station "$device" show | plain)"
-        grep -qE '^[[:space:]]*Scanning[[:space:]]+no([[:space:]]|$)' <<<"$state" && break
+        [ "$(busctl --json=short get-property "$IWD" "$station" "${IWD}.Station" Scanning | jq .data)" = false ] && break
     done
 
-    iwctl station "$device" get-networks |
-        plain |
-        awk '
-            /^[[:space:]]*-+[[:space:]]*$/ { rules++; next }
-            rules < 2 { next }
-            {
-                line = $0
-                sub(/^[[:space:]]*>?[[:space:]]*/, "", line)
-                sub(/[[:space:]]+$/, "", line)
-                if (line == "") next
-                split(line, col, /[[:space:]][[:space:]]+/)
-                name = col[1]
-                if (name == "" || seen[name]++) next
-                print name
-            }
-        '
+    ordered="$(busctl --json=short call "$IWD" "$station" "${IWD}.Station" GetOrderedNetworks)"
+    iwd_objects | jq -r --arg iwd "$IWD" --argjson ordered "$ordered" '.data[0] as $objects
+        | $ordered.data[0][] | $objects[.[0]]["\($iwd).Network"].Name.data // empty' | awk '!seen[$0]++'
 }
 
 # The interface language's keymap.

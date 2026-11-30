@@ -1,6 +1,6 @@
-# Titled ci:. Releases wait 7 days, since a compromised one is usually pulled
-# by then, except for murkl/workflows. Crates stay pinned by runtime/Cargo.lock
-# and are raised by hand.
+# Actions titled ci:, crates build:. Releases wait 7 days, since a compromised
+# one is usually pulled by then, except for murkl/workflows. Crates monthly,
+# since each pull request runs the Image job.
 
 version: 2
 
@@ -16,4 +16,16 @@ updates:
       prefix: ci
     groups:
       actions:
+        patterns: ["*"]
+
+  - package-ecosystem: cargo
+    directory: /runtime
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build
+    groups:
+      crates:
         patterns: ["*"]
