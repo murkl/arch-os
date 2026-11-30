@@ -16,16 +16,9 @@ settings:
       type: list
       title: Disk
       description: The disk with the installation to repair.
-      required: true
-      options-from: options_disks()
+      options: options_disks()
       pattern: '^/dev/[A-Za-z0-9_-]+$'
       error: Disk not found.
-
-    # A LUKS header is readable without the password.
-    - name: ARCH_OS_RECOVERY_ENCRYPTED
-      type: bool
-      title: Disk encryption
-      value-from: value_disk_encrypted()
 
     # Typed once, tested on the disk.
     - name: ARCH_OS_RECOVERY_PASSWORD
@@ -33,7 +26,6 @@ settings:
       title: Encryption password
       description: Unlocks the disk. Never saved.
       when: ARCH_OS_RECOVERY_ENCRYPTED == true
-      required: true
       error: Wrong password.
       check: check_disk_password()
 
@@ -44,11 +36,14 @@ settings:
       title: Console keyboard
       description: The keyboard layout for this session.
       first: true
-      required: true
-      options-from: options_keymaps()
+      options: options_keymaps()
       prefill: prefill_keymap()
       pattern: '^[A-Za-z0-9_.-]+$'
       apply: apply_recovery_keymap()
+
+# A LUKS header is readable without the password.
+derived:
+  ARCH_OS_RECOVERY_ENCRYPTED: value_disk_encrypted()
 
 # No reset: each of the two answers has its own row.
 dashboard: [start, settings, wifi, update]
@@ -56,56 +51,50 @@ language: Region
 
 # ─── The Work ────────────────────────────────────────────────────────────────
 
-# Stage is when, task is what.
-stages:
-  # System unlocked and mounted.
-  open:
-    system:
-      title: Unlock and mount the system
-      # A disk the Installer did not make.
-      errors:
-        10: |
-          No Arch OS on {{ARCH_OS_RECOVERY_DISK}}
+# In run order.
+tasks:
+  system:
+    title: Unlock and mount the system
+    # A disk the Installer did not make.
+    errors:
+      10: |
+        No Arch OS on {{ARCH_OS_RECOVERY_DISK}}
 
-          Choose another disk on the dashboard.
-        11: |
-          Unsupported layout
+        Choose another disk on the dashboard.
+      11: |
+        Unsupported layout
 
-          Use the Recovery of the release this system was installed with.
+        Use the Recovery of the release this system was installed with.
 
-  # Snapshot in place of the system.
-  rollback:
-    snapshot:
-      title: Roll back to a snapshot
-      # Asked here, since the snapshots are on the disk just opened. An empty
-      # list skips the step.
-      asks:
-        name: ARCH_OS_RECOVERY_SNAPSHOT
-        title: Snapshot
-        description: Replaces the current system.
-        options-from: options_snapshots()
-        filter: open
-      confirm: |
-        Roll back to {{ARCH_OS_RECOVERY_SNAPSHOT}}?
+  snapshot:
+    title: Roll back to a snapshot
+    # Asked here, since the snapshots are on the disk just opened. An empty
+    # list skips the step.
+    asks:
+      name: ARCH_OS_RECOVERY_SNAPSHOT
+      title: Snapshot
+      description: Replaces the current system.
+      options: options_snapshots()
+      filter: open
+    confirm: |
+      Roll back to {{ARCH_OS_RECOVERY_SNAPSHOT}}?
 
-        The current system is kept as a snapshot. /home stays unchanged.
+      The current system is kept as a snapshot. /home stays unchanged.
 
-  # Boot files rebuilt from the system.
-  rebuild:
-    boot:
-      title: Rebuild the boot files
-      confirm: |
-        Rebuild kernel images, initramfs and boot entries?
+  boot:
+    title: Rebuild the boot files
+    confirm: |
+      Rebuild kernel images, initramfs and boot entries?
 
-        Required after a rollback past a kernel update.
-      # A snapshot may hold other kernel modules than /boot.
-      yes-after: [snapshot]
-      # Modules without the image Arch installs beside them.
-      errors:
-        10: |
-          Kernel image missing
+      Required after a rollback past a kernel update.
+    # A snapshot may hold other kernel modules than /boot.
+    yes-after: [snapshot]
+    # Modules without the image Arch installs beside them.
+    errors:
+      10: |
+        Kernel image missing
 
-          Roll back to another snapshot.
+        Roll back to another snapshot.
 
 # The statuses lib.sh names.
 errors:
@@ -125,22 +114,13 @@ on:
   success: [chroot]
 
 actions:
-  # Without a network the update's own error says what to do.
-  online:
-    title: Internet
-    run: check_online()
-
-  # Itself, or from the ISO the disk's.
-  recovery-to-update:
-    title: A Recovery to update
-    run: recovery_to_update()
-
-  # Choosing the row only looks. update-install asks before installing.
+  # Choosing the row only looks. update-install asks before installing. The
+  # Recovery to update is itself, or from the ISO the disk's.
   update:
     title: Update the Recovery
     description: Checks for a Recovery update.
     group: Configuration
-    requires: [recovery-to-update]
+    requires: [recovery_to_update()]
     run: recovery_up_to_date()
     error: |
       No internet connection. Connect to Wi-Fi on the dashboard or plug in a
@@ -149,18 +129,18 @@ actions:
     on:
       failure: [update-install]
 
-  # Opened where update found one. An encrypted system is opened, since its
-  # keys sign the new Recovery where it has sbctl.
+  # Opened where update found one and a network is up. Without one the update's
+  # own error says what to do. An encrypted system is opened, since its keys
+  # sign the new Recovery where it has sbctl.
   update-install:
     title: Install the newest Recovery
-    requires: [online]
+    requires: [check_online()]
     inputs:
       - name: ARCH_OS_RECOVERY_UPDATE_PASSWORD
         type: password
         title: Encryption password
         description: Unlocks the disk. Never saved.
         when: ARCH_OS_RECOVERY_ENCRYPTED == true
-        required: true
         error: Wrong password.
         check: check_update_password()
     confirm: |

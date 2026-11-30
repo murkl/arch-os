@@ -72,7 +72,7 @@ impl Store {
         self.module
             .settings
             .iter()
-            .filter(|s| !s.first && !s.kind.secret() && !s.derived())
+            .filter(|s| !s.first && !s.kind.secret())
             .all(|s| self.get(&s.name) == s.default)
     }
 
@@ -86,6 +86,11 @@ impl Store {
     /// Answer lookup for placeholders and conditions.
     pub fn getter(&self) -> impl Fn(&str) -> String + '_ {
         |name| self.get(name).to_string()
+    }
+
+    /// Every condition holds for the answers as they are.
+    pub fn applies(&self, when: &[spec::Condition]) -> bool {
+        self.module.holds(when, &self.getter())
     }
 
     /// Does not save, a value tried out is not a value settled.
@@ -116,8 +121,8 @@ impl Store {
         Ok(())
     }
 
-    /// Writes in declaration order under each group, each answer with its title. Passwords and
-    /// derived values stay out, the next run must not read them back.
+    /// Writes in declaration order under each group, each answer with its title. Passwords stay
+    /// out, the next run must not read them back.
     pub fn save(&self) -> std::io::Result<()> {
         let mut out = format!("# {}\n", t("Answers, editable by hand."));
         entry(
@@ -128,7 +133,7 @@ impl Store {
         );
         let mut group = "";
         for s in &self.module.settings {
-            if s.kind.secret() || s.derived() {
+            if s.kind.secret() {
                 continue;
             }
             if s.group != group {
@@ -145,7 +150,7 @@ impl Store {
     /// Back to defaults without a file, so the next run is a first run. The log stays, it records
     /// what was done to the machine, and so does what was read off it, which nothing reads again.
     pub fn reset(&mut self) -> std::io::Result<()> {
-        for s in self.module.settings.iter().filter(|s| !s.derived()) {
+        for s in &self.module.settings {
             self.values.insert(s.name.clone(), s.default.clone());
         }
         self.unoffered.clear();
@@ -179,13 +184,13 @@ impl Store {
         }
     }
 
-    /// Settings that apply and lack a valid answer, in declaration order. Passwords and derived
-    /// values are never asked here.
+    /// Settings that apply and lack a valid answer, in declaration order. Passwords are never
+    /// asked here.
     pub fn missing(&self) -> Vec<&'static Setting> {
         self.module
             .settings
             .iter()
-            .filter(|s| !s.kind.secret() && !s.derived() && s.applies(self.getter()))
+            .filter(|s| !s.kind.secret() && self.applies(&s.when))
             .filter(|s| self.invalid(s, self.get(&s.name)).is_some())
             .collect()
     }
@@ -200,7 +205,7 @@ impl Store {
         self.module
             .settings
             .iter()
-            .filter(|s| s.kind.secret() && s.applies(self.getter()))
+            .filter(|s| s.kind.secret() && self.applies(&s.when))
             .collect()
     }
 
@@ -209,7 +214,7 @@ impl Store {
         self.module
             .settings
             .iter()
-            .filter(|s| !s.kind.secret() && !s.derived() && s.applies(self.getter()))
+            .filter(|s| !s.kind.secret() && self.applies(&s.when))
             .collect()
     }
 
@@ -231,7 +236,7 @@ impl Store {
     /// The error for an invalid value. Typed and hand-edited values follow the same rules.
     pub fn invalid(&self, s: &Setting, value: &str) -> Option<String> {
         if value.is_empty() {
-            return s.required.then(|| why(s));
+            return (!s.optional).then(|| why(s));
         }
         if self
             .unoffered
@@ -394,6 +399,33 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Store::new(module(), &dir, false)
+    }
+
+    /// Neither its kept answer nor its default has a say.
+    #[test]
+    fn a_condition_on_a_question_not_asked_never_holds() {
+        let mut s = store("inherit");
+        let on_driver = [spec::Condition::parse("TUX_DRIVER != none").unwrap()];
+        s.set("TUX_DESKTOP", "gnome");
+        s.set("TUX_DRIVER", "free");
+        assert!(s.applies(&on_driver));
+        s.set("TUX_DESKTOP", "none");
+        assert!(!s.applies(&on_driver), "the driver kept its answer");
+        s.set("TUX_DRIVER", "");
+        assert!(!s.applies(&on_driver), "an empty answer is not none");
+    }
+
+    /// A bool with a default too, once a hand has emptied it in the file.
+    #[test]
+    fn an_empty_answer_is_one_only_where_optional() {
+        let s = store("optional");
+        let encrypt = module().setting("TUX_ENCRYPT").unwrap();
+        assert!(s.invalid(encrypt, "").is_some());
+        let mut host = module().setting("TUX_HOST").unwrap().clone();
+        assert!(s.invalid(&host, "").is_some());
+        host.optional = true;
+        assert!(s.invalid(&host, "").is_none());
+        assert!(s.invalid(&host, "Tux").is_some(), "its pattern still holds");
     }
 
     /// A damaged file or another encoding costs its line, not the start.

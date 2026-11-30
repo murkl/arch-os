@@ -225,7 +225,7 @@ impl RunPage {
             .module
             .tasks
             .iter()
-            .filter(|t| t.applies(ctx.store.getter()))
+            .filter(|t| ctx.store.applies(&t.when))
             .collect();
         crate::info!("run: {} tasks", steps.len());
         RunPage {

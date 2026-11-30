@@ -57,14 +57,14 @@ presets:
       ARCH_OS_SAMBA_SHARE_ENABLED: false
 
 # A pattern on every answer that reaches the shell, since an answer file can
-# hold anything.
+# hold anything. A condition on a question that is not asked never holds, so it
+# names only the nearest one.
 settings:
   Identity:
     - name: ARCH_OS_USERNAME
       type: text
       title: Username
       description: The account to log in with.
-      required: true
       pattern: '^[a-z_][a-z0-9_-]{0,31}$'
       error: |
         Up to 32 lowercase letters, digits, - or _, starting with a letter or _.
@@ -73,13 +73,11 @@ settings:
       type: new-password
       title: Password
       description: For the account. Never saved.
-      required: true
 
     - name: ARCH_OS_HOSTNAME
       type: text
       title: Hostname
       description: The name on the network.
-      required: true
       default: arch-os
       pattern: '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$'
       error: |
@@ -94,8 +92,7 @@ settings:
       description: |
         The system language and regional formats, such as de_DE. Font and time
         zone default to it.
-      required: true
-      options-from: options_locales()
+      options: options_locales()
       filter: open
       prefill: prefill_locale()
       pattern: '^[a-z]{2,3}(_[A-Z]{2})?$'
@@ -105,8 +102,7 @@ settings:
       title: Console keyboard
       description: The keyboard layout for this session and the console.
       first: true
-      required: true
-      options-from: options_keymaps()
+      options: options_keymaps()
       prefill: prefill_keymap()
       pattern: '^[A-Za-z0-9_.-]+$'
       apply: apply_vconsole_keymap()
@@ -117,8 +113,7 @@ settings:
       description: |
         The console font. Auto follows the language. Larger sizes suit HiDPI
         screens.
-      required: true
-      options-from: options_fonts()
+      options: options_fonts()
       filter: open
       default: auto
       pattern: '^[A-Za-z0-9_.+-]+$'
@@ -127,8 +122,7 @@ settings:
       type: list
       title: Time zone
       description: Sets the system clock to local time.
-      required: true
-      options-from: options_timezones()
+      options: options_timezones()
       filter: open
       prefill: prefill_timezone()
       pattern: '^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*$'
@@ -141,8 +135,7 @@ settings:
       # ranks by speed. https://wiki.archlinux.org/title/Reflector
       description: |
         The country of the package mirrors. None uses the fastest worldwide.
-      required: true
-      options-from: options_countries()
+      options: options_countries()
       filter: open
       default: none
       pattern: '^[^"\\]*$'
@@ -152,8 +145,7 @@ settings:
       type: list
       title: Disk
       description: The target disk. All data on it is erased.
-      required: true
-      options-from: options_disks()
+      options: options_disks()
       pattern: '^/dev/[A-Za-z0-9_-]+$'
       error: Disk not found.
 
@@ -161,7 +153,6 @@ settings:
       type: bool
       title: Disk encryption
       description: Encrypts the system with LUKS.
-      required: true
 
     # Automatic login passes the disk password to the keyring, so only with one
     # password: docs/REFERENCE.md#accounts
@@ -177,10 +168,7 @@ settings:
       type: new-password
       title: Disk password
       description: Unlocks the disk at every boot. Never saved.
-      when:
-        - ARCH_OS_ENCRYPTION_ENABLED == true
-        - ARCH_OS_DISK_PASSWORD_ENABLED == true
-      required: true
+      when: ARCH_OS_DISK_PASSWORD_ENABLED == true
 
   Boot:
     - name: ARCH_OS_SECURE_BOOT_ENABLED
@@ -208,6 +196,7 @@ settings:
       type: text
       title: Kernel parameters
       description: Additional kernel parameters, separated by spaces.
+      optional: true
 
   System:
     - name: ARCH_OS_MULTILIB_ENABLED
@@ -228,7 +217,6 @@ settings:
       description: |
         Docker uses a root daemon via sudo. Podman is daemonless and accepts
         docker commands. Both include Compose.
-      required: true
       options: [docker, podman, none]
       default: none
 
@@ -255,7 +243,6 @@ settings:
         The public key, or a URL serving keys, such as
         https://github.com/<user>.keys
       when: ARCH_OS_SSH_SERVER_ENABLED == true
-      required: true
       pattern: '^(https://[^ ]+|(ssh|ecdsa|sk)-[^ ]+ [A-Za-z0-9+/=]+( .*)?)$'
       error: A public key such as ssh-ed25519 AAAA, or an https URL.
 
@@ -269,7 +256,6 @@ settings:
       type: list
       title: Text editor
       description: The default editor for sudoedit, git and systemctl edit.
-      required: true
       options: [nano, vim, neovim, micro, helix]
       default: nano
 
@@ -289,18 +275,11 @@ settings:
         desktop.
       default: true
 
-    # Detected, never asked.
-    - name: ARCH_OS_VIRTUAL_MACHINE
-      type: bool
-      title: Virtual machine
-      value-from: value_virtual_machine()
-
   Desktop:
     - name: ARCH_OS_DESKTOP
       type: list
       title: Environment
       description: GNOME, or None for the console only.
-      required: true
       options: [gnome, none]
 
     - name: ARCH_OS_DESKTOP_KEYBOARD_LAYOUT
@@ -308,8 +287,7 @@ settings:
       title: Desktop keyboard
       description: The desktop keyboard layout. Auto follows the console.
       when: ARCH_OS_DESKTOP != none
-      required: true
-      options-from: options_layouts()
+      options: options_layouts()
       filter: open
       default: auto
       pattern: '^[A-Za-z0-9_-]+$'
@@ -320,8 +298,7 @@ settings:
       description: |
         A layout variant, such as dead keys. Auto follows the console.
       when: ARCH_OS_DESKTOP != none
-      required: true
-      options-from: options_variants()
+      options: options_variants()
       filter: open
       default: auto
       pattern: '^[A-Za-z0-9_-]+$'
@@ -349,7 +326,6 @@ settings:
         The default browser. Epiphany is GNOME Web. Vivaldi includes proprietary
         codecs.
       when: ARCH_OS_DESKTOP != none
-      required: true
       options: [epiphany, firefox, chromium, vivaldi, none]
       default: firefox
 
@@ -358,7 +334,6 @@ settings:
       title: Backup
       description: Scheduled backups of the home folder to a drive or server.
       when: ARCH_OS_DESKTOP != none
-      required: true
       options: [pika-backup, deja-dup, none]
       default: pika-backup
 
@@ -374,9 +349,7 @@ settings:
       title: Bazaar
       description: |
         Bazaar as Flatpak store instead of GNOME Software, plus GNOME Firmware.
-      when:
-        - ARCH_OS_DESKTOP != none
-        - ARCH_OS_FLATPAK_ENABLED == true
+      when: ARCH_OS_FLATPAK_ENABLED == true
       default: false
 
     - name: ARCH_OS_SAMBA_SHARE_ENABLED
@@ -386,10 +359,12 @@ settings:
         Shares the home folder and a public folder via SMB, on home networks or,
         without the firewall, on all networks. Anyone there can try the account
         password.
-      when:
-        - ARCH_OS_DESKTOP != none
-        - ARCH_OS_DESKTOP_EXTRAS_ENABLED == true
+      when: ARCH_OS_DESKTOP_EXTRAS_ENABLED == true
       default: false
+
+# Read off the machine, never asked.
+derived:
+  ARCH_OS_VIRTUAL_MACHINE: value_virtual_machine()
 
 dashboard: [start, settings, reset, wifi]
 language: Region
@@ -406,247 +381,208 @@ confirm: |
 # the disk before the passwords.
 script: script_head()
 
-# Stage is when, task is what. Within a stage, needs first, then file order. A
-# task the system works without allows failure, so a package Arch drops costs
-# that task, not the installation.
-stages:
-  # Live system ready, disk partitioned and mounted.
-  prepare:
-    mirrors:
-      title: Rank the mirrors and refresh the keyring
-      errors:
-        10: |
-          Clock not set
+# In run order. A task the system works without allows failure, so a package
+# Arch drops costs that task, not the installation.
+tasks:
+  # ─ Live system ready, disk partitioned and mounted.
+  mirrors:
+    title: Rank the mirrors and refresh the keyring
+    errors:
+      10: |
+        Clock not set
 
-          Check the connection and choose Install now again.
+        Check the connection and choose Install now again.
 
-    partition:
-      title: Partition and format the disk
-      # The one step that destroys data, after everything that can fail.
-      needs: [mirrors]
-      # Before anything is written.
-      errors:
-        10: |
-          {{ARCH_OS_DISK}} not available
+  # The one step that destroys data, after everything that can fail before it.
+  partition:
+    title: Partition and format the disk
+    # Before anything is written.
+    errors:
+      10: |
+        {{ARCH_OS_DISK}} not available
 
-          Choose another disk on the dashboard.
-        11: |
-          {{ARCH_OS_DISK}} in use
+        Choose another disk on the dashboard.
+      11: |
+        {{ARCH_OS_DISK}} in use
 
-          Unmount it, then choose Install now again.
-        12: |
-          {{ARCH_OS_DISK}} too small
+        Unmount it, then choose Install now again.
+      12: |
+        {{ARCH_OS_DISK}} too small
 
-          Arch OS needs at least 16 GiB, or 32 GiB with GNOME. Choose another
-          disk on the dashboard.
-        13: |
-          {{ARCH_OS_USERNAME}} reserved
+        Arch OS needs at least 16 GiB, or 32 GiB with GNOME. Choose another
+        disk on the dashboard.
+      13: |
+        {{ARCH_OS_USERNAME}} reserved
 
-          Choose another username on the dashboard.
+        Choose another username on the dashboard.
 
-  # Base system, configured and bootable.
-  system:
-    pacstrap:
-      title: Install the base system
+  # ─ Base system, configured and bootable.
+  pacstrap:
+    title: Install the base system
 
-    config:
-      title: Set language and time zone
-      needs: [pacstrap]
+  config:
+    title: Set language and time zone
 
-    network:
-      title: Set up the hostname and network
-      needs: [pacstrap]
+  network:
+    title: Set up the hostname and network
 
-    tweaks:
-      title: Tune the system
-      needs: [pacstrap]
+  tweaks:
+    title: Tune the system
 
-    bootloader:
-      title: Install the boot loader
-      # The initramfs embeds every modprobe.d file and the console keyboard.
-      needs: [config, tweaks]
+  # After config and tweaks: the initramfs embeds every modprobe.d file and the
+  # console keyboard.
+  bootloader:
+    title: Install the boot loader
 
-    recovery:
-      title: Install the Recovery
-      needs: [bootloader]
-      when: ARCH_OS_RECOVERY_ENABLED == true
+  recovery:
+    title: Install the Recovery
+    when: ARCH_OS_RECOVERY_ENABLED == true
 
-    user:
-      title: Create the user account
-      needs: [pacstrap]
+  user:
+    title: Create the user account
 
-  # What the settings enable.
-  features:
-    containers:
-      title: Install the container engine
-      when: ARCH_OS_CONTAINER_ENGINE != none
-      allow-failure: true
+  # ─ What the settings enable.
+  containers:
+    title: Install the container engine
+    when: ARCH_OS_CONTAINER_ENGINE != none
+    allow-failure: true
 
-    editor:
-      title: Set up the text editor
-      allow-failure: true
+  editor:
+    title: Set up the text editor
+    allow-failure: true
 
-    firewall:
-      title: Set up the firewall
-      when: ARCH_OS_FIREWALL_ENABLED == true
+  firewall:
+    title: Set up the firewall
+    when: ARCH_OS_FIREWALL_ENABLED == true
 
-    housekeeping:
-      title: Set up housekeeping
-      when: ARCH_OS_HOUSEKEEPING_ENABLED == true
-      allow-failure: true
-      # The heading of a disk warning, in the language of the installation.
-      texts:
-        DISK_ALERT: Disk at risk
+  housekeeping:
+    title: Set up housekeeping
+    when: ARCH_OS_HOUSEKEEPING_ENABLED == true
+    allow-failure: true
+    # The heading of a disk warning, in the language of the installation.
+    texts:
+      DISK_ALERT: Disk at risk
 
-    multilib:
-      title: Enable 32-bit support
-      when: ARCH_OS_MULTILIB_ENABLED == true
+  multilib:
+    title: Enable 32-bit support
+    when: ARCH_OS_MULTILIB_ENABLED == true
 
-    aur:
-      title: Install the AUR helper
-      needs: [multilib]
-      when: ARCH_OS_AUR_HELPER_ENABLED == true
-      # The AUR can be down for days, and nothing else needs it.
-      allow-failure: true
+  # The next three build from the AUR, after multilib, which upgrades the
+  # system they build against. The AUR can be down for days, and nothing else
+  # needs them.
+  aur:
+    title: Install the AUR helper
+    when: ARCH_OS_AUR_HELPER_ENABLED == true
+    allow-failure: true
 
-    bootsplash:
-      title: Install the boot splash
-      # multilib upgrades the system the theme builds against.
-      needs: [multilib]
-      when: ARCH_OS_BOOTSPLASH_ENABLED == true
-      # From the AUR. Without it Plymouth draws its own logo.
-      allow-failure: true
+  # Without it Plymouth draws its own logo.
+  bootsplash:
+    title: Install the boot splash
+    when: ARCH_OS_BOOTSPLASH_ENABLED == true
+    allow-failure: true
 
-    manager:
-      title: Install the System Manager
-      needs: [multilib]
-      when: ARCH_OS_MANAGER_ENABLED == true
-      # The AUR can be down for days, and nothing else needs it.
-      allow-failure: true
+  manager:
+    title: Install the System Manager
+    when: ARCH_OS_MANAGER_ENABLED == true
+    allow-failure: true
 
-    shell:
-      title: Set up the shell enhancement
-      when: ARCH_OS_SHELL_ENHANCEMENT_ENABLED == true
-      allow-failure: true
+  shell:
+    title: Set up the shell enhancement
+    when: ARCH_OS_SHELL_ENHANCEMENT_ENABLED == true
+    allow-failure: true
 
-    ssh:
-      title: Enable the SSH server
-      # The firewall keeps ssh closed in public until something listens.
-      needs: [firewall]
-      when: ARCH_OS_SSH_SERVER_ENABLED == true
-      # A key that cannot be fetched is added later.
-      allow-failure: true
-      errors:
-        10: |
-          SSH key not added
+  # After the firewall, which keeps ssh closed in public until something
+  # listens.
+  ssh:
+    title: Enable the SSH server
+    when: ARCH_OS_SSH_SERVER_ENABLED == true
+    # A key that cannot be fetched is added later.
+    allow-failure: true
+    errors:
+      10: |
+        SSH key not added
 
-          Add one to ~/.ssh/authorized_keys after the first boot.
+        Add one to ~/.ssh/authorized_keys after the first boot.
 
-    vm-guest:
-      title: Install the VM guest tools
-      when: ARCH_OS_VIRTUAL_MACHINE == true
-      allow-failure: true
+  vm-guest:
+    title: Install the VM guest tools
+    when: ARCH_OS_VIRTUAL_MACHINE == true
+    allow-failure: true
 
-  # Desktop and its apps.
-  desktop:
-    gnome:
-      title: Install GNOME
-      when: ARCH_OS_DESKTOP == gnome
+  # ─ Desktop and its apps, GNOME first.
+  gnome:
+    title: Install GNOME
+    when: ARCH_OS_DESKTOP == gnome
 
-    backup:
-      title: Install the backup app
-      needs: [gnome]
-      when:
-        - ARCH_OS_DESKTOP != none
-        - ARCH_OS_BACKUP != none
-      allow-failure: true
+  backup:
+    title: Install the backup app
+    when: ARCH_OS_BACKUP != none
+    allow-failure: true
 
-    browser:
-      title: Install the web browser
-      needs: [gnome]
-      when:
-        - ARCH_OS_DESKTOP != none
-        - ARCH_OS_BROWSER != none
-      allow-failure: true
+  browser:
+    title: Install the web browser
+    when: ARCH_OS_BROWSER != none
+    allow-failure: true
 
-    extras:
-      title: Install the desktop extras
-      needs: [gnome]
-      when:
-        - ARCH_OS_DESKTOP != none
-        - ARCH_OS_DESKTOP_EXTRAS_ENABLED == true
-      allow-failure: true
+  extras:
+    title: Install the desktop extras
+    when: ARCH_OS_DESKTOP_EXTRAS_ENABLED == true
+    allow-failure: true
 
-    flatpak:
-      title: Set up Flatpak
-      needs: [gnome]
-      when:
-        - ARCH_OS_DESKTOP != none
-        - ARCH_OS_FLATPAK_ENABLED == true
-      allow-failure: true
+  flatpak:
+    title: Set up Flatpak
+    when: ARCH_OS_FLATPAK_ENABLED == true
+    allow-failure: true
 
-    graphics:
-      title: Install the graphics drivers
-      needs: [gnome]
-      when: ARCH_OS_DESKTOP != none
+  graphics:
+    title: Install the graphics drivers
+    when: ARCH_OS_DESKTOP != none
 
-    manager-app:
-      title: Add the System Manager to the apps
-      needs: [gnome]
-      when:
-        - ARCH_OS_DESKTOP != none
-        - ARCH_OS_MANAGER_ENABLED == true
-      # Missing without the AUR. Its first start sets it up anyway.
-      allow-failure: true
+  manager-app:
+    title: Add the System Manager to the apps
+    when:
+      - ARCH_OS_DESKTOP != none
+      - ARCH_OS_MANAGER_ENABLED == true
+    # Missing without the AUR. Its first start sets it up anyway.
+    allow-failure: true
 
-    recovery-app:
-      title: Add the Recovery to the apps
-      needs: [gnome]
-      when:
-        - ARCH_OS_DESKTOP != none
-        - ARCH_OS_RECOVERY_ENABLED == true
-      allow-failure: true
+  recovery-app:
+    title: Add the Recovery to the apps
+    when:
+      - ARCH_OS_DESKTOP != none
+      - ARCH_OS_RECOVERY_ENABLED == true
+    allow-failure: true
 
-    samba:
-      title: Set up file sharing
-      needs: [gnome]
-      # The question's conditions, so no server runs where sharing was declined.
-      when:
-        - ARCH_OS_DESKTOP != none
-        - ARCH_OS_DESKTOP_EXTRAS_ENABLED == true
-        - ARCH_OS_SAMBA_SHARE_ENABLED == true
-      allow-failure: true
+  samba:
+    title: Set up file sharing
+    when: ARCH_OS_SAMBA_SHARE_ENABLED == true
+    allow-failure: true
 
-  # Final touches.
-  finish:
-    orphans:
-      title: Remove orphaned packages
-      allow-failure: true
+  # ─ Final touches.
+  orphans:
+    title: Remove orphaned packages
+    allow-failure: true
 
-    snapper:
-      title: Set up snapshots
+  snapper:
+    title: Set up snapshots
 
-    secure-boot:
-      title: Set up Secure Boot
-      # After every package change, so its check sees the final boot chain. A
-      # task added to this stage belongs here too.
-      needs: [orphans, snapper]
-      when:
-        - ARCH_OS_SECURE_BOOT_ENABLED == true
-        - ARCH_OS_ENCRYPTION_ENABLED == true
-      # Without enrolled keys the system boots with Secure Boot off.
-      allow-failure: true
-      errors:
-        10: |
-          Secure Boot keys not enrolled
+  # After every package change, so its check sees the final boot chain. A task
+  # that changes packages goes above it.
+  secure-boot:
+    title: Set up Secure Boot
+    when: ARCH_OS_SECURE_BOOT_ENABLED == true
+    # Without enrolled keys the system boots with Secure Boot off.
+    allow-failure: true
+    errors:
+      10: |
+        Secure Boot keys not enrolled
 
-          Clear the keys in the firmware settings, then run sudo sbctl
-          enroll-keys -m -f.
+        Clear the keys in the firmware settings, then run sudo sbctl
+        enroll-keys -m -f.
 
-    copy-config:
-      title: Copy the answers, the log and the script into the system
-      # Last, so the log and the script are complete.
-      needs: [orphans, snapper, secure-boot]
+  # Last, so the log and the script are complete.
+  copy-config:
+    title: Copy the answers, the log and the script into the system
 
 report: |
   Arch OS installed

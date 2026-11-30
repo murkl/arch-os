@@ -37,15 +37,15 @@ make clean                   # removes every build output
 | **[runtime](../runtime)** | The interface in Rust, with everything above embedded. **[➜ Schema](../runtime/README.md)** |
 | **[iso](../iso)** | ISO and Recovery image. **[➜ Images](#images)** |
 
-A module is `module.yaml` with its settings, actions and stages, and a folder `tasks/<id>/` per task with `task.sh`, an optional `test.sh` and the files it writes in `data/`.
+A module is `module.yaml` with its settings, actions and tasks, and a folder `tasks/<id>/` per task with `task.sh`, an optional `test.sh` and the files it writes in `data/`.
 
 ### Extending
 
 | Addition | How |
 | --- | --- |
 | Option | A row under `settings:`, its list or suggestion as a function in `lib.sh`. Dependent tasks get `when:` |
-| Task | An entry under its stage in `module.yaml` and `tasks/<id>/task.sh`, plus `test.sh` where a result can be read back. **[➜ Commands](#commands)** |
-| Check, row or way out | An entry under `actions:` with its `lib.sh` function, named under `requires:`, `dashboard:` or `on:`. Shared with the Recovery: `product.yaml` |
+| Task | An entry under `tasks:` in `module.yaml`, at its place in the run, and `tasks/<id>/task.sh`, plus `test.sh` where a result can be read back. **[➜ Commands](#commands)** |
+| Check, row or way out | An entry under `actions:` with its `lib.sh` function, named under the module's `requires:`, `dashboard:` or `on:`. A check that only hides a row is a function under that action's `requires:`. Shared with the Recovery: `product.yaml` |
 | Profile | An entry under `presets:` |
 | Language | **[➜ Adding a Language](#adding-a-language)** |
 

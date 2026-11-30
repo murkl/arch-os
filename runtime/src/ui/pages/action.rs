@@ -23,7 +23,7 @@ pub fn open(ctx: &mut Ctx, action: &'static Action) -> Flow {
 /// before, so the run knows how many to pop.
 pub fn page(ctx: &Ctx, action: &'static Action, next: usize, depth: usize) -> Box<dyn Page> {
     let mut i = next;
-    while i < action.inputs.len() && !action.inputs[i].applies(ctx.store.getter()) {
+    while i < action.inputs.len() && !ctx.store.applies(&action.inputs[i].when) {
         i += 1;
     }
     if let Some(input) = action.inputs.get(i) {
@@ -142,10 +142,7 @@ impl ActionPage {
                     .module
                     .named(&self.action.on_failure)
                     .into_iter()
-                    .map(|fb| {
-                        let checks = ctx.module.named(&fb.requires);
-                        (fb, checks.iter().map(|a| a.run.clone()).collect())
-                    })
+                    .map(|fb| (fb, fb.requires.clone()))
                     .collect();
                 if fallbacks.is_empty() {
                     return self.fail(f, ctx);

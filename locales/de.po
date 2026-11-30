@@ -425,9 +425,6 @@ msgstr "System Manager"
 msgid "Updates, maintains and repairs Arch Linux, in the terminal or on the desktop."
 msgstr "Aktualisiert, pflegt und repariert Arch Linux, im Terminal oder auf dem Desktop."
 
-msgid "Virtual machine"
-msgstr "Virtuelle Maschine"
-
 msgid "Environment"
 msgstr "Umgebung"
 
@@ -701,9 +698,6 @@ msgstr "Ein Arch-Linux-Live-System"
 msgid "Arch Linux live system required. Boot from the Arch OS ISO."
 msgstr "Arch-Linux-Live-System erforderlich. Vom Arch-OS-ISO starten."
 
-msgid "No wired internet"
-msgstr "Kein Internet per Kabel"
-
 msgid "Restart"
 msgstr "Neu starten"
 
@@ -736,9 +730,6 @@ msgstr "Verbindet mit einem WLAN."
 
 msgid "Network"
 msgstr "Netzwerk"
-
-msgid "A Wi-Fi card"
-msgstr "Eine WLAN-Karte"
 
 msgid "Wi-Fi network"
 msgstr "WLAN"
@@ -850,9 +841,6 @@ msgstr ""
 "Kernel-Image fehlt\n"
 "\n"
 "Auf einen anderen Snapshot zurücksetzen."
-
-msgid "A Recovery to update"
-msgstr "Eine Recovery zum Aktualisieren"
 
 msgid "Update the Recovery"
 msgstr "Recovery aktualisieren"

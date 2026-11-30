@@ -46,7 +46,7 @@ impl PasswordPage {
     fn commit(&mut self, ctx: &mut Ctx) -> Flow {
         let value = self.input.take();
         match &self.first {
-            None if value.is_empty() && self.setting.required => {
+            None if value.is_empty() && !self.setting.optional => {
                 self.problem = Some(t("An answer is required."));
                 Flow::Stay
             }
