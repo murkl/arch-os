@@ -28,7 +28,7 @@
 - GNOME on Wayland or console
 - Disk encryption, Secure Boot with own keys
 - One password for disk, login and keyring
-- Btrfs snapshot before every package change
+- Btrfs snapshot before every package change and after every good boot
 - Recovery partition with rollback and self-update
 - Recovery in boot menu, firmware menu and app grid
 - Automatic fallback: fallback image, then Recovery
@@ -38,7 +38,7 @@
 - AUR helper, 32-bit support, containers, firewall, SSH
 - File sharing with Windows and macOS
 - [Boot splash](https://github.com/murkl/plymouth-theme-arch-os), [System Manager](https://github.com/murkl/arch-os-manager), [Shell enhancement](https://github.com/murkl/starship-theme-arch-os)
-- Zram, OOM protection, [tuned defaults](REFERENCE.md#tuning)
+- Zram, OOM protection with GNOME, [tuned defaults](REFERENCE.md#tuning)
 - Ranked mirrors, cleaned package cache, disk health monitoring
 - Works offline until the next update
 - Resumable and unattended installation

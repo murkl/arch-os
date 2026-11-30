@@ -32,7 +32,7 @@ locales/<code>.po   one catalog per language
 runtime/            this program
 ```
 
-The build embeds every file above except `runtime/`, so the binary is the whole program.
+The build embeds every file above except `runtime/` and the `check.sh` and `check.zsh` of `make check`, so the binary is the whole program.
 
 ### `product.yaml`
 
@@ -95,7 +95,7 @@ The folder name is the module's identity: `arch-os recovery` opens it, and it wr
 ```yaml
 title: Installer
 start: Install now
-requires: [live-image, root, internet]
+requires: [live-image, root, uefi, secure-boot-off, internet]
 presets: …
 settings: …
 derived:
