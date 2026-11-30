@@ -2364,6 +2364,26 @@ pub mod tests {
         }
     }
 
+    /// The headline asks, so the header stays on the page that asked.
+    #[test]
+    fn a_confirmation_adds_nothing_to_the_path() {
+        let _lang = crate::i18n::LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        crate::i18n::set("en");
+        let (mut app, mut term, _rx) = app(false);
+        answered(&mut app);
+        let before = screen(&mut app, &mut term);
+        open(&mut app, Box::new(pages::confirm::YesNoPage::reset()));
+        let shown = screen(&mut app, &mut term);
+        assert!(shown.contains("Reset all answers?"), "{shown}");
+        let header = |screen: &str| {
+            screen
+                .lines()
+                .find(|l| !l.trim().is_empty())
+                .map(str::to_owned)
+        };
+        assert_eq!(header(&shown), header(&before), "{shown}");
+    }
+
     /// The first character ends the splash, and the page under it never asked for the rest.
     #[test]
     fn a_paste_ends_the_splash_and_goes_no_further() {

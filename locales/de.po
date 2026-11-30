@@ -731,9 +731,6 @@ msgstr "Verbindet mit einem WLAN."
 msgid "Network"
 msgstr "Netzwerk"
 
-msgid "Wi-Fi network"
-msgstr "WLAN"
-
 msgid ""
 "Connection to {{ARCH_OS_WIFI_SSID}} failed\n"
 "\n"
@@ -842,8 +839,8 @@ msgstr ""
 "\n"
 "Auf einen anderen Snapshot zurücksetzen."
 
-msgid "Update the Recovery"
-msgstr "Recovery aktualisieren"
+msgid "Update"
+msgstr "Aktualisieren"
 
 msgid "Checks for a Recovery update."
 msgstr "Sucht nach einem Recovery-Update."
@@ -853,9 +850,6 @@ msgstr "Keine Internetverbindung. Auf dem Dashboard mit WLAN verbinden oder ein 
 
 msgid "Recovery is up to date"
 msgstr "Recovery ist auf dem neuesten Stand"
-
-msgid "Install the newest Recovery"
-msgstr "Neueste Recovery installieren"
 
 msgid "Installation failed. The Recovery may not start until an update succeeds."
 msgstr "Installation fehlgeschlagen. Die Recovery startet womöglich erst nach einem erfolgreichen Update."

@@ -44,7 +44,6 @@ pub fn page(ctx: &Ctx, action: &'static Action, next: usize, depth: usize) -> Bo
         };
         return Box::new(YesNoPage::new(
             format!("confirm {}", action.id),
-            t(&action.title),
             &ctx.expand(&t(confirm)),
             false,
             outcome,

@@ -278,7 +278,6 @@ impl RunPage {
                         let yes = self.follows(task);
                         return Flow::Push(Box::new(YesNoPage::ask(
                             format!("confirm {}", task.id),
-                            t(&task.title),
                             &ctx.expand(&t(confirm)),
                             yes,
                         )));

@@ -74,7 +74,7 @@ actions:
       failure: [wifi-passphrase]
 
   wifi-passphrase:
-    title: Wi-Fi network
+    title: Connect to Wi-Fi
     inputs:
       - name: ARCH_OS_WIFI_PASSPHRASE
         type: password
