@@ -26,6 +26,11 @@ updates:
       default-days: 7
     commit-message:
       prefix: build
+    # Majors by hand: they change the interface, and a library may still need
+    # the old one.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       crates:
         patterns: ["*"]
