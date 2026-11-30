@@ -324,10 +324,6 @@ impl Module {
         self.actions.iter().find(|a| a.id == id)
     }
 
-    pub fn task(&self, id: &str) -> Option<&Task> {
-        self.tasks.iter().find(|t| t.id == id)
-    }
-
     pub fn named(&self, names: &[String]) -> Vec<&Action> {
         names.iter().filter_map(|n| self.action(n)).collect()
     }

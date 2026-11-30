@@ -58,18 +58,11 @@ fn main() {
     let out = PathBuf::from(env::var("OUT_DIR").unwrap());
     fs::write(out.join("embedded.rs"), code).unwrap();
 
-    // A release sets <PACKAGE>_VERSION. Other builds are a pre-release of the patch after the
-    // last release tag.
-    let key = format!(
-        "{}_VERSION",
-        env::var("CARGO_PKG_NAME")
-            .unwrap()
-            .to_uppercase()
-            .replace('-', "_")
-    );
+    // A release sets it. Other builds are a pre-release of the patch after the last release tag.
+    let key = "ARCH_OS_VERSION";
     println!("cargo::rerun-if-env-changed={key}");
     println!("cargo::rerun-if-changed=../.git/refs/tags");
-    let version = match env::var(&key) {
+    let version = match env::var(key) {
         Ok(v) if !v.is_empty() => {
             assert!(
                 is_version(&v),

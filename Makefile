@@ -89,6 +89,18 @@ LIBRARY_CHECK := lib.check.sh
 ZSH_CHECKS = $(wildcard $(addsuffix /tasks/*/check.zsh,$(MODULES)))
 
 # ////////////////////////////////////////////////////////////////////////////
+# THE PACKAGES | What the targets call, beyond git and make
+# ////////////////////////////////////////////////////////////////////////////
+
+# `make check`. gjs and libadwaita for the Recovery app's dialog.
+CHECK_PACKAGES := rust shellcheck shfmt zsh yamllint actionlint zizmor gettext diffutils gitleaks jq kbd \
+	terminus-font tzdata xkeyboard-config gjs libadwaita desktop-file-utils
+
+# `make build image smoke e2e`. shellcheck for installer.sh in e2e.sh.
+IMAGE_PACKAGES := rust archiso systemd-ukify diffutils kbd terminus-font qemu-base edk2-ovmf tesseract \
+	tesseract-data-eng openssh shellcheck
+
+# ////////////////////////////////////////////////////////////////////////////
 # HOUSEKEEPING
 # ////////////////////////////////////////////////////////////////////////////
 
@@ -98,10 +110,17 @@ BUILD_OUTPUT := $(DIST_DIR) $(ISO_DIR)/archiso $(ISO_DIR)/download
 # Empty as root, as in CI.
 SUDO := $(shell [ "$$(id -u)" -eq 0 ] || echo sudo)
 
-.PHONY: all build run image iso smoke smoke-iso smoke-recovery e2e screenshots banner check fmt fmt-check lint test \
+.PHONY: all deps-check deps-image build run image iso smoke smoke-iso smoke-recovery e2e screenshots banner check fmt fmt-check lint test \
 	secrets-check library-check data-check zsh-check glyphs-check github clean
 
 all: build
+
+# CI installs them after the checkout, which needs git and make.
+deps-check:
+	$(SUDO) pacman -S --needed --noconfirm $(CHECK_PACKAGES)
+
+deps-image:
+	$(SUDO) pacman -S --needed --noconfirm $(IMAGE_PACKAGES)
 
 build:
 	cd $(RUNTIME) && $(if $(VERSION),ARCH_OS_VERSION=$(VERSION)) \
@@ -162,11 +181,11 @@ secrets-check:
 
 fmt:
 	cd $(RUNTIME) && cargo fmt
-	shfmt -w -i 4 $(ISO_SCRIPTS) $(MODULE_PROGRAMS) $(MODULE_SCRIPTS) $(MODULE_SHELL) $(LIBRARY_CHECK)
+	shfmt -w $(ISO_SCRIPTS) $(MODULE_PROGRAMS) $(MODULE_SCRIPTS) $(MODULE_SHELL) $(LIBRARY_CHECK)
 
 fmt-check:
 	cd $(RUNTIME) && cargo fmt --check
-	shfmt -d -i 4 $(ISO_SCRIPTS) $(MODULE_PROGRAMS) $(MODULE_SCRIPTS) $(MODULE_SHELL) $(LIBRARY_CHECK)
+	shfmt -d $(ISO_SCRIPTS) $(MODULE_PROGRAMS) $(MODULE_SCRIPTS) $(MODULE_SHELL) $(LIBRARY_CHECK)
 
 # Module scripts as the runtime runs them: bash, with lib.sh in scope.
 lint:

@@ -5,12 +5,11 @@
 ## Development
 
 ```
-sudo pacman -S --needed make rust shellcheck shfmt zsh yamllint actionlint zizmor \
-    gettext diffutils gitleaks jq kbd terminus-font tzdata xkeyboard-config gjs libadwaita desktop-file-utils \
-    archiso systemd-ukify erofs-utils squashfs-tools kmod qemu-base edk2-ovmf tesseract tesseract-data-eng openssh
+sudo pacman -S --needed git make
 ```
 
 ```
+make deps-check deps-image   # the packages of the targets below, as CI installs them
 make check                   # the whole gate, as CI runs it in an Arch container
 make fmt                     # cargo fmt and shfmt
 make run                     # the Installer from source
