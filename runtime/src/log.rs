@@ -88,7 +88,7 @@ pub fn now() -> String {
         }
     };
     jiff::Timestamp::now()
-        .to_zoned(tz)
+        .to_zoned_datetime(tz)
         .strftime("%Y-%m-%d %H:%M:%S")
         .to_string()
 }

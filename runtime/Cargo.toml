@@ -7,7 +7,7 @@ repository = "https://github.com/murkl/arch-os"
 publish = false
 
 [dependencies]
-jiff = "0.2"
+jiff = "1.0"
 libc = "0.2"
 ratatui = { version = "0.30.2", default-features = false, features = ["crossterm"] }
 regex-lite = "0.1"
