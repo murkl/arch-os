@@ -28,7 +28,28 @@ fi
 # The Installer's layout, with entries that fall back to the Recovery. The
 # preset first, since the kernels and mkinitcpio follow where it says.
 boot_preset "$MNT" "$kind"
-restore_kernels "$MNT"
+
+# Each kernel image from beside its modules to where its preset builds from. A
+# copy in /boot it no longer reads goes. Exit 10: modules without their image,
+# as an interrupted removal leaves.
+for dir in "${MNT}/usr/lib/modules/"*/; do
+    [ -e "${dir}kernel" ] || continue
+    version="$(basename "$dir")"
+    if [ ! -f "${dir}vmlinuz" ] || [ ! -s "${dir}pkgbase" ]; then
+        echo "No kernel image beside the modules of ${version}." >&2
+        exit 10
+    fi
+    pkgbase="$(<"${dir}pkgbase")"
+    image="${MNT}$(kernel_image "$MNT" "$pkgbase")"
+    mkdir -p "$(dirname "$image")"
+    # Replaces the old image only once complete.
+    cp "${dir}vmlinuz" "${image}.new"
+    sync "${image}.new"
+    mv -f "${image}.new" "$image"
+    [ "$image" = "${MNT}/boot/vmlinuz-${pkgbase}" ] || rm -f "${MNT}/boot/vmlinuz-${pkgbase}"
+    echo "restored vmlinuz-${pkgbase} from the modules of ${version}"
+done
+
 [ "$kind" = image ] || mkdir -p "${MNT}${UKI_DIR}"
 arch-chroot "$MNT" mkinitcpio -P
 

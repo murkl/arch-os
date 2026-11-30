@@ -61,3 +61,45 @@ run arch-chroot "$MNT" systemctl enable paccache.timer
 # Moves crash logs from the firmware's small pstore to /var/lib/systemd/pstore,
 # as systemd's preset does. The ISO and the Recovery leave them for this system.
 run arch-chroot "$MNT" systemctl enable systemd-pstore.service
+
+# Tuning, settings only: docs/REFERENCE.md#tuning
+
+# Asterisks while typing a sudo password, so the terminal does not look frozen.
+render "$(where)/20-pwfeedback" | sudoers_rule 20-pwfeedback
+
+# pacman ships Color off.
+pacman_include "$(where)/arch-os-options.conf"
+
+# No debug packages from AUR builds. The compiler flags stay Arch's.
+run mkdir -p "${MNT}/etc/makepkg.conf.d"
+render "$(where)/makepkg.conf" | write_file "${MNT}/etc/makepkg.conf.d/arch-os.conf"
+
+# https://wiki.archlinux.org/title/Sysctl
+render "$(where)/99-arch-os-memory.conf" | write_file "${MNT}/etc/sysctl.d/99-arch-os-memory.conf"
+
+# bbr judges a path by its delay, where cubic backs off at the first lost packet.
+# https://wiki.archlinux.org/title/Sysctl#TCP_congestion_algorithm
+render "$(where)/99-arch-os-network.conf" | write_file "${MNT}/etc/sysctl.d/99-arch-os-network.conf"
+
+# Huge pages without stalling a program to compact memory.
+# https://docs.kernel.org/admin-guide/mm/transhuge.html
+run mkdir -p "${MNT}/etc/tmpfiles.d"
+render "$(where)/arch-os-hugepages.conf" | write_file "${MNT}/etc/tmpfiles.d/arch-os-hugepages.conf"
+
+# User services only: a system service may still be writing.
+run mkdir -p "${MNT}/etc/systemd/user.conf.d"
+render "$(where)/manager.conf" | write_file "${MNT}/etc/systemd/user.conf.d/10-arch-os.conf"
+
+run mkdir -p "${MNT}/etc/systemd/journald.conf.d"
+render "$(where)/journald.conf" | write_file "${MNT}/etc/systemd/journald.conf.d/10-arch-os.conf"
+
+# bfq for a spinning disk only. NVMe and the rest keep the kernel's choice.
+# https://wiki.archlinux.org/title/Improving_performance#Changing_I/O_scheduler
+run mkdir -p "${MNT}/etc/udev/rules.d"
+render "$(where)/60-arch-os-ioschedulers.rules" | write_file "${MNT}/etc/udev/rules.d/60-arch-os-ioschedulers.rules"
+
+# A USB drive gets a tenth of the dirty limit, so a copy runs at its pace
+# instead of into memory. By SUBSYSTEMS, since ata_id reports a SATA disk in
+# an enclosure as ID_BUS=ata.
+# https://docs.kernel.org/admin-guide/abi-testing.html#abi-sys-class-bdi-bdi-strict-limit
+render "$(where)/70-arch-os-usb-writeback.rules" | write_file "${MNT}/etc/udev/rules.d/70-arch-os-usb-writeback.rules"

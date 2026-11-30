@@ -324,31 +324,6 @@ kernel_image() {
     printf '%s' "${kver:-/boot/vmlinuz-$2}"
 }
 
-# Each kernel image of the system at $1 from beside its modules, where Arch
-# installs it, to where its preset builds from. A copy in /boot it no longer
-# reads goes. Exit 10: modules without their image, as an interrupted removal
-# leaves.
-restore_kernels() {
-    local root="$1" dir version pkgbase image
-    for dir in "${root}/usr/lib/modules/"*/; do
-        [ -e "${dir}kernel" ] || continue
-        version="$(basename "$dir")"
-        if [ ! -f "${dir}vmlinuz" ] || [ ! -s "${dir}pkgbase" ]; then
-            echo "No kernel image beside the modules of ${version}." >&2
-            exit 10
-        fi
-        pkgbase="$(<"${dir}pkgbase")"
-        image="${root}$(kernel_image "$root" "$pkgbase")"
-        mkdir -p "$(dirname "$image")"
-        # Replaces the old image only once complete.
-        cp "${dir}vmlinuz" "${image}.new"
-        sync "${image}.new"
-        mv -f "${image}.new" "$image"
-        [ "$image" = "${root}/boot/vmlinuz-${pkgbase}" ] || rm -f "${root}/boot/vmlinuz-${pkgbase}"
-        echo "restored vmlinuz-${pkgbase} from the modules of ${version}"
-    done
-}
-
 # Boot entries, loader.conf and the boot-tries unit in the system at $1 for kind
 # $2, with command line $3 for kind image. Each new entry is in place before the
 # old one goes.
@@ -853,25 +828,6 @@ unit_complaints() { systemd-analyze verify --man=no --root="$MNT" -- "$@" 2>&1; 
 
 # Output, not status: desktop-file-validate exits 0 on a warning.
 desktop_complaints() { arch-chroot "$MNT" desktop-file-validate "$1" 2>&1; }
-
-# sysctl ignores unknown keys silently, so each is checked under /proc/sys.
-sysctl_keys_exist() {
-    local keys key
-    keys="$(sed -n 's/^[[:space:]]*\([a-z][a-z0-9._-]*\)[[:space:]]*=.*/\1/p' "$1")"
-
-    # An empty key list would pass unchecked.
-    [ -n "$keys" ] || {
-        echo "${1}: no keys" >&2
-        return 1
-    }
-
-    while read -r key; do
-        [ -e "/proc/sys/${key//.//}" ] || {
-            echo "${1}: ${key} unknown to this kernel" >&2
-            return 1
-        }
-    done <<<"$keys"
-}
 
 # ////////////////////////////////////////////////////////////////////////////
 # REPAIRING | Target system

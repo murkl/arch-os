@@ -557,14 +557,11 @@ msgstr ""
 msgid "Install the base system"
 msgstr "Basissystem installieren"
 
-msgid "Set language and time zone"
-msgstr "Sprache und Zeitzone festlegen"
+msgid "Configure the system"
+msgstr "System konfigurieren"
 
 msgid "Set up the hostname and network"
 msgstr "Rechnernamen und Netzwerk einrichten"
-
-msgid "Tune the system"
-msgstr "System optimieren"
 
 msgid "Install the boot loader"
 msgstr "Bootloader installieren"
@@ -598,9 +595,6 @@ msgstr "AUR-Helper installieren"
 
 msgid "Install the boot splash"
 msgstr "Bootsplash installieren"
-
-msgid "Install the System Manager"
-msgstr "System Manager installieren"
 
 msgid "Set up the shell enhancement"
 msgstr "Shell-Erweiterung einrichten"
@@ -638,8 +632,8 @@ msgstr "Flatpak einrichten"
 msgid "Install the graphics drivers"
 msgstr "Grafiktreiber installieren"
 
-msgid "Add the System Manager to the apps"
-msgstr "System Manager zu den Anwendungen hinzufügen"
+msgid "Install the System Manager"
+msgstr "System Manager installieren"
 
 msgid "Add the Recovery to the apps"
 msgstr "Recovery zu den Anwendungen hinzufügen"
