@@ -1,4 +1,4 @@
-# The Installer in run order. A name() is a lib.sh function: runtime/README.md
+# The Installer in run order. A name() is a lib.sh function: docs/CONTRIBUTING.md#modules
 
 title: Installer
 start: Install now

@@ -1,5 +1,5 @@
 # The actions of all modules, the folders beside this file with a module.yaml.
-# A name() is a lib.sh function: runtime/README.md
+# A name() is a lib.sh function: docs/CONTRIBUTING.md#modules
 
 actions:
   # The system stays mounted after the run.

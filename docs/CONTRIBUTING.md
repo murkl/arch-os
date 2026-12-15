@@ -32,49 +32,141 @@ make clean                   # removes every build output
 | **[recovery](../recovery)** | Repair |
 | **[lib.sh](../lib.sh)** | Functions for YAML and scripts |
 | **[product.yaml](../product.yaml)** | Actions shared by both modules |
-| **[locales/](../locales)** | Translations |
-| **[runtime](../runtime)** | The interface in Rust, with everything above embedded. **[➜ Schema](../runtime/README.md)** |
+| **[locales](../locales)** | Translations |
+| **[runtime](../runtime)** | The interface in Rust, with everything above embedded |
 | **[iso](../iso)** | ISO and Recovery image. **[➜ Images](#images)** |
 
-A module is `module.yaml` with its settings, actions and tasks, one script `tasks/<id>.sh` per task, and `data/` with the longer files they copy.
+A folder with a `module.yaml` is a module: `arch-os installer` opens it and writes `installer.conf` and `installer.log` in the start directory. Its work is one script `tasks/<id>.sh` per task, and `data/` holds the longer files they copy.
 
 ### Extending
 
 | Addition | How |
 | --- | --- |
 | Option | A row under `settings:`, its list or suggestion as a function in `lib.sh`. Dependent tasks get `when:` |
-| Task | An entry under `tasks:` in `module.yaml`, at its place in the run, and `tasks/<id>.sh`. **[➜ Tasks](#tasks)** |
-| Check or row | An entry under `actions:` with its `lib.sh` function, named under the module's `requires:` or `dashboard:`. Shared with the Recovery: `product.yaml` |
+| Task | An entry under `tasks:`, at its place in the run, and `tasks/<id>.sh`. **[➜ Scripts](#scripts)** |
+| Check or row | An entry under `actions:` with its `lib.sh` function, named under the module's `requires:` or `dashboard:`. Shared by both modules: `product.yaml` |
 | Profile | An entry under `presets:` |
 | Language | **[➜ Adding a Language](#adding-a-language)** |
 
-A check that only hides a row is a function under that action's `requires:`.
+## Modules
 
-## Tasks
+`module.yaml` declares the pages and the order of the work. A key that runs shell code names a `lib.sh` function as `name()`. A missing function, task script, action or variable is refused at startup.
 
-A task is a bash script with `lib.sh` loaded. Values never reach a command line another program logs, passwords go through stdin.
+| Key | Description |
+| --- | --- |
+| `title` | **Required.** Name in the path |
+| `start` | Title of the row that starts the work |
+| `requires` | Actions that must say yes before anything else. Skipped on a dry run |
+| `presets` | Profiles, offered while there are no answers. Each fills in `values` |
+| `settings` | Questions under their dashboard headings. **[➜ Settings](#settings)** |
+| `derived` | Variables read off the machine by a function, never asked or stored |
+| `dashboard` | **Required.** Rows in order: `start`, `settings`, `reset` or an action |
+| `confirm` | Question before the work, opening on No |
+| `tasks` | The work in run order. **[➜ Tasks](#tasks)** |
+| `report` | Headline of a finished run |
+| `errors` | Text for each status its scripts stop with. **[➜ Errors](#errors)** |
+| `actions` | Work outside the run. **[➜ Actions](#actions)** |
 
+The first paragraph of `confirm`, `report` and `errors` is the headline. `{{VAR}}` in them is filled from the answers.
+
+### Settings
+
+A setting is one question and one environment variable. Settings are asked in file order.
+
+| Key | Description |
+| --- | --- |
+| `name` | **Required.** Variable a script reads. `MODULE_` and `DRY_RUN` are reserved |
+| `type` | **Required.** `text`, `bool`, `list`, `open-list` with a row for an own entry, `password` typed once, `new-password` typed twice |
+| `title` | **Required.** The question and its dashboard row |
+| `description` | Purpose of the value |
+| `when` | `VAR == value` or `VAR != value`, one or several, all must hold |
+| `first` | Asked right after the language, before `requires` |
+| `optional` | An empty answer counts |
+| `options` | A list, or a function printing one per line. `value<TAB>label` stores the value and shows the label |
+| `filter` | Filter box: `collapsed` behind `f`, or `open` |
+| `default` | Initial answer |
+| `prefill` | Function printing a suggestion. Still asked |
+| `pattern` | Regular expression the answer must match |
+| `error` | Message for a wrong answer |
+| `check` | Function testing a `password` before it is accepted |
+| `apply` | Function applying the answer to this machine |
+
+- A condition on a setting that is not asked never holds, so it names only the nearest one
+- A password is asked right before the run and never stored
+- `none` shows as None in a list and as — on the dashboard
+
+### Tasks
+
+| Key | Description |
+| --- | --- |
+| `title` | **Required.** Its row in the run |
+| `when` | Conditions as for a setting. Left out where one does not hold |
+| `asks` | A setting the run pauses for. An empty list skips the task |
+| `confirm` | Yes or no before it runs, opening on No. No skips it |
+| `yes-after` | Earlier tasks: where one of them ran, `confirm` opens on Yes |
+| `allow-failure` | Its failure does not stop the run and shows behind **Failed optional tasks** |
+| `errors` | Text for each status its script stops with |
+| `texts` | `NAME: text` pairs its script gets as variables, translated |
+
+### Actions
+
+| Key | Description |
+| --- | --- |
+| `title` | **Required.** Its row and page heading |
+| `description` | Sentence under the list while its row has the cursor |
+| `group` | Dashboard heading of its row |
+| `requires` | Functions that must say yes before its row appears |
+| `inputs` | Settings asked before it runs, never stored |
+| `confirm` | Yes or no after the inputs, opening on No |
+| `run` | **Required.** The function doing the work. Exit 0 is yes |
+| `tty` | The function gets the terminal itself |
+| `error` | Meaning of a no |
+| `errors` | Text for each status its function stops with |
+| `report` | Its page after running |
+| `on: failure` | Actions opened on a no, the first one available |
+
+`restart` and `shutdown` are the rows on the way out, `chroot` the row under a finished run.
+
+## Scripts
+
+Tasks and actions are bash with `lib.sh` loaded and an `ERR` trap: no shebang, no `set -e`, no error handling. Every answer is a variable, plus:
+
+| Variable | Description |
+| --- | --- |
+| `MODULE_CONF` | Answer file |
+| `MODULE_LOG` | Log |
+| `MODULE_LANGUAGE` | Interface language, such as `de` |
+| `MODULE_VERSION` | Program version |
+| `DRY_RUN` | `true` on a dry run, unset otherwise |
+
+- Any non-zero status is a failure, also of the last line. A harmless one is allowed by name: `grep x file || allow 1`
+- Inside `$(…)` a failure ends only the subshell. `x=$(cmd)` fails the script, `echo "$(cmd)"` does not
+- A command inverted with `!` never triggers the trap. An `if` that exits does
 - A shell builtin such as `command` cannot run through `arch-chroot`, `test -x` finds a program instead
-- A command inverted with `!` never triggers the ERR trap. An `if` that exits does
+- No prompt without `tty`. All output goes to the log
+- A password goes through stdin, never onto a command line
+- `lib.sh` defines functions and constants and computes nothing while loading
+
+### Files
+
 - A file goes into the drop-in directory of its program where one exists
-- A short file stands in the task as a heredoc, a script or a long file lies in `data/` and is copied with `install`
-- `boot_entries` and `boot_preset` in `lib.sh` write the boot files, since the Recovery writes them again
+- A short file is a heredoc in its task. A script or a long file lies in `data/` and is copied with `install`
+- `boot_entries` and `boot_preset` in `lib.sh` write the boot files for both modules
 
 ### Errors
 
-| Kind | Example | Page shows |
-| --- | --- | --- |
-| Expected | No internet, wrong disk, damaged download | Headline and next step, translated |
-| Broken script | A package Arch renamed, a tool with changed output | Module, task, script, line, function, command, exit code, output |
-
-A script stops on an expected problem with `exit` and a status, worded under `errors:` in `module.yaml`. **[➜ Stopping on Purpose](../runtime/README.md#stopping-on-purpose)**
+A script stops on an expected problem with `exit` and a status worded under `errors:`. The task's own text wins over the module's. Every other failure shows task, script, line, command and output under the headline **Failed**.
 
 | Status | Meaning |
 | --- | --- |
 | `3` | No internet |
 | `4` | GitHub unreachable |
 | `5` | AUR unreachable |
-| `10` and up | Defined by the task or action that uses it |
+| `10` to `125` | Defined by the task or action that uses it |
+
+### Dry Run
+
+`--dry-run` shows a run without doing it. No task or action starts. Functions behind lists and suggestions still run, with `DRY_RUN=true`.
 
 ## Translating
 
