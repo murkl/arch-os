@@ -167,7 +167,7 @@ fn bash(
         .arg(lib()?)
         .args(rest);
     // Set by the runtime alone, so an inherited value never reaches a real run.
-    cmd.env_remove(spec::DRY_RUN).env_remove(spec::SCRIPT);
+    cmd.env_remove(spec::DRY_RUN);
     cmd.envs(env.iter().map(|(k, v)| (k.as_str(), v.as_str())));
     Ok(cmd)
 }
@@ -470,7 +470,7 @@ pub mod tests {
         format!("{}-{n}", std::process::id())
     }
 
-    /// Runs a step to the end, returns the outcome and its lines, recorded commands among them.
+    /// Runs a step to the end, returns the outcome and its lines.
     pub fn drive(body: &str, env: &[(String, String)]) -> (Result<(), Failure>, Vec<String>) {
         let (tx, rx) = std::sync::mpsc::channel();
         let session = start(step(body), env, move |e| drop(tx.send(e))).unwrap();
@@ -479,8 +479,6 @@ pub mod tests {
         while std::time::Instant::now() < deadline {
             match rx.recv_timeout(Duration::from_millis(50)) {
                 Ok(Event::Line(l) | Event::Drawn(l)) => lines.push(l),
-                Ok(Event::Command(c)) => lines.push(format!("$ {c}")),
-                Ok(Event::Confirmed) => lines.push("ok".into()),
                 Ok(Event::Exit(r)) => return (r, lines),
                 Err(_) => {}
             }
@@ -489,22 +487,19 @@ pub mod tests {
         panic!("the script did not end");
     }
 
-    /// DRY_RUN and MODULE_SCRIPT come from the run, never from the caller's environment.
+    /// DRY_RUN comes from the run, never from the caller's environment.
     #[test]
-    fn a_script_sees_only_the_runs_own_flags() {
-        let flags = |env: &[(String, String)]| {
+    fn a_script_sees_only_the_runs_own_flag() {
+        let flag = |env: &[(String, String)]| {
             let cmd = bash(SNIPPET, "", &[], env).unwrap();
             cmd.get_envs()
-                .filter(|(k, _)| *k == spec::DRY_RUN || *k == spec::SCRIPT)
+                .filter(|(k, _)| *k == spec::DRY_RUN)
                 .map(|(k, v)| format!("{}={:?}", k.display(), v.map(|v| v.display().to_string())))
                 .collect::<Vec<_>>()
         };
-        assert_eq!(flags(&[]), ["DRY_RUN=None", "MODULE_SCRIPT=None"]);
+        assert_eq!(flag(&[]), ["DRY_RUN=None"]);
         let dry = [(spec::DRY_RUN.to_string(), spec::TRUE.to_string())];
-        assert_eq!(
-            flags(&dry),
-            ["DRY_RUN=Some(\"true\")", "MODULE_SCRIPT=None"]
-        );
+        assert_eq!(flag(&dry), ["DRY_RUN=Some(\"true\")"]);
     }
 
     /// A line longer than a pipe's buffer arrives in pieces.
@@ -522,18 +517,6 @@ pub mod tests {
         let (r, lines) = drive("sleep 8 &\necho done\n", &[]);
         r.unwrap();
         assert_eq!(lines, ["done"]);
-    }
-
-    /// Lines and backslashes survive the one line per report, and a confirmation follows its
-    /// command.
-    #[test]
-    fn a_recorded_command_arrives_whole_and_then_its_confirmation() {
-        let body = r#"printf 'cmd\t%s\n' "cat >x <<'EOF'\\na\\\\nb\\nEOF" >&3
-printf 'cmd-ok\n' >&3
-"#;
-        let (r, lines) = drive(body, &[]);
-        r.unwrap();
-        assert_eq!(lines, ["$ cat >x <<'EOF'\na\\nb\nEOF", "ok"]);
     }
 
     #[test]
@@ -734,7 +717,6 @@ printf 'cmd-ok\n' >&3
             match rx.recv_timeout(Duration::from_secs(10)).unwrap() {
                 Event::Drawn(l) => seen.push(format!("drawn {l}")),
                 Event::Line(l) => seen.push(format!("line {l}")),
-                Event::Command(_) | Event::Confirmed => {}
                 Event::Exit(r) => break r.unwrap(),
             }
         }

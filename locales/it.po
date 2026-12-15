@@ -656,8 +656,8 @@ msgstr ""
 "\n"
 "Cancellare le chiavi nelle impostazioni del firmware, poi eseguire sudo sbctl enroll-keys -m -f."
 
-msgid "Copy the answers, the log and the script into the system"
-msgstr "Copiare le risposte, il registro e lo script nel sistema"
+msgid "Copy the answers and the log into the system"
+msgstr "Copiare le risposte e il registro nel sistema"
 
 msgid ""
 "Arch OS installed\n"

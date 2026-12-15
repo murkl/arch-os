@@ -16,8 +16,8 @@ kvm | qemu)
 vmware)
     echo "detected VMware"
     chroot_pacman_install open-vm-tools
-    run arch-chroot "$MNT" systemctl enable vmtoolsd
-    run arch-chroot "$MNT" systemctl enable vmware-vmblock-fuse
+    arch-chroot "$MNT" systemctl enable vmtoolsd
+    arch-chroot "$MNT" systemctl enable vmware-vmblock-fuse
     ;;
 
 oracle)
@@ -28,17 +28,17 @@ oracle)
     else
         chroot_pacman_install virtualbox-guest-utils-nox
     fi
-    run arch-chroot "$MNT" systemctl enable vboxservice
+    arch-chroot "$MNT" systemctl enable vboxservice
     # Shared folders mount for the vboxsf group only.
-    run arch-chroot "$MNT" usermod -aG vboxsf "$ARCH_OS_USERNAME"
+    arch-chroot "$MNT" usermod -aG vboxsf "$ARCH_OS_USERNAME"
     ;;
 
 microsoft)
     # No file copy: hv_fcopy_uio_daemon ships no unit.
     echo "detected Hyper-V"
     chroot_pacman_install hyperv
-    run arch-chroot "$MNT" systemctl enable hv_kvp_daemon
-    run arch-chroot "$MNT" systemctl enable hv_vss_daemon
+    arch-chroot "$MNT" systemctl enable hv_kvp_daemon
+    arch-chroot "$MNT" systemctl enable hv_vss_daemon
     ;;
 
 *)

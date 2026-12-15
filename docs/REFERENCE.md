@@ -37,32 +37,7 @@ Every answer except the passwords is saved to `installer.conf` as soon as it is 
 | Same answers on another machine | Copy `installer.conf` from `/var/log/arch-os/` next to the Installer |
 | Unattended | `arch-os installer --unattended` with `installer.conf` next to it and each password in the environment, such as `ARCH_OS_PASSWORD`. **[➜ Runtime](../runtime/README.md#unattended)** |
 
-### Commands
-
-Every command that changes the system is shown and recorded in three places.
-
-| Place | Form |
-| --- | --- |
-| `tab` | A box named after the step, above the command's output |
-| `installer.log` | One line per command |
-| `installer.sh` | A script of all commands |
-
-`installer.sh` lies next to the Installer and in `/var/log/arch-os/` of the new system. Like the answers and the log, only root can read it. On the same machine the script installs the same system again: partitions, packages, files, accounts and services.
-
-1. Copy `/var/log/arch-os/installer.sh` to another drive with `sudo`, since the script erases the disk it lies on
-2. Boot the ISO, connect to the internet and open a shell with **Ctrl+Alt+F2**
-3. Run `bash installer.sh`
-
-The script stops outside a live system and where the disk's name points at another disk. It asks for the passwords, or reads `ARCH_OS_PASSWORD` and `ARCH_OS_DISK_PASSWORD`, and names the disk in a question that opens on **No**. A failed command stops it.
-
-Two things differ from the original run.
-
-| Differs | What |
-| --- | --- |
-| New on each run | Package versions, ranked mirrors, machine ID, keys of Secure Boot and SSH |
-| Not in the script | Wi-Fi networks, checks, retries, the clean-up of an earlier attempt |
-
-Wi-Fi networks stay out, since they carry their passphrase.
+The answers and `installer.log` lie next to the Installer and in `/var/log/arch-os/` of the new system. Only root can read them.
 
 ## Disk
 

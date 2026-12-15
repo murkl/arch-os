@@ -70,13 +70,13 @@ actions:
 
 ### `lib.sh`
 
-The one place for script code outside the tasks. Loaded before every task, test and action and before everything the YAML calls. Defines functions and exports constants, computes nothing while loading.
+The one place for script code outside the tasks. Loaded before every task and action and before everything the YAML calls. Defines functions and exports constants, computes nothing while loading.
 
 ### Functions
 
 A key that runs shell code names a `lib.sh` function as `name()`. A missing function is refused at startup, and so is shell code inside the YAML: every line stays where a linter reads it and a failure can point to it.
 
-These keys are `check` of the status, `script` and `derived` of a module, `run` and `requires` of an action, `options` of `asks`, and `options`, `prefill`, `apply` and `check` of a setting. A setting's function is named after its key, such as `options_disks()` or `prefill_timezone()`, an action's after its work, such as `join_wifi()`.
+These keys are `check` of the status, `derived` of a module, `run` and `requires` of an action, `options` of `asks`, and `options`, `prefill`, `apply` and `check` of a setting. A setting's function is named after its key, such as `options_disks()` or `prefill_timezone()`, an action's after its work, such as `join_wifi()`.
 
 ## Module
 
@@ -105,7 +105,6 @@ confirm: |
   Install Arch OS on {{ARCH_OS_DISK}}?
 
   All data on the disk is erased. An internet connection is required throughout.
-script: script_head()
 tasks: …
 report: |
   Arch OS installed
@@ -133,7 +132,6 @@ actions: …
 | `dashboard` | **Required.** Dashboard rows in order. **[➜ Dashboard](#dashboard)** |
 | `language` | Heading of the interface language row. Refused where no setting is under it |
 | `confirm` | Question after every password and before the work, opening on No. First paragraph is the headline |
-| `script` | Prints the first lines of the run's script, which then holds every command the tasks record. **[➜ Script](#script)** |
 | `tasks` | **Required.** The work in run order. **[➜ Tasks](#tasks)** |
 | `report` | Text of a finished run. First paragraph is the headline |
 | `errors` | Text for each status its scripts stop with. **[➜ Stopping on Purpose](#stopping-on-purpose)** |
@@ -280,25 +278,6 @@ tasks:
 | `errors` | Text for each status its `task.sh` stops with. **[➜ Stopping on Purpose](#stopping-on-purpose)** |
 | `texts` | `NAME: text` pairs its scripts get as variables, translated into the interface language. For text it writes into the system. A setting's name is refused |
 
-## Script
-
-A module with `script` keeps its run as `<module>.sh` beside the answers: every command its tasks record, to repeat the run by hand. Written whole after each command, executable by its owner only.
-
-| Part | Content |
-| --- | --- |
-| Head | `#!/usr/bin/env bash`, `set -euo pipefail`, then what `script` prints, read once before the first task |
-| Passwords | Each password the run asked, from the environment under its name, else typed, a new one twice |
-| Confirmation | `confirm` with the answers filled in, opening on No |
-| Commands | In run order, under a ruler with their task's title |
-
-The script holds only commands that succeeded, recorded through `run`, `run_sh` and `write_file` in `lib.sh`.
-
-- Only tasks get `MODULE_SCRIPT`, never tests or actions, and only they record
-- A command names a password by its variable, such as `"$ARCH_OS_PASSWORD"`, never by its value
-- Each command shows on `tab` in a box, wrapped and cut at half the view, and in the log as a `RUN` line
-- A `script` function that fails stops the run before its first task
-- A dry run writes no script
-
 ## Actions
 
 Work outside the run: an entry under `actions:` in `module.yaml`, or in `product.yaml` for all modules. The entry declares the behavior, the `run` function only works: exit 0 is yes, any other status no.
@@ -353,7 +332,6 @@ Every declared variable under its own name, plus:
 | --- | --- |
 | `MODULE_CONF` | Answer file. A script stores an answer by appending `KEY='value'` |
 | `MODULE_LOG` | Log |
-| `MODULE_SCRIPT` | The run's script, for tasks of a module with `script`. **[➜ Script](#script)** |
 | `MODULE_LANGUAGE` | Interface language, such as `de` |
 | `MODULE_VERSION` | Program version |
 | `DRY_RUN` | `true` on a dry run, unset otherwise |
@@ -390,7 +368,7 @@ errors:
 
 ### Dry Run
 
-`--dry-run` shows a run without doing it. No task, test or action starts, and `requires` are skipped. Setting functions still run, with `DRY_RUN=true`.
+`--dry-run` shows a run without doing it. No task or action starts, and `requires` are skipped. Setting functions still run, with `DRY_RUN=true`.
 
 ### Unattended
 
@@ -411,14 +389,14 @@ Exit status 0 where the work finished, 1 where it failed or could not start: a r
 
 | Page | Id |
 | --- | --- |
-| Splash, language, profiles, dashboard, leave, test results | `splash`, `language`, `presets`, `dashboard`, `leave`, `results` |
+| Splash, language, profiles, dashboard, leave, failed tasks | `splash`, `language`, `presets`, `dashboard`, `leave`, `results` |
 | Requirement | `gate <action>` |
 | Question | `question <setting>` |
 | Password | `password <setting>`, then `password <setting> repeat` |
 | Confirmation | `confirm` before the run, `confirm <task or action>`, `confirm reset`, `confirm home` |
 | Action at work | `action <action>` |
 | Report | `report <action>`, `stopped <action>` after a stop on purpose |
-| Failure | `failure <action>`, `result <n>` for a failed test or optional task |
+| Failure | `failure <action>`, `result <n>` for a failed optional task |
 | Run | `run`, then `run done`, `run failed` or `run stopped` |
 
 A row is named by what choosing it picks: on the dashboard `start`, `reset`, `language`, a setting's name or an action's id, in a list its value or `own` for the custom entry, on a confirmation `yes` or `no`, on the leave page `back`, an action's id or `exit`, a profile by its position.
@@ -431,7 +409,6 @@ In the start directory:
 | --- | --- |
 | `<module>.conf` | Every answer as `KEY='value'`, under its group with its title as comment, interface language first. Editable by hand. No password, no derived value, no task or action answer |
 | `<module>.log` | Run progress and all script output, timestamped in the machine's time zone. The log of the previous run stays as `<module>.log.old` |
-| `<module>.sh` | The run as a script, in a module with `script`. **[➜ Script](#script)** |
 
 ## Translations
 

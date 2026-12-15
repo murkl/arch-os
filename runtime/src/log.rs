@@ -31,8 +31,7 @@ pub fn init(path: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Whether the log holds a script's command or output, by the level after the 19 characters of
-/// the time.
+/// Whether the log holds a script's output, by the level after the 19 characters of the time.
 fn ran(path: &Path) -> bool {
     let Ok(file) = File::open(path) else {
         return false;
@@ -40,7 +39,7 @@ fn ran(path: &Path) -> bool {
     BufReader::new(file)
         .split(b'\n')
         .map_while(Result::ok)
-        .any(|line| matches!(line.get(20..26), Some(b"RUN   " | b"OUT   ")))
+        .any(|line| line.get(20..26) == Some(b"OUT   "))
 }
 
 pub fn path() -> Option<PathBuf> {
@@ -119,7 +118,7 @@ mod tests {
         assert!(!ran(&path));
         std::fs::write(
             &path,
-            "2026-01-01 10:00:00 INFO  RUN   nothing\n2026-01-01 10:00:01 RUN   pacstrap\n",
+            "2026-01-01 10:00:00 INFO  OUT   nothing\n2026-01-01 10:00:01 OUT   pacstrap\n",
         )
         .unwrap();
         assert!(ran(&path));
