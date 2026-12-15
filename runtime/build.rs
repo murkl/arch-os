@@ -2,8 +2,8 @@
 use std::path::{Path, PathBuf};
 use std::{env, fs, process::Command};
 
-/// Files below `dir` relative to the product, in name order. Manual checks stay out, dotfiles
-/// stay in: a task may ship `.config/`.
+/// Files below `dir` relative to the product, in name order. Dotfiles stay in: a task may ship
+/// `.config/`.
 fn files(dir: &Path, prefix: &str, out: &mut Vec<String>) {
     let mut entries: Vec<_> = fs::read_dir(dir)
         .unwrap_or_else(|e| panic!("{}: {e}", dir.display()))
@@ -12,9 +12,6 @@ fn files(dir: &Path, prefix: &str, out: &mut Vec<String>) {
     entries.sort_by_key(|e| e.file_name());
     for e in entries {
         let name = e.file_name().into_string().unwrap();
-        if ["check.sh", "check.zsh"].contains(&name.as_str()) {
-            continue;
-        }
         let path = format!("{prefix}{name}");
         if e.file_type().unwrap().is_dir() {
             files(&e.path(), &format!("{path}/"), out);
@@ -91,7 +88,7 @@ fn is_version(v: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-')
 }
 
-/// The newest release tag before HEAD, by the pattern of murkl/workflows.
+/// The newest release tag before HEAD.
 fn last_release() -> Option<String> {
     let out = Command::new("git")
         .args([

@@ -14,8 +14,8 @@ arch-os --version
 | `--dry-run` | Shows the run without doing it. **[➜ Dry Run](#dry-run)** |
 | `--kiosk` | The machine's only program: leaving restarts it with every answer kept |
 | `--unattended` | Runs the work without interface. **[➜ Unattended](#unattended)** |
-| `--trace <file>` | Names each page and row on screen by id, for tests. **[➜ Trace](#trace)** |
-| `glyphs` | Every character the interface draws on a console, for **[iso/font/glyphs.sh](../iso/font/glyphs.sh)** |
+| `--trace <file>` | Names each page and row on screen by id. **[➜ Trace](#trace)** |
+| `glyphs` | Every character the interface draws on a console |
 
 ```
 cargo build --release   # program with every module embedded
@@ -32,7 +32,7 @@ locales/<code>.po   one catalog per language
 runtime/            this program
 ```
 
-The build embeds every file above except `runtime/` and the `check.sh` and `check.zsh` of `make check`, so the binary is the whole program.
+The build embeds every file above except `runtime/`, so the binary is the whole program.
 
 ### `product.yaml`
 
@@ -410,7 +410,7 @@ Exit status 0 where the work finished, 1 where it failed or could not start: a r
 
 ## Trace
 
-`--trace <file>` appends a line whenever the screen changes, for tests that must not read text: smoke and e2e on a virtio port, the screenshots in a file.
+`--trace <file>` appends a line whenever the screen changes.
 
 | Line | When |
 | --- | --- |
@@ -432,8 +432,6 @@ Exit status 0 where the work finished, 1 where it failed or could not start: a r
 | Run | `run`, then `run done`, `run failed` or `run stopped` |
 
 A row is named by what choosing it picks: on the dashboard `start`, `reset`, `language`, a setting's name or an action's id, in a list its value or `own` for the custom entry, on a confirmation `yes` or `no`, on the leave page `back`, an action's id or `exit`, a profile by its position.
-
-**Note:** _The images pass `--trace` only with the systemd credential `arch-os.trace` set, its value the file, such as `/dev/virtio-ports/arch-os.trace`. **[➜ Boot Tests](../docs/CONTRIBUTING.md#boot-tests)**_
 
 ## Files
 

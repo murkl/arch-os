@@ -19,7 +19,7 @@ LOADER_DEVICE=/sys/firmware/efi/efivars/LoaderDevicePartUUID-4a67b082-0a4c-41cf-
 
 # The EFI partition booted from. Not the Recovery partition the initramfs found
 # by UUID: every installation of a release shares it, so with two disks it may
-# be the other. Empty on other boots, as in the smoke test. Read to the end, so
+# be the other. Empty on other boots. Read to the end, so
 # lsblk is never cut off mid-line.
 booted_esp() {
     local uuid
