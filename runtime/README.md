@@ -58,7 +58,7 @@ These keys are `derived` of a module, `run` and `requires` of an action, `option
 | Path | Description |
 | --- | --- |
 | `module.yaml` | Settings, actions and tasks |
-| `tasks/<task>/task.sh` | A task's work |
+| `tasks/<task>.sh` | A task's work |
 
 The folder name is the module's identity: `arch-os recovery` opens it, and it writes `recovery.conf` and `recovery.log`.
 
@@ -221,7 +221,7 @@ presets:
 
 ## Tasks
 
-An entry under `tasks:` and a folder `tasks/<task>/` with `task.sh`. File order is run order.
+An entry under `tasks:` and a script `tasks/<task>.sh`. File order is run order.
 
 ```yaml
 tasks:
@@ -241,7 +241,7 @@ tasks:
 | `confirm` | Yes or no before it runs, opening on No. No skips it |
 | `yes-after` | Earlier tasks: if one of them ran, `confirm` opens on Yes |
 | `allow-failure` | `true`: its failure does not stop the run. The result counts these failures on the row **Failed optional tasks**: each row behind it opens the result of that task |
-| `errors` | Text for each status its `task.sh` stops with. **[➜ Stopping on Purpose](#stopping-on-purpose)** |
+| `errors` | Text for each status its script stops with. **[➜ Stopping on Purpose](#stopping-on-purpose)** |
 | `texts` | `NAME: text` pairs its scripts get as variables, translated into the interface language. For text it writes into the system |
 
 ## Actions
@@ -287,7 +287,7 @@ actions:
 
 - A row opens the inputs, `confirm`, the work and `report` in turn. A longer flow is several actions chained by `on: failure`
 - `restart` and `shutdown` are the rows on the way out, `chroot` the row under a finished run
-- A name that is no action is refused at startup, and so is a task without `task.sh`
+- A name that is no action is refused at startup, and so is a task without its script
 
 ## Script Environment
 

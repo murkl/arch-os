@@ -36,14 +36,14 @@ make clean                   # removes every build output
 | **[runtime](../runtime)** | The interface in Rust, with everything above embedded. **[➜ Schema](../runtime/README.md)** |
 | **[iso](../iso)** | ISO and Recovery image. **[➜ Images](#images)** |
 
-A module is `module.yaml` with its settings, actions and tasks, and a folder `tasks/<id>/` per task with `task.sh` and the files it writes in `data/`.
+A module is `module.yaml` with its settings, actions and tasks, one script `tasks/<id>.sh` per task, and `data/` with the longer files they copy.
 
 ### Extending
 
 | Addition | How |
 | --- | --- |
 | Option | A row under `settings:`, its list or suggestion as a function in `lib.sh`. Dependent tasks get `when:` |
-| Task | An entry under `tasks:` in `module.yaml`, at its place in the run, and `tasks/<id>/task.sh`. **[➜ Commands](#commands)** |
+| Task | An entry under `tasks:` in `module.yaml`, at its place in the run, and `tasks/<id>.sh`. **[➜ Tasks](#tasks)** |
 | Check or row | An entry under `actions:` with its `lib.sh` function, named under the module's `requires:` or `dashboard:`. Shared with the Recovery: `product.yaml` |
 | Profile | An entry under `presets:` |
 | Language | **[➜ Adding a Language](#adding-a-language)** |
@@ -52,24 +52,13 @@ A check that only hides a row is a function under that action's `requires:`.
 
 ## Tasks
 
-### Commands
+A task is a bash script with `lib.sh` loaded. Values never reach a command line another program logs, passwords go through stdin.
 
-- A shell builtin such as `command` cannot run through `arch-chroot`. `has_command` asks instead
+- A shell builtin such as `command` cannot run through `arch-chroot`, `test -x` finds a program instead
 - A command inverted with `!` never triggers the ERR trap. An `if` that exits does
-
-### Templates
-
-Every file a task writes into the new system lies in `data/` beside `task.sh` and is named after its target. `render` from `lib.sh` fills it, and `where` returns the folder.
-
-```
-render "$(where)/locale.conf" LOCALE="$ARCH_OS_LOCALE_LANG" >"${MNT}/etc/locale.conf"
-```
-
-- `{{NAME}}` is the only placeholder, filled from `NAME=value`, never from the environment
-- An unfilled placeholder, an unused value or a stray `{{` fails the task
-- A file without placeholders goes through `render` too
 - A file goes into the drop-in directory of its program where one exists
-- Boot entry templates lie in `recovery/data/`, since the Recovery writes them again
+- A short file stands in the task as a heredoc, a script or a long file lies in `data/` and is copied with `install`
+- `boot_entries` and `boot_preset` in `lib.sh` write the boot files, since the Recovery writes them again
 
 ### Errors
 
