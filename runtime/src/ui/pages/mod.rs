@@ -3,14 +3,14 @@
 pub mod action;
 pub mod confirm;
 pub mod dashboard;
-pub mod failure;
 pub mod gate;
 pub mod language;
 pub mod leave;
+pub mod log;
 pub mod password;
 pub mod presets;
 pub mod question;
-pub mod report;
+pub mod result;
 pub mod results;
 pub mod run;
 pub mod splash;

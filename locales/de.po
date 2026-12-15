@@ -68,17 +68,14 @@ msgstr "Filtern"
 msgid "Function"
 msgstr "Funktion"
 
-msgid "Took {{time}}"
-msgstr "Dauer {{time}}"
+msgid "Duration"
+msgstr "Dauer"
 
 msgid "Interface language"
 msgstr "Sprache der Oberfläche"
 
-msgid "Stopped at {{task}}"
-msgstr "Abgebrochen bei {{task}}"
-
-msgid "Nothing after it ran."
-msgstr "Danach wurde nichts ausgeführt."
+msgid "Stopped"
+msgstr "Abgebrochen"
 
 msgid "Leave"
 msgstr "Verlassen"
@@ -122,14 +119,14 @@ msgstr "Startet dieses Programm neu. Alle Antworten bleiben erhalten."
 msgid "Task"
 msgstr "Schritt"
 
-msgid "Failed tasks"
-msgstr "Fehlgeschlagene Schritte"
+msgid "Failed optional tasks"
+msgstr "Fehlgeschlagene optionale Schritte"
 
 msgid "The error is dismissed. The log is kept."
 msgstr "Der Fehler wird ausgeblendet. Das Protokoll bleibt erhalten."
 
-msgid "Full log: {{path}}"
-msgstr "Vollständiges Protokoll: {{path}}"
+msgid "Log"
+msgstr "Protokoll"
 
 msgid "Changes the language on screen and nothing else."
 msgstr "Ändert die Sprache auf dem Bildschirm und sonst nichts."
@@ -209,8 +206,8 @@ msgstr "übernehmen"
 msgid "{{at}} of {{of}}"
 msgstr "{{at}} von {{of}}"
 
-msgid "{{n}} of {{of}} optional tasks failed"
-msgstr "{{n}} von {{of}} optionalen Schritten fehlgeschlagen"
+msgid "Result"
+msgstr "Ergebnis"
 
 msgid "Online"
 msgstr "Online"
@@ -659,14 +656,8 @@ msgstr ""
 msgid "Copy the answers and the log into the system"
 msgstr "Antworten und Protokoll ins System kopieren"
 
-msgid ""
-"Arch OS installed\n"
-"\n"
-"{{ARCH_OS_HOSTNAME}} is ready to boot."
-msgstr ""
-"Arch OS installiert\n"
-"\n"
-"{{ARCH_OS_HOSTNAME}} ist startbereit."
+msgid "Arch OS installed"
+msgstr "Arch OS installiert"
 
 msgid "Open a shell"
 msgstr "Shell öffnen"

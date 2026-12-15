@@ -112,7 +112,6 @@ Translate every `msgstr` and open a pull request. The language appears on the fi
 | Path | Does |
 | --- | --- |
 | `iso/build.sh <arch-os> <dist-dir>` | Recovery image, then the ISO |
-| `iso/font/build.sh <out-dir>` | Console fonts in every size the launcher picks from |
 | `iso/packages.x86_64` | ISO packages beyond the Recovery's |
 | `iso/pacman.conf` | What both images leave out of every package |
 | `iso/recovery/` | Recovery additions to baseline: packages and kiosk |

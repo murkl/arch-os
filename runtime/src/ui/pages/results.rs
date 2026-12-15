@@ -6,20 +6,17 @@ use ratatui::layout::Rect;
 use crate::i18n::t;
 use crate::script::Failure;
 use crate::ui::detail::Act;
-use crate::ui::draw::put;
 use crate::ui::list::{List, Picked, Row};
-use crate::ui::{Ctx, Does, Flow, Key, Page, Tone};
+use crate::ui::{Ctx, Does, Flow, Key, Page};
 
 pub struct ResultsPage {
-    /// Failure count out of the total: three of four differs from three of forty.
-    verdict: String,
     /// Title, the module's text for a chosen status, and the failure.
     failed: Vec<(String, Option<String>, Failure)>,
     list: List<usize>,
 }
 
 impl ResultsPage {
-    pub fn new(verdict: String, failed: Vec<(String, Option<String>, Failure)>) -> ResultsPage {
+    pub fn new(failed: Vec<(String, Option<String>, Failure)>) -> ResultsPage {
         let list = List::new(
             failed
                 .iter()
@@ -27,17 +24,13 @@ impl ResultsPage {
                 .map(|(i, (title, ..))| Row::new(i, title.clone()))
                 .collect(),
         );
-        ResultsPage {
-            verdict,
-            failed,
-            list,
-        }
+        ResultsPage { failed, list }
     }
 }
 
 impl Page for ResultsPage {
     fn title(&self) -> String {
-        t("Failed tasks")
+        t("Failed optional tasks")
     }
 
     fn id(&self, _: &Ctx) -> String {
@@ -45,26 +38,7 @@ impl Page for ResultsPage {
     }
 
     fn draw(&mut self, area: Rect, buf: &mut Buffer, ctx: &mut Ctx) {
-        let s = ctx.style;
-        put(buf, area.x, area.y, s.glyphs.fail, 1, s.tone(Tone::Error));
-        put(
-            buf,
-            area.x + 2,
-            area.y,
-            &self.verdict,
-            area.width.saturating_sub(2),
-            s.bold(Tone::Normal),
-        );
-        self.list.draw(
-            Rect::new(
-                area.x,
-                area.y + 2,
-                area.width,
-                area.height.saturating_sub(2),
-            ),
-            buf,
-            ctx,
-        );
+        self.list.draw(area, buf, ctx);
     }
 
     fn hints(&self, _: &Ctx) -> Vec<(&'static str, Does)> {
@@ -74,13 +48,14 @@ impl Page for ResultsPage {
     fn key(&mut self, key: Key, _: &mut Ctx) -> Flow {
         match self.list.key(key) {
             Picked::Open(i) => {
-                let (title, said, f) = &self.failed[i];
+                let (_, said, f) = &self.failed[i];
                 let acts = vec![Act::new(t("Back"), |_| Flow::Pop).does(Does::Back)];
-                Flow::Push(Box::new(super::failure::FailurePage::new(
+                // Untitled: the task stands among the fields, as on the page of a failed run.
+                Flow::Push(Box::new(super::result::ResultPage::new(
                     format!("result {i}"),
-                    title.clone(),
-                    said.clone(),
-                    f.clone(),
+                    String::new(),
+                    &said.clone().unwrap_or_else(|| t("Failed")),
+                    Some(f),
                     acts,
                 )))
             }

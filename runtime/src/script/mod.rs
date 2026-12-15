@@ -331,6 +331,8 @@ pub struct Failure {
     pub stderr: String,
     /// Ended by `exit`, not a failed command, so the status is chosen and may have a text.
     pub deliberate: bool,
+    /// Size of the log when it failed, where the log page opens.
+    pub logged: Option<u64>,
 }
 
 impl Failure {
@@ -341,6 +343,7 @@ impl Failure {
             action: step.action,
             code: 1,
             stderr,
+            logged: crate::log::size(),
             ..Failure::default()
         }
     }
@@ -365,7 +368,8 @@ impl Failure {
         f
     }
 
-    /// Label and value rows of a failure report. Short wins over exact.
+    /// Label and value rows of a failure report, without the module, which a page names in its
+    /// path. Short wins over exact.
     pub fn fields(&self) -> Vec<(String, String)> {
         let mut out = Vec::new();
         let mut add = |label: String, value: &str| {
@@ -373,7 +377,6 @@ impl Failure {
                 out.push((label, value.to_string()));
             }
         };
-        add(t("Module"), &self.module);
         add(
             if self.action { t("Action") } else { t("Task") },
             &self.unit,
@@ -398,6 +401,9 @@ impl Failure {
 impl std::fmt::Display for Failure {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         write!(f, "{} failed", self.unit)?;
+        if !self.module.is_empty() {
+            write!(f, "\n{:<11} {}", t("Module"), self.module)?;
+        }
         for (label, value) in self.fields() {
             write!(f, "\n{label:<11} {value}")?;
         }
