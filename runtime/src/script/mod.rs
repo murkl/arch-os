@@ -86,14 +86,11 @@ fn path(rel: &str) -> Result<PathBuf, String> {
     Ok(dir()?.join(rel))
 }
 
-/// Path of lib.sh, empty when the product has none.
+/// Path of lib.sh.
 fn lib() -> Result<String, String> {
     #[cfg(test)]
     if let Some(lib) = tests::LIB.get() {
         return Ok(lib.clone());
-    }
-    if !spec::loaded().lib {
-        return Ok(String::new());
     }
     Ok(path(spec::LIB)?.display().to_string())
 }
@@ -426,35 +423,28 @@ fn short(p: &str) -> String {
 }
 
 #[cfg(test)]
-pub mod tests {
+mod tests {
     use super::*;
     use std::time::Duration;
 
-    /// The fixture's lib.sh, once a test asked for it.
+    /// The tests' lib.sh, once a test asked for it.
     pub static LIB: OnceLock<String> = OnceLock::new();
 
-    /// Writes the fixture beside the real product and sources its lib.sh before every script.
+    /// Sources two failing helpers before every script, in place of the product's lib.sh.
     /// Written once: tests run in parallel, and a rewrite empties a file another test's
     /// script is reading.
-    pub fn use_fixture() {
-        static WRITTEN: OnceLock<()> = OnceLock::new();
-        let dir = dir().unwrap();
-        WRITTEN.get_or_init(|| {
-            for (rel, bytes) in crate::spec::tests::fixture() {
-                let path = if rel == "lib.sh" {
-                    dir.join("fixture-lib.sh")
-                } else {
-                    dir.join(rel)
-                };
-                std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-                std::fs::write(&path, bytes).unwrap();
-            }
+    fn use_fixture() {
+        LIB.get_or_init(|| {
+            let path = dir().unwrap().join("fixture-lib.sh");
+            let helpers =
+                "broken() {\n    false\n}\nundecided() {\n    [ a = b ] && echo never\n}\n";
+            std::fs::write(&path, helpers).unwrap();
+            path.display().to_string()
         });
-        let _ = LIB.set(dir.join("fixture-lib.sh").display().to_string());
     }
 
-    /// A fixture script step with the fixture's lib.sh, whatever product is embedded.
-    pub fn step(body: &str) -> Step {
+    /// A script step with the tests' lib.sh.
+    fn step(body: &str) -> Step {
         use_fixture();
         let name = format!("t{}", unique());
         let rel = format!("fixture/{name}.sh");
@@ -470,14 +460,14 @@ pub mod tests {
     }
 
     /// Unique per test: tests run in parallel, two may start in the same nanosecond.
-    pub fn unique() -> String {
+    fn unique() -> String {
         static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         format!("{}-{n}", std::process::id())
     }
 
     /// Runs a step to the end, returns the outcome and its lines.
-    pub fn drive(body: &str, env: &[(String, String)]) -> (Result<(), Failure>, Vec<String>) {
+    fn drive(body: &str, env: &[(String, String)]) -> (Result<(), Failure>, Vec<String>) {
         let (tx, rx) = std::sync::mpsc::channel();
         let session = start(step(body), env, move |e| drop(tx.send(e))).unwrap();
         let mut lines = Vec::new();
@@ -587,7 +577,7 @@ pub mod tests {
     #[test]
     fn a_failing_function_names_its_line_and_itself() {
         use_fixture();
-        for (function, line, command) in [("broken", 3, "false"), ("undecided", 6, "[ a = b ]")] {
+        for (function, line, command) in [("broken", 2, "false"), ("undecided", 5, "[ a = b ]")] {
             let step = Step {
                 module: "Fixture".into(),
                 name: function.into(),

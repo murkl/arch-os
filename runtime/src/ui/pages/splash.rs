@@ -15,6 +15,17 @@ pub const SWEEP: Duration = Duration::from_millis(382);
 /// Columns behind the sweep front that still show a trace.
 const TRAIL: f64 = 8.0;
 
+/// The wordmark under its eyebrow.
+pub const LOGO: [&str; 7] = [
+    "Arch Linux",
+    "",
+    " █████  ██████   ██████ ██   ██      ██████  ███████",
+    "██   ██ ██   ██ ██      ██   ██     ██    ██ ██",
+    "███████ ██████  ██      ███████     ██    ██ ███████",
+    "██   ██ ██   ██ ██      ██   ██     ██    ██      ██",
+    "██   ██ ██   ██  ██████ ██   ██      ██████  ███████",
+];
+
 pub struct SplashPage {
     started: Instant,
 }
@@ -25,14 +36,6 @@ impl SplashPage {
             started: Instant::now(),
         }
     }
-
-    /// State `ms` after the start.
-    #[cfg(test)]
-    pub fn after(ms: u64) -> SplashPage {
-        SplashPage {
-            started: Instant::now() - Duration::from_millis(ms),
-        }
-    }
 }
 
 /// Sweep progress from 0 to 1.
@@ -41,19 +44,18 @@ pub fn revealed(since: Duration) -> f64 {
 }
 
 /// Centered wordmark from `y`, swept in by `revealed`, returning the next row. Lines above the
-/// first blank one are the muted eyebrow.
+/// blank one are the muted eyebrow.
 pub fn wordmark(buf: &mut Buffer, area: Rect, y: u16, revealed: f64, ctx: &Ctx) -> u16 {
     let s = &ctx.style;
-    let logo = &crate::spec::loaded().product.logo;
-    let wide = logo.iter().map(|l| width(l)).max().unwrap_or(0);
-    if wide == 0 || wide > area.width as usize || logo.len() as u16 > area.height {
+    let wide = LOGO.iter().map(|l| width(l)).max().unwrap_or(0);
+    if wide > area.width as usize || LOGO.len() as u16 > area.height {
         return y;
     }
     let x = area.x + (area.width - wide as u16) / 2;
-    let eyebrow = logo.iter().position(|l| l.trim().is_empty()).unwrap_or(0);
+    let eyebrow = LOGO.iter().position(|l| l.is_empty()).unwrap_or(0);
     let front = revealed * wide as f64;
     let focus = s.glyphs.focus;
-    for (i, line) in logo.iter().enumerate() {
+    for (i, line) in LOGO.iter().enumerate() {
         let tone = if i < eyebrow {
             Tone::Muted
         } else {
@@ -78,7 +80,7 @@ pub fn wordmark(buf: &mut Buffer, area: Rect, y: u16, revealed: f64, ctx: &Ctx) 
             cx += w;
         }
     }
-    y + logo.len() as u16
+    y + LOGO.len() as u16
 }
 
 impl Page for SplashPage {
@@ -92,7 +94,7 @@ impl Page for SplashPage {
 
     fn draw(&mut self, area: Rect, buf: &mut Buffer, ctx: &mut Ctx) {
         let since = self.started.elapsed();
-        let rows = crate::spec::loaded().product.logo.len() as u16 + 2;
+        let rows = LOGO.len() as u16 + 2;
         let top = area.y + area.height.saturating_sub(rows) / 2;
         let under = wordmark(buf, area, top, revealed(since), ctx);
         if since >= SWEEP {

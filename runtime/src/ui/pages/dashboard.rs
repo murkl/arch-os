@@ -42,14 +42,16 @@ pub struct DashboardPage {
 /// Answers missing from their reread option list.
 pub struct Unoffered(Vec<String>);
 
-/// Visible answers under their group headings, the language first under the heading the module
-/// names, shown even with its group hidden. Also returns the last group.
+/// The group that lists the interface language first.
+const LANGUAGE: &str = "Region";
+
+/// Visible answers under their group headings, the language first in its group, shown even with
+/// the group hidden. Also returns the last group.
 fn answers(ctx: &Ctx) -> (Vec<Row<Item>>, Option<&'static str>) {
     let language = || {
         Row::new(Item::Language, t("Interface language"))
             .detail(&crate::i18n::current().name, Tone::Muted)
     };
-    let home = ctx.module.language.as_deref();
     let mut rows = Vec::new();
     let mut group = "";
     let mut placed = false;
@@ -57,7 +59,7 @@ fn answers(ctx: &Ctx) -> (Vec<Row<Item>>, Option<&'static str>) {
         if setting.group != group {
             group = &setting.group;
             rows.push(Row::heading(t(group)));
-            if home == Some(group) {
+            if group == LANGUAGE {
                 rows.push(language());
                 placed = true;
             }
@@ -67,12 +69,12 @@ fn answers(ctx: &Ctx) -> (Vec<Row<Item>>, Option<&'static str>) {
                 .detail(ctx.store.display(setting), Tone::Muted),
         );
     }
-    if let Some(home) = home.filter(|_| !placed) {
-        group = home;
-        rows.push(Row::heading(t(home)));
+    if !placed {
+        group = LANGUAGE;
+        rows.push(Row::heading(t(LANGUAGE)));
         rows.push(language());
     }
-    (rows, Some(group).filter(|g| !g.is_empty()))
+    (rows, Some(group))
 }
 
 impl DashboardPage {
@@ -223,7 +225,7 @@ impl Page for DashboardPage {
                 super::question::QuestionPage::setting(s, Then::Pop),
             )),
             Picked::Open(Item::Language) => {
-                Flow::Push(Box::new(super::language::LangPage::new(Then::Pop)))
+                Flow::Push(Box::new(super::language::LanguagePage::new(Then::Pop)))
             }
             Picked::Open(Item::Action(action)) => super::action::open(ctx, action),
             Picked::Open(Item::Reset) => Flow::Push(Box::new(super::confirm::YesNoPage::reset())),

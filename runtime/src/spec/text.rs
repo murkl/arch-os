@@ -18,8 +18,7 @@ pub fn split(s: &str) -> (&str, &str) {
     }
 }
 
-/// Fills `{{NAME}}` from `get`, an unanswered name stays empty. The loader rejects undeclared
-/// names.
+/// Fills `{{NAME}}` from `get`, an unanswered name stays empty.
 pub fn expand(s: &str, get: impl Fn(&str) -> String) -> String {
     let mut out = String::new();
     let mut rest = s;

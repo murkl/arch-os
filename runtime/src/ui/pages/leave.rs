@@ -1,4 +1,4 @@
-//! Leave page: the module's shutdown rows, then closing the program, which a kiosk restarts.
+//! Leave page: the shutdown rows, then closing the program, which a kiosk restarts.
 //! Nothing stops until a row is chosen, and the row runs once everything behind has stopped. A
 //! running run leads with the way back to it, so enter alone stops nothing.
 
@@ -209,7 +209,7 @@ fn ways(ctx: &Ctx, bare: bool, running: bool) -> List<Way> {
         rows.push(Row::new(Way::Back, label(Way::Back, ctx)));
     }
     rows.extend(
-        ctx.rows(&ctx.module.on.leave).into_iter().map(|a| {
+        ctx.rows(&crate::spec::LEAVE).into_iter().map(|a| {
             Row::new(Way::Action(a), label(Way::Action(a), ctx)).describe(t(&a.description))
         }),
     );

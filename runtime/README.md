@@ -1,6 +1,6 @@
 # Arch OS Runtime
 
-The program behind Installer and Recovery: draws the pages, asks the questions, stores the answers, runs the scripts. Pages and work are declared in YAML with bash scripts beside it, all compiled into one binary. Another Arch distribution swaps YAML and scripts and keeps the runtime.
+The program behind Installer and Recovery: draws the pages, asks the questions, stores the answers, runs the scripts. Pages and work are declared in YAML with bash scripts beside it, all compiled into one binary.
 
 ```
 arch-os <module> [--dry-run] [--kiosk]
@@ -21,32 +21,18 @@ cargo test              # load every module as a run does, hold every catalog to
 ## Product
 
 ```
-product.yaml        name, color, wordmark, actions shared by all modules
+product.yaml        actions shared by all modules
 lib.sh              the one library of every script, with every function the YAML names
 locales/<code>.po   one catalog per language
 <module>/           one folder per module
 runtime/            this program
 ```
 
-The build embeds every file above except `runtime/`, so the binary is the whole program.
+The build embeds every file above except `runtime/`, so the binary is the whole program. Name, wordmark and colors are constants of the runtime.
 
 ### `product.yaml`
 
 ```yaml
-title: Arch OS
-logo: |
-  Arch Linux
-
-   █████  ██████   ██████ ██   ██      ██████  ███████
-accent: "#1793d1"
-console-accent: bright-blue
-surface: "#3b4252"
-console-surface: blue
-status:
-  check: check_online()
-  every: 30
-  pass: Online
-  fail: Offline
 actions:
   restart:
     title: Restart
@@ -55,14 +41,7 @@ actions:
 
 | Key | Description |
 | --- | --- |
-| `title` | Product name, first in the breadcrumb |
-| `logo` | Wordmark on the way in. Above the first blank line, a dim eyebrow |
-| `accent` | `#rrggbb`, the one color the interface derives from |
-| `console-accent` | Its slot on a 16-color console. **[➜ Console](#console)** |
-| `surface` | `#rrggbb` behind the row under the cursor. Default dark gray |
-| `console-surface` | Its slot on a console: `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` or `white`, since a console has only eight background colors. Default blue. The row on it reads in white or black, whichever contrasts more |
-| `status` | One line about the machine in the header. `check` is a `lib.sh` function: exit 0 shows `pass`, anything else `fail`. Checked every `every` seconds, default 10, and right after an action succeeds |
-| `actions` | Actions any module may name. **[➜ Actions](#actions)** |
+| `actions` | **Required.** Actions of every module. **[➜ Actions](#actions)** |
 
 ### `lib.sh`
 
@@ -72,7 +51,7 @@ The one place for script code outside the tasks. Loaded before every task and ac
 
 A key that runs shell code names a `lib.sh` function as `name()`. A missing function is refused at startup, and so is shell code inside the YAML: every line stays where a linter reads it and a failure can point to it.
 
-These keys are `check` of the status, `derived` of a module, `run` and `requires` of an action, `options` of `asks`, and `options`, `prefill`, `apply` and `check` of a setting. A setting's function is named after its key, such as `options_disks()` or `prefill_timezone()`, an action's after its work, such as `join_wifi()`.
+These keys are `derived` of a module, `run` and `requires` of an action, `options` of `asks`, and `options`, `prefill`, `apply` and `check` of a setting. A setting's function is named after its key, such as `options_disks()` or `prefill_timezone()`, an action's after its work, such as `join_wifi()`.
 
 ## Module
 
@@ -96,7 +75,6 @@ settings: …
 derived:
   ARCH_OS_VIRTUAL_MACHINE: value_virtual_machine()
 dashboard: [start, settings, reset, wifi]
-language: Region
 confirm: |
   Install Arch OS on {{ARCH_OS_DISK}}?
 
@@ -108,9 +86,6 @@ errors:
     Internet connection lost
 
     Reconnect and choose Install now to start over.
-on:
-  leave: [restart, shutdown]
-  success: [chroot]
 actions: …
 ```
 
@@ -123,12 +98,10 @@ actions: …
 | `settings` | Questions under their headings. **[➜ Settings](#settings)** |
 | `derived` | Values read off the machine. **[➜ Derived Values](#derived-values)** |
 | `dashboard` | **Required.** Dashboard rows in order. **[➜ Dashboard](#dashboard)** |
-| `language` | Heading of the interface language row. Refused where no setting is under it |
 | `confirm` | Question after every password and before the work, opening on No. First paragraph is the headline |
-| `tasks` | **Required.** The work in run order. **[➜ Tasks](#tasks)** |
+| `tasks` | The work in run order. **[➜ Tasks](#tasks)** |
 | `report` | Text of a finished run. First paragraph is the headline |
 | `errors` | Text for each status its scripts stop with. **[➜ Stopping on Purpose](#stopping-on-purpose)** |
-| `on` | Where its other actions appear. **[➜ Actions](#actions)** |
 | `actions` | Its own actions. **[➜ Actions](#actions)** |
 
 ### Start Sequence
@@ -142,20 +115,20 @@ actions: …
 
 ### Dashboard
 
-The module's home: rows in `dashboard` order, each name once. `f` filters.
+The module's home: rows in `dashboard` order, each name once. `f` filters. The header shows Online or Offline as `check_online()` says, asked every 30 seconds and right after an action succeeds.
 
 | Name | Row |
 | --- | --- |
-| `start` | **Required.** The `start` row, starts the work |
-| `settings` | **Required.** Every answer under its group heading, each row opens its question. The interface language heads the group `language` names |
+| `start` | The `start` row, starts the work |
+| `settings` | Every answer under its group heading, each row opens its question. The interface language heads the group **Region** |
 | `reset` | **Reset all answers**: deletes every answer and the answer file after a question that opens on No, then starts at the first question |
 | An action | Its row where its `requires` say yes, under its `group` heading. Directly after answers ending with that group, a blank row replaces the heading. An action may not use a name above |
 
 A blank row follows `start`, the answers and each action group. After `start`, the answer headings take its place.
 
-`start` asks what is missing, then every password, then `confirm`, then runs the tasks: one row each, checked off when done, counted in the header. `tab` switches to the running task's title and output. Shutdown and sleep wait while tasks run. A task with `asks` or `confirm` pauses the run on its page. Every run ends on **Result**, built like the result of an action and of a failed optional task: a tick or a cross beside the headline, then task, script, command and exit code of a failure with the tool's last lines, then **Log**, which opens the log where it failed. A finished run shows `report` as headline, its duration, the actions under `on: success` and **Continue**. A failed run shows **Back to the dashboard** with a confirmation.
+`start` asks what is missing, then every password, then `confirm`, then runs the tasks: one row each, checked off when done, counted in the header. `tab` switches to the running task's title and output. Shutdown and sleep wait while tasks run. A task with `asks` or `confirm` pauses the run on its page. Every run ends on **Result**, built like the result of an action and of a failed optional task: a tick or a cross beside the headline, then task, script, command and exit code of a failure with the tool's last lines, then **Log**, which opens the log where it failed. A finished run shows `report` as headline, its duration, the action `chroot` and **Continue**. A failed run shows **Back to the dashboard** with a confirmation.
 
-`q` or `esc` on the dashboard leaves. With `on: leave`, or in a kiosk, a page comes first: the actions under `on: leave`, then **Exit**, or **Start over** in a kiosk. During a run the same page warns that every choice stops it and leads with **Back to the run**. The run continues behind it, and a choice stops it first.
+`q` or `esc` on the dashboard leaves. A page comes first: the actions `restart` and `shutdown`, then **Exit**, or **Start over** in a kiosk. During a run the same page warns that every choice stops it and leads with **Back to the run**. The run continues behind it, and a choice stops it first.
 
 ## Settings
 
@@ -173,7 +146,7 @@ settings:
       error: Disk not found.
 ```
 
-The type sets the widget and the allowed keys:
+The type sets the widget and the keys it reads:
 
 | `type` | Widget | Keys |
 | --- | --- | --- |
@@ -219,7 +192,7 @@ when:
 
 `VAR == value` and `VAR != value`, one or several, all must hold. No `or`: two unrelated conditions are two rows. An undeclared name is refused at startup.
 
-A condition on a setting that is not asked never holds, whatever answer it kept. So a condition names only the nearest setting: with the desktop declined, neither Flatpak nor what depends on Flatpak applies. Settings whose conditions name each other in a circle are refused at startup.
+A condition on a setting that is not asked never holds, whatever answer it kept. So a condition names only the nearest setting: with the desktop declined, neither Flatpak nor what depends on Flatpak applies.
 
 ### Derived Values
 
@@ -264,12 +237,12 @@ tasks:
 | --- | --- |
 | `title` | **Required.** Its row in the run |
 | `when` | Every condition must hold, or it is left out |
-| `asks` | A question the run pauses for: `name`, `title`, `description`, `options` and `filter`, read when the run reaches it. An empty list skips the task, one that cannot be read fails it. Never stored |
+| `asks` | A setting the run pauses for, its `options` read when the run reaches it. An empty list skips the task, one that cannot be read fails it. Never stored |
 | `confirm` | Yes or no before it runs, opening on No. No skips it |
 | `yes-after` | Earlier tasks: if one of them ran, `confirm` opens on Yes |
 | `allow-failure` | `true`: its failure does not stop the run. The result counts these failures on the row **Failed optional tasks**: each row behind it opens the result of that task |
 | `errors` | Text for each status its `task.sh` stops with. **[➜ Stopping on Purpose](#stopping-on-purpose)** |
-| `texts` | `NAME: text` pairs its scripts get as variables, translated into the interface language. For text it writes into the system. A setting's name is refused |
+| `texts` | `NAME: text` pairs its scripts get as variables, translated into the interface language. For text it writes into the system |
 
 ## Actions
 
@@ -295,13 +268,13 @@ actions:
 | --- | --- |
 | `title` | **Required.** Its row and page heading |
 | `description` | Sentence under the list while its row has the cursor. The dashboard shows none. Choosing the row is the consent, so it names what leaves the machine |
-| `group` | Dashboard heading of its row. Refused where `dashboard` does not list the action |
+| `group` | Dashboard heading of its row |
 | `requires` | `lib.sh` functions that must say yes before this one appears |
 | `inputs` | Questions before it runs, one page each: settings without `first`. For this run only, never stored |
 | `confirm` | Yes or no after the inputs, before the work, opening on No. For a second consent: the row agrees to a lookup, this to its result |
 | `run` | **Required.** The `lib.sh` function doing the work |
 | `tty` | The terminal itself is its only page |
-| `error` | Meaning of a no. **Required** under a module's `requires` |
+| `error` | Meaning of a no. Under a module's `requires`, the text of its page |
 | `errors` | Text for each status its function stops with. **[➜ Stopping on Purpose](#stopping-on-purpose)** |
 | `report` | Its page after running. First paragraph is the headline |
 | `on: failure` | On a no, the first of these available on this machine opens |
@@ -310,12 +283,11 @@ actions:
 | --- | --- |
 | `requires` of the module | Nowhere: runs by itself, a check without page. Its `error` blocks everything until it says yes |
 | `dashboard` | A dashboard row, at its place in the list |
-| `on: leave` | A row on the way out, above **Exit** |
-| `on: success` | A row under a finished run |
+| `on: failure` of an action | Its page, where that action says no |
 
 - A row opens the inputs, `confirm`, the work and `report` in turn. A longer flow is several actions chained by `on: failure`
-- `on: leave` declares that the machine booted for the module, so leaving becomes a choice
-- The program refuses at startup what does not fit together, and names it
+- `restart` and `shutdown` are the rows on the way out, `chroot` the row under a finished run
+- A name that is no action is refused at startup, and so is a task without `task.sh`
 
 ## Script Environment
 
@@ -378,4 +350,4 @@ The English text is the key, and the first page is never translated. **[➜ Tran
 
 ## Console
 
-A 16-color terminal, such as the console (`TERM=linux`), shows every color in the slot of its hue, and the accent in the `console-accent` slot: `red`, `green`, `yellow`, `blue`, `magenta`, `cyan`, `white`, or any of them with `bright-`. Lines and marks switch to what a console font holds. `arch-os glyphs` prints every character the interface draws there, for the ISO's font check. **[➜ Console Glyphs](../docs/CONTRIBUTING.md#console-glyphs)**
+A 16-color terminal, such as the console (`TERM=linux`), shows every color in the slot of its hue, the accent in bright blue and the row under the cursor in white on blue. Lines and marks switch to what a console font holds. **[➜ Console Glyphs](../docs/CONTRIBUTING.md#console-glyphs)**

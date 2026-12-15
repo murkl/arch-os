@@ -1,30 +1,5 @@
-# Shared by all modules, the folders beside this file with a module.yaml. A
-# name() is a lib.sh function: runtime/README.md
-
-title: Arch OS
-
-# Eyebrow above the blank line, wordmark below.
-logo: |
-  Arch Linux
-
-   █████  ██████   ██████ ██   ██      ██████  ███████
-  ██   ██ ██   ██ ██      ██   ██     ██    ██ ██
-  ███████ ██████  ██      ███████     ██    ██ ███████
-  ██   ██ ██   ██ ██      ██   ██     ██    ██      ██
-  ██   ██ ██   ██  ██████ ██   ██      ██████  ███████
-
-# Arch blue, and its console slot: docs/CONTRIBUTING.md#console
-accent: "#1793d1"
-console-accent: bright-blue
-surface: "#3b4252"
-console-surface: blue
-
-# Each check is a request to a mirror, see check_online.
-status:
-  check: check_online()
-  every: 30
-  pass: Online
-  fail: Offline
+# The actions of all modules, the folders beside this file with a module.yaml.
+# A name() is a lib.sh function: runtime/README.md
 
 actions:
   # The system stays mounted after the run.

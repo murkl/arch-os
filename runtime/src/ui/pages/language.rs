@@ -1,4 +1,5 @@
-//! Language page under the wordmark, before anything else. The only untranslated page.
+//! Language page: under the wordmark before anything else, the only untranslated page, and from
+//! the dashboard.
 
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -28,45 +29,60 @@ fn speak(code: &str, ctx: &mut Ctx) {
     ctx.save();
 }
 
+/// Bare under the wordmark as the first page, framed from the dashboard.
 pub struct LanguagePage {
     list: List<String>,
+    then: Then,
 }
 
 impl LanguagePage {
-    /// Opens on the machine's language where a catalog exists.
-    pub fn new() -> LanguagePage {
+    /// The first page opens on the machine's language where a catalog exists.
+    pub fn new(then: Then) -> LanguagePage {
         let mut list = List::new(rows());
-        list.focus(&i18n::detect().to_string());
-        LanguagePage { list }
+        list.focus(&match then {
+            Then::Opening => i18n::detect().to_string(),
+            _ => i18n::current().code.clone(),
+        });
+        LanguagePage { list, then }
     }
 }
 
 impl Page for LanguagePage {
     fn title(&self) -> String {
-        String::new()
+        t("Interface language")
     }
 
     fn bare(&self) -> bool {
-        true
+        self.then == Then::Opening
     }
 
     fn draw(&mut self, area: Rect, buf: &mut Buffer, ctx: &mut Ctx) {
-        bare(buf, area, ctx, Some(CHOOSE), &mut self.list, KEYS);
+        if self.bare() {
+            return bare(buf, area, ctx, Some(CHOOSE), &mut self.list, KEYS);
+        }
+        let text = t("Changes the language on screen and nothing else.");
+        let y =
+            crate::ui::draw::paragraph(buf, area, area.y, &text, ctx.style.tone(Tone::Muted)) + 1;
+        self.list.draw(
+            Rect::new(area.x, y, area.width, area.bottom().saturating_sub(y)),
+            buf,
+            ctx,
+        );
     }
 
     fn hints(&self, _: &Ctx) -> Vec<(&'static str, Does)> {
-        Vec::new()
+        vec![("↑↓", Does::Choose), ("⏎", Does::Use), ("esc", Does::Back)]
     }
 
     fn key(&mut self, key: Key, ctx: &mut Ctx) -> Flow {
         match self.list.key(key) {
             Picked::Open(code) => {
                 speak(&code, ctx);
-                super::next(ctx)
+                super::after(&self.then, ctx)
             }
             Picked::Used => Flow::Stay,
             // The first page has nothing to go back to.
-            Picked::Ignored if matches!(key.nav(false), Some(Nav::Back)) => Flow::Stay,
+            Picked::Ignored if self.bare() && key.nav(false) == Some(Nav::Back) => Flow::Stay,
             Picked::Ignored => Flow::Ignored,
         }
     }
@@ -83,7 +99,7 @@ pub fn bare<I: Clone + PartialEq>(
     hints: &[(&'static str, Does)],
 ) {
     let s = ctx.style;
-    let logo_rows = crate::spec::loaded().product.logo.len() as u16;
+    let logo_rows = super::splash::LOGO.len() as u16;
     let rows = list.rows().len() as u16;
     let block = logo_rows + 2 + if caption.is_some() { 2 } else { 0 } + rows + 2;
     let free = area.height.saturating_sub(block);
@@ -113,51 +129,5 @@ pub fn bare<I: Clone + PartialEq>(
     let keys = crate::ui::draw::keys(ctx, hints).join(&format!(" {} ", s.glyphs.separator));
     if y < area.bottom() {
         center(buf, area, y, &keys, s.tone(Tone::Muted), "");
-    }
-}
-
-/// The same choice from the dashboard, inside the frame.
-pub struct LangPage {
-    list: List<String>,
-    then: Then,
-}
-
-impl LangPage {
-    pub fn new(then: Then) -> LangPage {
-        let mut list = List::new(rows());
-        list.focus(&i18n::current().code);
-        LangPage { list, then }
-    }
-}
-
-impl Page for LangPage {
-    fn title(&self) -> String {
-        t("Interface language")
-    }
-
-    fn draw(&mut self, area: Rect, buf: &mut Buffer, ctx: &mut Ctx) {
-        let text = t("Changes the language on screen and nothing else.");
-        let y =
-            crate::ui::draw::paragraph(buf, area, area.y, &text, ctx.style.tone(Tone::Muted)) + 1;
-        self.list.draw(
-            Rect::new(area.x, y, area.width, area.bottom().saturating_sub(y)),
-            buf,
-            ctx,
-        );
-    }
-
-    fn hints(&self, _: &Ctx) -> Vec<(&'static str, Does)> {
-        vec![("↑↓", Does::Choose), ("⏎", Does::Use), ("esc", Does::Back)]
-    }
-
-    fn key(&mut self, key: Key, ctx: &mut Ctx) -> Flow {
-        match self.list.key(key) {
-            Picked::Open(code) => {
-                speak(&code, ctx);
-                super::after(&self.then, ctx)
-            }
-            Picked::Used => Flow::Stay,
-            Picked::Ignored => Flow::Ignored,
-        }
     }
 }
