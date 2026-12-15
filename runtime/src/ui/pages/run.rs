@@ -1,6 +1,5 @@
-//! Run page: every task with a mark, filled from the top, and on tab the running task, the
-//! command it runs and the output since, also logged. A task's question or report interrupts the
-//! list, and the page ends on the outcome and next rows.
+//! Run page: every task with a mark, filled from the top, and on tab the running task and its
+//! output, also logged. A task's question interrupts the list, and the outcome takes its place.
 
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
@@ -8,12 +7,11 @@ use std::time::{Duration, Instant};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 
-use super::confirm::YesNoPage;
+use super::message::{Act, MessagePage};
 use super::question::{self, QuestionPage};
 use crate::i18n::{t, tf};
-use crate::script::{self, Event, Failure, Session};
-use crate::spec::Task;
-use crate::ui::detail::{Act, Detail, outcome};
+use crate::script::{Event, Failure, Session};
+use crate::spec::{Options, SUCCESS, Task};
 use crate::ui::draw::{cut, put, wrap};
 use crate::ui::{Ctx, Data, Does, Flow, Key, Nav, Page, Tone};
 
@@ -25,46 +23,18 @@ enum Mark {
     Broken,
 }
 
-/// Progress of the current task: question, confirmation, run, done.
+/// Next step of the current task.
 #[derive(Clone, Copy, PartialEq)]
 enum Phase {
     Ask,
     Confirm,
     Run,
-    Done,
 }
 
-/// Page this page pushed, which tells what resuming means.
-#[derive(Clone, Copy, PartialEq)]
-enum Pushed {
-    None,
-    Ask,
-    Confirm,
-}
-
-/// Failed run: the failure with the module's text for it, or stopped by the leave page.
-enum End {
-    Failed(Option<String>, Failure),
-    Stopped,
-}
-
-/// Pause before the outcome takes keys, so keys typed while waiting do not dismiss it.
-const SETTLE: Duration = Duration::from_millis(618);
 /// Display time of a simulated task, long enough to read its row.
 const SIMULATED: Duration = Duration::from_secs(1);
 /// Lines the text view keeps: more than any console has rows, however they wrap.
 const KEPT: usize = 1000;
-
-/// The answers and the task's texts, translated.
-fn task_env(task: &Task, ctx: &Ctx) -> Vec<(String, String)> {
-    let mut env = ctx.env();
-    env.extend(
-        task.texts
-            .iter()
-            .map(|(name, text)| (name.clone(), t(text))),
-    );
-    env
-}
 
 /// What tab shows: the running task and its output.
 #[derive(Default)]
@@ -122,24 +92,13 @@ pub struct RunPage {
     marks: Vec<Mark>,
     at: usize,
     phase: Phase,
-    pushed: Pushed,
     session: Option<Session>,
-    /// Inhibits shutdown and sleep while the tasks run.
-    hold: Option<script::Hold>,
     section: Section,
     /// Shows the text view instead of the list.
     text: bool,
-    /// Tasks allowed to fail, with their failure.
-    optional: Vec<(&'static Task, Option<Failure>)>,
+    /// Failures the run went past: task title, the module's text for a chosen status, failure.
+    passed: Vec<(String, Option<String>, Failure)>,
     started: Instant,
-    /// Outcome with the module's report text on success, end time and duration.
-    end: Option<(Result<Option<String>, End>, Instant, Duration)>,
-    /// End time of a simulated task.
-    simulated: Option<Instant>,
-    result: Detail,
-    /// Answers saved and the first step due.
-    began: bool,
-    kick: bool,
 }
 
 impl RunPage {
@@ -156,245 +115,143 @@ impl RunPage {
             steps,
             at: 0,
             phase: Phase::Ask,
-            pushed: Pushed::None,
             session: None,
-            hold: None,
             section: Section::default(),
             text: false,
-            optional: Vec::new(),
+            passed: Vec::new(),
             started: Instant::now(),
-            end: None,
-            simulated: None,
-            result: Detail::default(),
-            began: false,
-            kick: false,
         }
     }
 
-    fn task(&self) -> &'static Task {
-        self.steps[self.at]
-    }
-
-    /// Advances the current task phase by phase until something runs or asks.
+    /// Advances phase by phase until something runs or asks.
     fn step(&mut self, ctx: &mut Ctx) -> Flow {
-        loop {
-            if self.at >= self.steps.len() {
-                return self.finish(Ok(()), ctx);
+        let Some(&task) = self.steps.get(self.at) else {
+            return self.done(ctx);
+        };
+        match self.phase {
+            Phase::Ask => {
+                self.phase = Phase::Confirm;
+                if let Some(ask) = &task.asks {
+                    let answers = question::answers(ask, ctx);
+                    ctx.spawn(move || Data::Answers(answers()));
+                    return Flow::Stay;
+                }
             }
-            let task = self.task();
-            match self.phase {
-                Phase::Ask => {
-                    self.phase = Phase::Confirm;
-                    if let Some(ask) = &task.asks {
-                        ctx.spawn(question::answers(ask, ctx));
-                        return Flow::Stay;
-                    }
+            Phase::Confirm => {
+                self.phase = Phase::Run;
+                if let Some(confirm) = &task.confirm {
+                    // No like every confirm, yes once a `yes_after` task has run.
+                    let ran =
+                        |(t, m): (&&Task, &Mark)| *m == Mark::Ran && task.yes_after.contains(&t.id);
+                    let yes = self.steps.iter().zip(&self.marks).any(ran);
+                    return Flow::Push(Box::new(MessagePage::ask(
+                        &ctx.expand(&t(confirm)),
+                        yes,
+                        |yes, ctx| {
+                            ctx.answered = Some(yes);
+                            Flow::Pop
+                        },
+                    )));
                 }
-                Phase::Confirm => {
-                    self.phase = Phase::Run;
-                    if let Some(confirm) = &task.confirm {
-                        self.pushed = Pushed::Confirm;
-                        // No like every confirm, yes once a `yes_after` task has run.
-                        let yes = self.follows(task);
-                        return Flow::Push(Box::new(YesNoPage::ask(&ctx.expand(&t(confirm)), yes)));
-                    }
-                }
-                Phase::Run => return self.start(ctx),
-                Phase::Done => self.advance(),
+            }
+            Phase::Run => {
+                crate::info!("{}", task.title);
+                self.section = Section {
+                    title: t(&task.title),
+                    ..Section::default()
+                };
+                let mut env = ctx.env();
+                env.extend(
+                    task.texts
+                        .iter()
+                        .map(|(name, text)| (name.clone(), t(text))),
+                );
+                let step = ctx.step(&t(&task.title), false, task.script.clone());
+                self.session = ctx.run(step, env, SIMULATED);
+                return Flow::Stay;
             }
         }
+        self.step(ctx)
     }
 
-    /// A `yes_after` task ran earlier in this run.
-    fn follows(&self, task: &Task) -> bool {
-        self.steps[..self.at]
-            .iter()
-            .zip(&self.marks)
-            .any(|(t, m)| *m == Mark::Ran && task.yes_after.contains(&t.id))
-    }
-
-    fn advance(&mut self) {
+    /// Marks the current task and goes on with the next.
+    fn next(&mut self, mark: Mark, ctx: &mut Ctx) -> Flow {
+        self.marks[self.at] = mark;
         self.at += 1;
         self.phase = Phase::Ask;
-    }
-
-    /// Runs the current task in the background, or only shows it briefly on a dry run.
-    fn start(&mut self, ctx: &mut Ctx) -> Flow {
-        let task = self.task();
-        self.section = Section {
-            title: t(&task.title),
-            ..Section::default()
-        };
-        if ctx.store.dry_run() {
-            crate::info!("{}: simulated", task.title);
-            self.simulated = Some(Instant::now() + SIMULATED);
-            return Flow::Stay;
-        }
-        crate::info!("{}", task.title);
-        let step = ctx.step(&t(&task.title), false, task.script());
-        match script::start(step, &task_env(task, ctx), ctx.run_sink()) {
-            Ok(session) => {
-                self.session = Some(session);
-                Flow::Stay
-            }
-            Err(e) => {
-                let f = Failure::new(&ctx.step(&t(&task.title), false, task.script()), e);
-                self.fell(f, ctx)
-            }
-        }
+        self.step(ctx)
     }
 
     /// A task allowed to fail is noted and passed. Any other ends the run.
     fn fell(&mut self, f: Failure, ctx: &mut Ctx) -> Flow {
-        let task = self.task();
-        if !task.allow_failure {
-            let said = crate::ui::told(ctx.module, &task.errors, &f).map(|w| ctx.expand(&w));
-            return self.finish(Err(End::Failed(said, f)), ctx);
+        let task = self.steps[self.at];
+        let said = ctx.told(&task.errors, &f);
+        if task.allow_failure {
+            crate::warn!("{}: {f}", task.title);
+            self.passed.push((t(&task.title), said, f));
+            return self.next(Mark::Broken, ctx);
         }
-        crate::warn!("{}: {f}", task.title);
-        self.marks[self.at] = Mark::Broken;
-        self.optional.push((task, Some(f)));
-        self.advance();
-        self.step(ctx)
-    }
-
-    fn finish(&mut self, result: Result<(), End>, ctx: &mut Ctx) -> Flow {
-        let took = self.started.elapsed();
-        match &result {
-            Ok(()) => crate::info!("run: ok"),
-            Err(End::Failed(_, f)) => crate::error!("run: failed: {f}"),
-            Err(End::Stopped) => crate::warn!("run: stopped"),
-        }
-        // Expanded before the answers it may name are forgotten.
-        let result = result.map(|()| ctx.module.report.as_ref().map(|r| ctx.expand(&t(r))));
-        self.end = Some((result, Instant::now(), took));
-        self.session = None;
-        self.simulated = None;
-        self.hold = None;
-        self.text = false;
-        // Typed inputs are forgotten right after the run, success or not.
-        ctx.store.forget();
-        Flow::Stay
-    }
-
-    fn settled(&self) -> bool {
-        self.end
-            .as_ref()
-            .is_some_and(|(_, at, _)| at.elapsed() >= SETTLE)
-    }
-
-    fn way(&self) -> Option<Way> {
-        match &self.end {
-            Some((Ok(_), ..)) => Some(Way::Leave),
-            Some((Err(End::Failed(None, _)), ..)) => Some(Way::Ask),
-            Some((Err(_), ..)) => Some(Way::Back),
-            None => None,
-        }
-    }
-
-    /// Failures the run went past, with the module's text for a chosen status.
-    fn failures(&self, ctx: &Ctx) -> Vec<(String, Option<String>, Failure)> {
-        self.optional
-            .iter()
-            .filter_map(|(task, f)| {
-                let f = f.clone()?;
-                let said = crate::ui::told(ctx.module, &task.errors, &f).map(|w| ctx.expand(&w));
-                Some((t(&task.title), said, f))
-            })
-            .collect()
-    }
-
-    fn clock(d: Duration) -> String {
-        let secs = d.as_secs();
-        if secs >= 3600 {
-            format!("{}:{:02}:{:02}", secs / 3600, secs / 60 % 60, secs % 60)
-        } else {
-            format!("{:02}:{:02}", secs / 60, secs % 60)
-        }
-    }
-
-    /// Outcome and next rows, each optional.
-    fn draw_end(&mut self, area: Rect, buf: &mut Buffer, ctx: &Ctx) {
-        let Some((result, _, took)) = &self.end else {
-            return;
+        crate::error!("run: failed: {f}");
+        // Back asks first where only this page shows the failure.
+        let act = match said {
+            Some(_) => Act::new(t("Back"), |_| Flow::Home),
+            None => Act::new(t("Back to the dashboard"), |_| {
+                let text = [
+                    t("Back to the dashboard?"),
+                    t("The error is dismissed. The log is kept."),
+                ];
+                Flow::Push(Box::new(MessagePage::ask(
+                    &text.join("\n\n"),
+                    false,
+                    |yes, _| if yes { Flow::Home } else { Flow::Pop },
+                )))
+            }),
         };
-        let (words, failure, facts, mut acts) = match result {
-            Ok(report) => {
-                let mut acts = Vec::new();
-                let failures = self.failures(ctx);
-                if !failures.is_empty() {
-                    let count = failures.len().to_string();
-                    let mut act = Act::new(t("Failed optional tasks"), move |_| {
-                        Flow::Push(Box::new(super::results::ResultsPage::new(failures.clone())))
-                    })
-                    .does(Does::Open);
-                    act.note = Some((count, Tone::Warn));
-                    acts.push(act);
-                }
-                for action in ctx.rows(&crate::spec::SUCCESS) {
-                    acts.push(
-                        Act::new(t(&action.title), move |ctx: &mut Ctx| {
-                            super::action::open(ctx, action)
-                        })
-                        .describe(t(&action.description)),
-                    );
-                }
-                acts.push(
-                    Act::new(t("Continue"), |ctx: &mut Ctx| onward(Way::Leave, ctx))
-                        .does(Does::Continue),
-                );
-                (
-                    report.clone().unwrap_or_else(|| t("Done")),
-                    None,
-                    vec![(t("Duration"), RunPage::clock(*took))],
-                    acts,
-                )
-            }
-            Err(End::Failed(Some(said), f)) => (
-                said.clone(),
-                Some(f),
-                Vec::new(),
-                vec![Act::new(t("Back"), |ctx| onward(Way::Back, ctx)).does(Does::Back)],
-            ),
-            Err(End::Failed(None, f)) => (
-                t("Failed"),
-                Some(f),
-                Vec::new(),
-                vec![
-                    Act::new(t("Back to the dashboard"), |ctx| onward(Way::Ask, ctx))
-                        .does(Does::Back),
-                ],
-            ),
-            Err(End::Stopped) => (
-                t("Stopped"),
-                None,
-                self.steps
-                    .get(self.at)
-                    .map(|task| (t("Task"), t(&task.title)))
-                    .into_iter()
-                    .collect(),
-                vec![Act::new(t("Back"), |ctx| onward(Way::Back, ctx)).does(Does::Back)],
-            ),
-        };
-        // The log stands above the row that leaves, as on every result page.
-        if let Some(log) = super::log::row(failure) {
-            acts.insert(acts.len() - 1, log);
+        let said = said.unwrap_or_else(|| t("Failed"));
+        end(
+            &said,
+            true,
+            Some(&f),
+            Vec::new(),
+            vec![act.does(Does::Back)],
+            ctx,
+        )
+    }
+
+    fn done(&mut self, ctx: &mut Ctx) -> Flow {
+        crate::info!("run: ok");
+        let mut acts = Vec::new();
+        if !self.passed.is_empty() {
+            let failed = std::mem::take(&mut self.passed);
+            let count = failed.len().to_string();
+            let mut act = Act::new(t("Failed optional tasks"), move |_| {
+                Flow::Push(Box::new(MessagePage::failures(failed.clone())))
+            });
+            act.note = Some((count, Tone::Warn));
+            acts.push(act.does(Does::Open));
         }
-        let last = acts.len() - 1;
-        let fresh = self.result.body.is_empty();
-        self.result.stopped = Some(result.is_err());
-        self.result.set(outcome(&words, failure, facts), acts);
-        if fresh {
-            // Opens on the last row, so no action is chosen by an enter meant for the page before.
-            self.result.focus(last);
+        for action in ctx.rows(&SUCCESS) {
+            let open = move |ctx: &mut Ctx| super::action::open(ctx, action);
+            acts.push(Act::new(t(&action.title), open).describe(t(&action.description)));
         }
-        self.result.draw(area, buf, ctx);
+        let leave =
+            |ctx: &mut Ctx| Flow::Push(Box::new(super::leave::LeavePage::new(ctx, false, false)));
+        acts.push(Act::new(t("Continue"), leave).does(Does::Continue));
+        let report = ctx.module.report.as_ref().map(|r| ctx.expand(&t(r)));
+        let facts = vec![(t("Duration"), clock(self.started.elapsed()))];
+        end(
+            &report.unwrap_or_else(|| t("Done")),
+            false,
+            None,
+            facts,
+            acts,
+            ctx,
+        )
     }
 
     /// Tasks with their marks, scrolled to the cursor.
     fn draw_list(&self, area: Rect, buf: &mut Buffer, ctx: &Ctx) {
         let s = &ctx.style;
-        let running = self.end.is_none() && self.at < self.steps.len();
         let rows = usize::from(area.height);
         if rows == 0 {
             return;
@@ -409,7 +266,7 @@ impl RunPage {
                 Mark::Ran => (Some((s.glyphs.ok, Tone::Accent)), s.tone(Tone::Muted)),
                 Mark::Skipped => (Some((s.glyphs.skip, Tone::Muted)), s.tone(Tone::Muted)),
                 Mark::Broken => (Some((s.glyphs.fail, Tone::Error)), s.tone(Tone::Muted)),
-                Mark::Pending if i == self.at && running => {
+                Mark::Pending if i == self.at => {
                     (Some((s.spinner(), Tone::Accent)), s.bold(Tone::Normal))
                 }
                 Mark::Pending => (None, s.tone(Tone::Muted)),
@@ -431,56 +288,42 @@ impl RunPage {
     }
 }
 
-/// Where back leads after the run, as the last row does.
-#[derive(Clone, Copy)]
-enum Way {
-    /// Success: the leave page.
-    Leave,
-    /// Stopped run: the dashboard.
-    Back,
-    /// Failed run: the dashboard after a question, since the failure shows only on this page.
-    Ask,
+/// The result page in place of the run. Typed inputs are forgotten, success or not.
+fn end(
+    words: &str,
+    stopped: bool,
+    failure: Option<&Failure>,
+    facts: Vec<(String, String)>,
+    acts: Vec<Act>,
+    ctx: &mut Ctx,
+) -> Flow {
+    ctx.store.forget();
+    Flow::Replace(Box::new(MessagePage::end(
+        words, stopped, failure, facts, acts,
+    )))
 }
 
-fn onward(way: Way, ctx: &mut Ctx) -> Flow {
-    match way {
-        Way::Leave => Flow::Push(Box::new(super::leave::LeavePage::new(ctx, false, false))),
-        Way::Back => Flow::Home,
-        Way::Ask => Flow::Push(Box::new(YesNoPage::home())),
+fn clock(d: Duration) -> String {
+    let secs = d.as_secs();
+    if secs >= 3600 {
+        format!("{}:{:02}:{:02}", secs / 3600, secs / 60 % 60, secs % 60)
+    } else {
+        format!("{:02}:{:02}", secs / 60, secs % 60)
     }
 }
 
 impl Page for RunPage {
     fn title(&self) -> String {
-        match &self.end {
-            None => String::new(),
-            // One word for every outcome. The page names the outcome.
-            Some(_) => t("Result"),
-        }
+        String::new()
+    }
+
+    /// Saves all answers first, so a task copying the file hands on exactly these.
+    fn opened(&mut self, ctx: &mut Ctx) -> Flow {
+        ctx.save();
+        self.step(ctx)
     }
 
     fn draw(&mut self, area: Rect, buf: &mut Buffer, ctx: &mut Ctx) {
-        if self.at == 0
-            && self.phase == Phase::Ask
-            && self.pushed == Pushed::None
-            && self.session.is_none()
-            && self.end.is_none()
-            && self.simulated.is_none()
-            && self.marks.iter().all(|m| *m == Mark::Pending)
-            && !self.began
-        {
-            self.began = true;
-            // Saves all answers first, so a task copying the file hands on exactly these.
-            ctx.save();
-            if !ctx.store.dry_run() {
-                self.hold = script::hold(crate::ui::TITLE, &t(&ctx.module.title));
-            }
-            self.kick = true;
-        }
-        if self.end.is_some() {
-            self.draw_end(area, buf, ctx);
-            return;
-        }
         let s = ctx.style;
         if area.x >= 2 {
             put(
@@ -498,7 +341,7 @@ impl Page for RunPage {
             area.y,
             &tf(
                 "Running · {{time}}",
-                &[("time", &RunPage::clock(self.started.elapsed()))],
+                &[("time", &clock(self.started.elapsed()))],
             ),
             area.width,
             s.bold(Tone::Normal),
@@ -517,172 +360,73 @@ impl Page for RunPage {
     }
 
     fn hints(&self, _: &Ctx) -> Vec<(&'static str, Does)> {
-        if self.end.is_none() {
-            let view = if self.text {
-                Does::Compact
-            } else {
-                Does::Details
-            };
-            return vec![("tab", view), ("esc", Does::Stop)];
-        }
-        if !self.settled() {
-            return Vec::new();
-        }
-        let mut hints = self.result.hints();
-        hints.extend(self.result.back_hint(false));
-        hints
-    }
-
-    fn key(&mut self, key: Key, ctx: &mut Ctx) -> Flow {
-        let nav = key.nav(false);
-        let way_out = matches!(nav, Some(Nav::Back | Nav::Quit));
-        // Killing a half-finished package transaction is worse than waiting, so only leaving works
-        // while a task runs.
-        if self.end.is_none() {
-            if key == Key::Tab {
-                self.text = !self.text;
-            }
-            return if way_out { Flow::Ignored } else { Flow::Stay };
-        }
-        if !self.settled() {
-            return Flow::Stay;
-        }
-        // Back acts as the last row, never returning to the questions still behind the run.
-        if nav == Some(Nav::Back)
-            && let Some(way) = self.way()
-        {
-            return onward(way, ctx);
-        }
-        match self.result.key(key, ctx) {
-            Flow::Ignored if way_out => Flow::Ignored,
-            Flow::Ignored => Flow::Stay,
-            flow => flow,
-        }
-    }
-
-    fn run(&mut self, event: Event, ctx: &mut Ctx) -> Flow {
-        if self.end.is_some() {
-            return Flow::Stay;
-        }
-        match event {
-            Event::Line(line) => {
-                self.section.keep(line);
-                Flow::Stay
-            }
-            Event::Drawn(line) => {
-                self.section.drawing = Some(line);
-                Flow::Stay
-            }
-            Event::Exit(result) => {
-                self.session = None;
-                let task = self.task();
-                match self.phase {
-                    Phase::Run => match result {
-                        Ok(()) => {
-                            self.marks[self.at] = Mark::Ran;
-                            if task.allow_failure {
-                                self.optional.push((task, None));
-                            }
-                            self.phase = Phase::Done;
-                            self.step(ctx)
-                        }
-                        Err(f) => self.fell(f, ctx),
-                    },
-                    _ => Flow::Stay,
-                }
-            }
-        }
-    }
-
-    fn data(&mut self, data: Data, ctx: &mut Ctx) -> Flow {
-        let Data::Answers(answers) = data else {
-            return Flow::Stay;
+        let view = match self.text {
+            true => Does::Compact,
+            false => Does::Details,
         };
-        if self.end.is_some() {
-            return Flow::Stay;
-        }
-        let task = self.task();
-        let Some(ask) = &task.asks else {
-            return Flow::Stay;
-        };
-        // A list that could not be read is no empty list: the task fails instead of skipping.
-        if let Some(why) = answers.failed {
-            let step = ctx.step(
-                &t(&task.title),
-                false,
-                ask.options_from.clone().unwrap_or_else(|| task.script()),
-            );
-            return self.fell(Failure::new(&step, why), ctx);
-        }
-        if answers.options.is_empty() {
-            crate::info!("{}: nothing to choose from", task.title);
-            self.marks[self.at] = Mark::Skipped;
-            self.advance();
-            return self.step(ctx);
-        }
-        self.pushed = Pushed::Ask;
-        Flow::Push(Box::new(QuestionPage::ask(ask, answers)))
+        vec![("tab", view), ("esc", Does::Stop)]
     }
 
-    fn tick(&mut self, ctx: &mut Ctx) -> Flow {
-        if self.end.is_some() {
-            return Flow::Stay;
-        }
-        if self.kick {
-            self.kick = false;
-            return self.step(ctx);
-        }
-        if let Some(until) = self.simulated
-            && Instant::now() >= until
-        {
-            self.simulated = None;
-            self.marks[self.at] = Mark::Ran;
-            self.phase = Phase::Done;
-            return self.step(ctx);
+    /// Killing a half-finished package transaction is worse than waiting, so only leaving works
+    /// while a task runs.
+    fn key(&mut self, key: Key, _: &mut Ctx) -> Flow {
+        match key.nav(false) {
+            Some(Nav::Back | Nav::Quit) => return Flow::Ignored,
+            _ if key == Key::Tab => self.text = !self.text,
+            _ => {}
         }
         Flow::Stay
     }
 
-    fn resumed(&mut self, ctx: &mut Ctx) -> Flow {
-        let pushed = std::mem::replace(&mut self.pushed, Pushed::None);
-        if self.end.is_some() {
-            return Flow::Stay;
-        }
-        match pushed {
-            Pushed::None => Flow::Stay,
-            Pushed::Ask => {
-                let task = self.task();
-                let name = task
-                    .asks
-                    .as_ref()
-                    .map(|a| a.name.as_str())
-                    .unwrap_or_default();
-                // The task never runs on an empty answer.
-                if ctx.store.get(name).is_empty() {
-                    crate::info!("{}: skipped", task.title);
-                    self.marks[self.at] = Mark::Skipped;
-                    self.advance();
-                    return self.step(ctx);
-                }
-                crate::info!("{name}: {}", ctx.store.get(name));
-                self.step(ctx)
+    fn run(&mut self, event: Event, ctx: &mut Ctx) -> Flow {
+        match event {
+            Event::Line(line) => self.section.keep(line),
+            Event::Drawn(line) => self.section.drawing = Some(line),
+            Event::Exit(result) => {
+                self.session = None;
+                return match result {
+                    Ok(()) => self.next(Mark::Ran, ctx),
+                    Err(f) => self.fell(f, ctx),
+                };
             }
-            Pushed::Confirm => {
-                if ctx.answered.take() == Some(true) {
-                    return self.start(ctx);
-                }
-                crate::info!("{}: declined", self.task().title);
-                self.marks[self.at] = Mark::Skipped;
-                self.advance();
-                self.step(ctx)
+        }
+        Flow::Stay
+    }
+
+    fn data(&mut self, data: Data, ctx: &mut Ctx) -> Flow {
+        let task = self.steps[self.at];
+        let (Data::Answers(answers), Some(ask)) = (data, &task.asks) else {
+            return Flow::Stay;
+        };
+        // A list that could not be read is no empty list: the task fails instead of skipping.
+        if let Some(why) = answers.failed {
+            let run = match &ask.options {
+                Options::From(shell) => shell.clone(),
+                _ => task.script.clone(),
+            };
+            let step = ctx.step(&t(&task.title), false, run);
+            return self.fell(Failure::new(&step, why), ctx);
+        }
+        if answers.options.is_empty() {
+            crate::info!("{}: nothing to choose from", task.title);
+            return self.next(Mark::Skipped, ctx);
+        }
+        Flow::Push(Box::new(QuestionPage::ask(ask, answers, ctx)))
+    }
+
+    /// Goes on where the task's question was answered. The leave page answers nothing.
+    fn resumed(&mut self, ctx: &mut Ctx) -> Flow {
+        match ctx.answered.take() {
+            None => Flow::Stay,
+            Some(true) => self.step(ctx),
+            Some(false) => {
+                crate::info!("{}: skipped", self.steps[self.at].title);
+                self.next(Mark::Skipped, ctx)
             }
         }
     }
 
     fn note(&self, _: &Ctx) -> Option<String> {
-        if self.end.is_some() {
-            return None;
-        }
         Some(tf(
             "{{at}} of {{of}}",
             &[
@@ -697,24 +441,24 @@ impl Page for RunPage {
     }
 
     fn holds(&self) -> bool {
-        self.end.is_none()
+        true
     }
 
     fn running(&self) -> bool {
-        self.end.is_none()
+        true
     }
 
-    /// Ends the run in place. Later task events, answers and ticks do not advance it.
-    fn stop(&mut self, ctx: &mut Ctx) -> Option<Session> {
-        if self.end.is_some() {
-            return None;
-        }
-        let session = self.session.take();
-        self.finish(Err(End::Stopped), ctx);
-        session
+    fn stop(&mut self, ctx: &mut Ctx) -> (Option<Session>, Flow) {
+        crate::warn!("run: stopped");
+        let task = self.steps.get(self.at);
+        let facts = task.map(|task| (t("Task"), t(&task.title)));
+        let back = Act::new(t("Back"), |_| Flow::Home).does(Does::Back);
+        let facts = facts.into_iter().collect();
+        let flow = end(&t("Stopped"), true, None, facts, vec![back], ctx);
+        (self.session.take(), flow)
     }
 
     fn animating(&self, _: &Ctx) -> bool {
-        self.end.is_none() || !self.settled()
+        true
     }
 }

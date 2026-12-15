@@ -6,12 +6,13 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 
 use super::Then;
+use super::message::MessagePage;
 use crate::i18n::t;
 use crate::ui::list::{List, Picked, Row};
-use crate::ui::{Ctx, Data, Does, Flow, Key, Page, Tone};
+use crate::ui::{Ctx, Does, Flow, Key, Page, Tone};
 
 /// What a row opens.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 enum Item {
     Start,
     Setting(&'static Setting),
@@ -20,27 +21,11 @@ enum Item {
     Reset,
 }
 
-/// Rows are equal when they name the same declaration.
-impl PartialEq for Item {
-    fn eq(&self, other: &Item) -> bool {
-        match (self, other) {
-            (Item::Setting(a), Item::Setting(b)) => std::ptr::eq(*a, *b),
-            (Item::Action(a), Item::Action(b)) => std::ptr::eq(*a, *b),
-            (a, b) => std::mem::discriminant(a) == std::mem::discriminant(b),
-        }
-    }
-}
-
 pub struct DashboardPage {
     list: List<Item>,
     /// The opening ran, on the first return to this page.
     opened: bool,
-    /// Rereading the answers' option lists before the run.
-    checking: bool,
 }
-
-/// Answers missing from their reread option list.
-pub struct Unoffered(Vec<String>);
 
 /// The group that lists the interface language first.
 const LANGUAGE: &str = "Region";
@@ -56,7 +41,7 @@ fn answers(ctx: &Ctx) -> (Vec<Row<Item>>, Option<&'static str>) {
     let mut group = "";
     let mut placed = false;
     for setting in ctx.store.visible() {
-        if setting.group != group {
+        if *setting.group != *group {
             group = &setting.group;
             rows.push(Row::heading(t(group)));
             if group == LANGUAGE {
@@ -82,7 +67,6 @@ impl DashboardPage {
         DashboardPage {
             list: List::filterable(Vec::new()),
             opened: false,
-            checking: false,
         }
     }
 
@@ -97,7 +81,7 @@ impl DashboardPage {
         for entry in &ctx.module.dashboard {
             let mut group = None;
             let (block, last) = match entry {
-                Entry::Start => (vec![self.start(ctx)], None),
+                Entry::Start => (vec![Row::new(Item::Start, t(&ctx.module.start))], None),
                 Entry::Settings => answers(ctx),
                 Entry::Reset => (vec![Row::new(Item::Reset, t("Reset all answers"))], None),
                 Entry::Action(name) => (
@@ -128,51 +112,27 @@ impl DashboardPage {
         }
         rows
     }
+}
 
-    fn start(&self, ctx: &Ctx) -> Row<Item> {
-        let mut row = Row::new(Item::Start, t(&ctx.module.start));
-        if self.checking {
-            row.detail = ctx.style.spinner().to_string();
-            row.tone = Tone::Accent;
+fn reset() -> Flow {
+    let text = [
+        t("Reset all answers?"),
+        t("Deletes all answers and their file, then starts at the first question."),
+    ];
+    let go = |yes: bool, ctx: &mut Ctx| {
+        if !yes {
+            return Flow::Pop;
         }
-        row
-    }
-
-    /// Rereads each chosen option list right before the run, since an answer file from another
-    /// machine names its disks. A list that also takes typed answers is skipped.
-    fn begin(&mut self, ctx: &mut Ctx) {
-        self.checking = true;
-        let env = ctx.env();
-        let held: Vec<(String, String, crate::spec::Shell)> = ctx
-            .store
-            .visible()
-            .into_iter()
-            .filter(|s| s.kind == crate::spec::Kind::List && !ctx.store.get(&s.name).is_empty())
-            .filter_map(|s| {
-                s.options_from
-                    .clone()
-                    .map(|from| (s.name.clone(), ctx.store.get(&s.name).to_string(), from))
-            })
-            .collect();
-        ctx.spawn(move || {
-            let mut out = Vec::new();
-            for (name, value, from) in held {
-                match crate::script::lines(&from, &env) {
-                    Ok(lines) => {
-                        if !lines
-                            .iter()
-                            .any(|l| l.split('\t').next().unwrap_or_default().trim() == value)
-                        {
-                            crate::info!("{name}: {value} is not among the answers offered");
-                            out.push(name);
-                        }
-                    }
-                    Err(e) => crate::warn!("options for {name}: {e}"),
-                }
-            }
-            Unoffered(out)
-        });
-    }
+        if let Err(e) = ctx.store.reset() {
+            crate::error!("{}: {e}", ctx.store.path().display());
+        }
+        crate::info!("every answer reset");
+        ctx.first = true;
+        ctx.presets_seen = false;
+        ctx.wizard = 0;
+        super::next(ctx).in_place()
+    };
+    Flow::Push(Box::new(MessagePage::ask(&text.join("\n\n"), false, go)))
 }
 
 impl Page for DashboardPage {
@@ -191,9 +151,6 @@ impl Page for DashboardPage {
     }
 
     fn hints(&self, _: &Ctx) -> Vec<(&'static str, Does)> {
-        if self.checking {
-            return Vec::new();
-        }
         if self.list.typing() {
             return vec![
                 ("↑↓", Does::Choose),
@@ -210,17 +167,8 @@ impl Page for DashboardPage {
     }
 
     fn key(&mut self, key: Key, ctx: &mut Ctx) -> Flow {
-        if self.checking {
-            return match key {
-                Key::Ctrl('c') => Flow::Ignored,
-                _ => Flow::Stay,
-            };
-        }
         match self.list.key(key) {
-            Picked::Open(Item::Start) => {
-                self.begin(ctx);
-                Flow::Stay
-            }
+            Picked::Open(Item::Start) => super::start(ctx),
             Picked::Open(Item::Setting(s)) => Flow::Push(Box::new(
                 super::question::QuestionPage::setting(s, Then::Pop),
             )),
@@ -228,21 +176,10 @@ impl Page for DashboardPage {
                 Flow::Push(Box::new(super::language::LanguagePage::new(Then::Pop)))
             }
             Picked::Open(Item::Action(action)) => super::action::open(ctx, action),
-            Picked::Open(Item::Reset) => Flow::Push(Box::new(super::confirm::YesNoPage::reset())),
+            Picked::Open(Item::Reset) => reset(),
             Picked::Used => Flow::Stay,
             Picked::Ignored => Flow::Ignored,
         }
-    }
-
-    fn data(&mut self, data: Data, ctx: &mut Ctx) -> Flow {
-        let Data::Unoffered(unoffered) = data else {
-            return Flow::Stay;
-        };
-        self.checking = false;
-        for name in unoffered.0 {
-            ctx.store.unoffer(&name);
-        }
-        super::start(ctx)
     }
 
     /// Rechecks requirements, since a card may have been plugged in. The first return runs the
@@ -258,9 +195,5 @@ impl Page for DashboardPage {
 
     fn typing(&self) -> bool {
         self.list.typing()
-    }
-
-    fn animating(&self, _: &Ctx) -> bool {
-        self.checking
     }
 }

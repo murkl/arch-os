@@ -14,7 +14,8 @@ const EVERY: Duration = Duration::from_secs(30);
 pub struct App {
     pages: Vec<(PageId, Box<dyn Page>)>,
     next: PageId,
-    /// Flow of a page that moved on while covered, applied once it is on top again.
+    /// Flow of a page that moved on while covered, applied once it is on top again. With a
+    /// replacement waiting, the page is over.
     waiting: Vec<(PageId, Flow)>,
     pub ctx: Ctx,
     quit: bool,
@@ -116,6 +117,14 @@ impl App {
         self.pages.push((self.next, page));
     }
 
+    fn open(&mut self, page: Box<dyn Page>) {
+        self.push(page);
+        let (id, page) = self.pages.last_mut().expect("just pushed");
+        self.ctx.page = *id;
+        let flow = page.opened(&mut self.ctx);
+        self.apply(flow);
+    }
+
     pub fn done(&self) -> bool {
         self.quit
     }
@@ -198,7 +207,7 @@ impl App {
             // A warning only where it cuts work short. Idle, it is the program's ordinary end,
             // as a machine shutting down brings it.
             Msg::Stop => {
-                if self.pages.iter().any(|(_, p)| p.running()) {
+                if (0..self.pages.len()).any(|i| self.working(i)) {
                     crate::warn!("stopped by a signal");
                 } else {
                     crate::info!("stopped by a signal");
@@ -208,12 +217,18 @@ impl App {
         }
         if let Some(by) = self.ctx.halt.take() {
             let mut scripts: Vec<crate::script::Session> = Vec::new();
-            for (id, page) in self.pages.iter_mut().filter(|(id, _)| *id != by) {
-                // What a run asked for before the stop is void, also between two scripts.
-                if page.running() {
-                    self.waiting.retain(|(w, _)| w != id);
+            for i in 0..self.pages.len() {
+                if !self.working(i) {
+                    continue;
                 }
-                scripts.extend(page.stop(&mut self.ctx));
+                let (id, page) = &mut self.pages[i];
+                let (script, flow) = page.stop(&mut self.ctx);
+                // What a run asked for before the stop is void, also between two scripts.
+                self.waiting.retain(|(w, _)| w != id);
+                if !matches!(flow, Flow::Stay) {
+                    self.waiting.push((*id, flow));
+                }
+                scripts.extend(script);
             }
             self.ctx.page = by;
             self.ctx.spawn(move || {
@@ -230,8 +245,21 @@ impl App {
         }
     }
 
+    /// Whether work of the page at `i` goes on, which leaving stops.
+    fn working(&self, i: usize) -> bool {
+        self.pages[i].1.running() && !self.over(self.pages[i].0)
+    }
+
+    fn over(&self, id: PageId) -> bool {
+        let replaced = |(w, flow): &(PageId, Flow)| *w == id && matches!(flow, Flow::Replace(_));
+        self.waiting.iter().any(replaced)
+    }
+
     /// Hands a result to the page that asked. A covered page's flow waits until it is on top again.
     fn deliver(&mut self, id: PageId, f: impl FnOnce(&mut Box<dyn Page>, &mut Ctx) -> Flow) {
+        if self.over(id) {
+            return;
+        }
         let top = self.pages.last().map(|(i, _)| *i);
         let Some((_, page)) = self.pages.iter_mut().find(|(i, _)| *i == id) else {
             return;
@@ -255,7 +283,7 @@ impl App {
             return Flow::Stay;
         }
         let bare = self.pages.last().is_some_and(|(_, p)| p.bare());
-        let running = self.pages.iter().any(|(_, p)| p.running());
+        let running = (0..self.pages.len()).any(|i| self.working(i));
         Flow::Push(Box::new(pages::leave::LeavePage::new(
             &self.ctx, bare, running,
         )))
@@ -264,20 +292,22 @@ impl App {
     fn apply(&mut self, flow: Flow) {
         match flow {
             Flow::Stay | Flow::Ignored => {}
-            Flow::Push(page) => self.push(page),
+            Flow::Push(page) => self.open(page),
             Flow::Replace(page) => {
                 if self.pages.len() > 1 {
                     self.pages.pop();
                 }
                 self.forget_closed();
-                self.push(page);
+                self.open(page);
             }
             Flow::Pop => self.pop(1),
             Flow::PopN(n) => self.pop(n),
             Flow::Home => self.pop(self.pages.len().saturating_sub(1)),
             Flow::Quit => {
-                for (_, page) in &mut self.pages {
-                    if let Some(script) = page.stop(&mut self.ctx) {
+                for i in 0..self.pages.len() {
+                    if self.working(i)
+                        && let (Some(script), _) = self.pages[i].1.stop(&mut self.ctx)
+                    {
                         script.stop();
                     }
                 }
@@ -320,10 +350,9 @@ impl App {
                 .filter(|t| !t.is_empty()),
         );
         // Note of the topmost page that has one, so a run's counter stays while it asks.
-        let note = self.pages.iter().rev().find_map(|(_, p)| p.note(&self.ctx));
-        self.ctx.behind = self.pages[..self.pages.len() - 1]
-            .iter()
-            .any(|(_, p)| p.running());
+        let noted = self.pages.iter().rev().filter(|(id, _)| !self.over(*id));
+        let note = noted.filter_map(|(_, p)| p.note(&self.ctx)).next();
+        self.ctx.behind = (0..self.pages.len() - 1).any(|i| self.working(i));
         let over_menu = self.pages.len() > 1 && self.pages[self.pages.len() - 2].1.home();
         let (id, page) = self.pages.last_mut().expect("the dashboard stays");
         self.ctx.page = *id;

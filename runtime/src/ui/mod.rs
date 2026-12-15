@@ -1,7 +1,6 @@
 //! Terminal UI: a page stack drawn into a cell buffer.
 
 mod app;
-mod detail;
 mod draw;
 mod input;
 mod list;
@@ -177,43 +176,12 @@ pub type Handover = Box<dyn FnOnce() -> Result<(), Box<Failure>> + Send>;
 pub enum Data {
     Said(pages::gate::Said),
     Answers(pages::question::Answers),
-    Unoffered(pages::dashboard::Unoffered),
-    Tried(pages::password::Tried),
-    Done(Result<(), Box<Failure>>),
-    /// The first fallback of a failed action this machine has right now.
-    Fallback(Option<&'static spec::Action>),
+    /// Checked password and whether the check accepted it.
+    Tried(String, bool),
+    /// A failed action's failure, and its first fallback this machine has.
+    Fallback(Box<Failure>, Option<&'static spec::Action>),
     /// Everything running behind the leaving page has stopped.
     Halted,
-}
-
-impl From<pages::password::Tried> for Data {
-    fn from(tried: pages::password::Tried) -> Data {
-        Data::Tried(tried)
-    }
-}
-
-impl From<pages::gate::Said> for Data {
-    fn from(said: pages::gate::Said) -> Data {
-        Data::Said(said)
-    }
-}
-
-impl From<pages::question::Answers> for Data {
-    fn from(answers: pages::question::Answers) -> Data {
-        Data::Answers(answers)
-    }
-}
-
-impl From<pages::dashboard::Unoffered> for Data {
-    fn from(unoffered: pages::dashboard::Unoffered) -> Data {
-        Data::Unoffered(unoffered)
-    }
-}
-
-impl From<Result<(), Box<Failure>>> for Data {
-    fn from(done: Result<(), Box<Failure>>) -> Data {
-        Data::Done(done)
-    }
 }
 
 pub enum Msg {
@@ -250,6 +218,16 @@ pub enum Flow {
     Quit,
 }
 
+impl Flow {
+    /// The next page in place of this one, not on top of it.
+    fn in_place(self) -> Flow {
+        match self {
+            Flow::Push(page) => Flow::Replace(page),
+            flow => flow,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tone {
     Normal,
@@ -265,6 +243,10 @@ pub enum Tone {
 pub trait Page {
     /// Name in the header path. Empty adds no segment.
     fn title(&self) -> String;
+    /// Once on the stack, before the first draw.
+    fn opened(&mut self, _ctx: &mut Ctx) -> Flow {
+        Flow::Stay
+    }
     fn draw(
         &mut self,
         area: ratatui::layout::Rect,
@@ -311,9 +293,10 @@ pub trait Page {
     fn leaving(&self) -> bool {
         false
     }
-    /// Hands over a running script that must not outlive the program, to be stopped.
-    fn stop(&mut self, _ctx: &mut Ctx) -> Option<Session> {
-        None
+    /// Ends the work: hands over the running script to be stopped, and where the page goes once
+    /// it is on top again.
+    fn stop(&mut self, _ctx: &mut Ctx) -> (Option<Session>, Flow) {
+        (None, Flow::Stay)
     }
     /// Back on top after the page above closed.
     fn resumed(&mut self, _ctx: &mut Ctx) -> Flow {
@@ -350,7 +333,7 @@ pub struct Ctx {
     pub presets_seen: bool,
     /// Question count at the start of the opening wizard, for its counter.
     pub wizard: usize,
-    /// Yes or no from a confirm page, for the page that asked.
+    /// Whether a run's question was answered with something to do.
     pub answered: Option<bool>,
     /// Page that decided to leave. Everything behind it is stopped, then it gets `Data::Halted`.
     pub halt: Option<PageId>,
@@ -369,21 +352,48 @@ pub struct Ctx {
 }
 
 impl Ctx {
-    /// Runs a job off the drawing thread and sends its result to the calling page.
-    pub fn spawn<T: Into<Data> + Send + 'static>(&self, job: impl FnOnce() -> T + Send + 'static) {
-        let (tx, page) = (self.tx.clone(), self.page);
-        self.pending.set(self.pending.get() + 1);
+    /// Runs a job off the drawing thread and sends what it returns.
+    fn send(&self, job: impl FnOnce() -> Option<Msg> + Send + 'static) {
+        let tx = self.tx.clone();
         std::thread::spawn(move || {
-            let _ = tx.send(Msg::Data(page, job().into()));
+            if let Some(msg) = job() {
+                let _ = tx.send(msg);
+            }
         });
     }
 
-    /// Sends script events to the calling page.
-    pub fn run_sink(&self) -> impl Fn(script::Event) + Send + Sync + 'static {
-        let (tx, page) = (self.tx.clone(), self.page);
-        move |e| {
-            let _ = tx.send(Msg::Run(page, e));
+    /// Runs a job off the drawing thread for the calling page, which gets its result.
+    pub fn spawn(&self, job: impl FnOnce() -> Data + Send + 'static) {
+        let page = self.page;
+        self.pending.set(self.pending.get() + 1);
+        self.send(move || Some(Msg::Data(page, job())));
+    }
+
+    /// Starts a step for the calling page, which gets its output and its end. A dry run only
+    /// takes the time `shown`.
+    pub fn run(
+        &self,
+        step: script::Step,
+        env: Vec<(String, String)>,
+        shown: Duration,
+    ) -> Option<Session> {
+        let page = self.page;
+        if self.store.dry_run() {
+            crate::info!("{}: simulated", step.name);
+            self.send(move || {
+                std::thread::sleep(shown);
+                Some(Msg::Run(page, script::Event::Exit(Ok(()))))
+            });
+            return None;
         }
+        let tx = self.tx.clone();
+        let sink = move |e| drop(tx.send(Msg::Run(page, e)));
+        script::start(step.clone(), &env, sink)
+            .map_err(|e| {
+                let failed = script::Event::Exit(Err(Failure::new(&step, e)));
+                self.send(move || Some(Msg::Run(page, failed)));
+            })
+            .ok()
     }
 
     pub fn page_id(&self) -> PageId {
@@ -415,17 +425,21 @@ impl Ctx {
     /// Checks requirements off the drawing thread. Old results stay until replaced, so rows do not
     /// blink out.
     pub fn look(&self) {
-        let env = self.store.env();
-        for action in &self.module.actions {
-            if action.requires.is_empty() {
-                continue;
-            }
-            let checks = action.requires.clone();
-            let (tx, id, env) = (self.tx.clone(), action.id.clone(), env.clone());
-            let dry = self.store.dry_run();
-            std::thread::spawn(move || {
-                let yes = dry || checks.iter().all(|c| script::guard(c, &env).is_ok());
-                let _ = tx.send(Msg::Offered(id, yes));
+        let dry = self.store.dry_run();
+        for action in self
+            .module
+            .actions
+            .values()
+            .filter(|a| !a.requires.is_empty())
+        {
+            let env = self.store.env();
+            self.send(move || {
+                let yes = dry
+                    || action
+                        .requires
+                        .iter()
+                        .all(|c| script::guard(c, &env).is_ok());
+                Some(Msg::Offered(action.id.clone(), yes))
             });
         }
     }
@@ -433,19 +447,14 @@ impl Ctx {
     /// Reads every derived value off the drawing thread. A failed script leaves the value empty,
     /// like an unanswered question.
     pub fn resolve(&self) {
-        let env = self.store.env();
-        for d in &self.module.derived {
-            let (tx, name, shell, env) =
-                (self.tx.clone(), d.name.clone(), d.from.clone(), env.clone());
-            std::thread::spawn(move || {
-                let value = match script::run(&shell, &env) {
-                    Ok(v) => v,
-                    Err(e) => {
-                        crate::warn!("derived {name}: {e}");
-                        String::new()
-                    }
-                };
-                let _ = tx.send(Msg::Resolved(name, value));
+        for (name, from) in &self.module.derived {
+            let env = self.store.env();
+            self.send(move || {
+                let value = script::run(from, &env).unwrap_or_else(|e| {
+                    crate::warn!("derived {name}: {e}");
+                    String::new()
+                });
+                Some(Msg::Resolved(name.clone(), value))
             });
         }
     }
@@ -464,24 +473,16 @@ impl Ctx {
     /// Reapplies every answer off the drawing thread, at start and after a profile. A failed one
     /// reverts to its default to be asked again, since nobody saw it fail.
     pub fn settle(&self) {
-        let env = self.store.env();
         for s in &self.module.settings {
             let Some(shell) = &s.apply else { continue };
             if self.store.get(&s.name).is_empty() {
                 continue;
             }
-            let (tx, name, default, shell, env) = (
-                self.tx.clone(),
-                s.name.clone(),
-                s.default.clone(),
-                shell.clone(),
-                env.clone(),
-            );
-            std::thread::spawn(move || {
-                if let Err(e) = script::run(&shell, &env) {
-                    crate::warn!("apply for {name}: {e}");
-                    let _ = tx.send(Msg::Resolved(name, default));
-                }
+            let env = self.store.env();
+            self.send(move || {
+                let e = script::run(shell, &env).err()?;
+                crate::warn!("apply for {}: {e}", s.name);
+                Some(Msg::Resolved(s.name.clone(), s.default.clone()))
             });
         }
     }
@@ -498,6 +499,13 @@ impl Ctx {
         spec::text::expand(text, |name| crate::store::label(self.store.get(name)))
     }
 
+    /// Module text for a deliberate exit code: the caller's own first, then the module's.
+    pub fn told(&self, own: &BTreeMap<i32, spec::text::Text>, f: &Failure) -> Option<String> {
+        let text = own.get(&f.code).or_else(|| self.module.errors.get(&f.code));
+        f.deliberate
+            .then(|| text.map(|t| self.expand(&crate::i18n::t(t))))?
+    }
+
     pub fn step(&self, name: &str, action: bool, run: spec::Shell) -> script::Step {
         script::Step {
             module: crate::i18n::t(&self.module.title),
@@ -511,14 +519,6 @@ impl Ctx {
     pub fn env(&self) -> Vec<(String, String)> {
         self.store.env()
     }
-}
-
-/// Module text for a deliberate exit code: the caller's own first, then the module's.
-pub fn told(module: &Module, own: &BTreeMap<i32, String>, f: &Failure) -> Option<String> {
-    if !f.deliberate {
-        return None;
-    }
-    module.told(own, f.code).map(crate::i18n::t)
 }
 
 #[cfg(test)]

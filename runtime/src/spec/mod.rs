@@ -3,19 +3,23 @@
 //! `product.yaml` and `lib.sh` lie beside the modules, each a folder with a `module.yaml` and a
 //! `tasks/<task>.sh` per task.
 
-pub mod condition;
+mod condition;
 pub mod text;
 
-pub use condition::Condition;
+pub use condition::When;
 
-use regex_lite::Regex;
-use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
-pub const PRODUCT: &str = "product.yaml";
+use regex_lite::Regex;
+use serde::de::{Error, MapAccess, Visitor};
+use serde::{Deserialize, Deserializer};
+
+use text::Text;
+
+const PRODUCT: &str = "product.yaml";
 pub const LIB: &str = "lib.sh";
-pub const MODULE: &str = "module.yaml";
+const MODULE: &str = "module.yaml";
 
 /// The variables the runtime sets.
 pub const DRY_RUN: &str = "DRY_RUN";
@@ -31,7 +35,7 @@ pub const FALSE: &str = "false";
 pub const NONE: &str = "none";
 
 /// The lib.sh function behind the header's status.
-const ONLINE: &str = "check_online()";
+const ONLINE: &str = "check_online";
 /// The actions offered on leaving and after a successful run.
 pub const LEAVE: [&str; 2] = ["restart", "shutdown"];
 pub const SUCCESS: [&str; 1] = ["chroot"];
@@ -39,38 +43,70 @@ pub const SUCCESS: [&str; 1] = ["chroot"];
 // ─── The model ───────────────────────────────────────────────────────────────
 
 /// A lib.sh function, the only shell the yaml names, or a task script by its product path.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[serde(try_from = "String")]
 pub enum Shell {
     Call(String),
     File(String),
 }
 
-#[derive(Clone, Debug, PartialEq)]
+impl TryFrom<String> for Shell {
+    type Error = String;
+
+    fn try_from(expr: String) -> Result<Shell, String> {
+        match expr.strip_suffix("()").filter(|n| is_name(n)) {
+            Some(name) => Ok(Shell::Call(name.to_string())),
+            None => Err(format!("{expr:?} is not written name()")),
+        }
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Product {
+    actions: BTreeMap<String, Action>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Module {
     /// The folder name: command line argument and name of the answer file and log.
+    #[serde(skip)]
     pub id: String,
-    pub title: String,
+    pub title: Text,
     /// Title of the dashboard row that starts the run.
-    pub start: String,
+    pub start: Text,
     /// Asked after the passwords, before the run: the question, then the consequence.
-    pub confirm: Option<String>,
+    pub confirm: Option<Text>,
     /// Shown after a finished run, the headline first.
-    pub report: Option<String>,
+    pub report: Option<Text>,
     /// Actions that must succeed before the run. The first failure blocks it with a page.
+    #[serde(default)]
     pub requires: Vec<String>,
     pub dashboard: Vec<Entry>,
     /// Text per exit status of any of its scripts, the headline first.
-    pub errors: BTreeMap<i32, String>,
+    #[serde(default)]
+    pub errors: BTreeMap<i32, Text>,
+    #[serde(default)]
     pub presets: Vec<Preset>,
+    /// Under their group in the yaml, which is their dashboard heading.
+    #[serde(default, deserialize_with = "settings")]
     pub settings: Vec<Setting>,
-    pub derived: Vec<Derived>,
+    /// Values read off the machine instead of asked: read on open and on every answer change,
+    /// never shown or stored.
+    #[serde(default)]
+    pub derived: BTreeMap<String, Shell>,
     /// In run order, which is file order.
+    #[serde(default, deserialize_with = "tasks")]
     pub tasks: Vec<Task>,
-    pub actions: Vec<Action>,
+    /// Its own and the product's.
+    #[serde(default)]
+    pub actions: BTreeMap<String, Action>,
 }
 
 /// A dashboard row: built in, or an action by name.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Debug, Deserialize, PartialEq)]
+#[serde(from = "String")]
 pub enum Entry {
     Start,
     Settings,
@@ -78,20 +114,24 @@ pub enum Entry {
     Action(String),
 }
 
-/// Offered on a first run: a set of answers.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Preset {
-    pub title: String,
-    pub description: String,
-    pub values: BTreeMap<String, String>,
+impl From<String> for Entry {
+    fn from(name: String) -> Entry {
+        match name.as_str() {
+            "start" => Entry::Start,
+            "settings" => Entry::Settings,
+            "reset" => Entry::Reset,
+            _ => Entry::Action(name),
+        }
+    }
 }
 
-/// A value read off the machine instead of asked: read on open and on every answer change, never
-/// shown or stored.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Derived {
-    pub name: String,
-    pub from: Shell,
+/// Offered on a first run: a set of answers.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Preset {
+    pub title: Text,
+    pub description: Text,
+    pub values: BTreeMap<String, String>,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
@@ -120,22 +160,37 @@ pub enum Filter {
     Open,
 }
 
+/// The answers of a list: written out, or printed by a function.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(untagged)]
+pub enum Options {
+    #[default]
+    None,
+    From(Shell),
+    Listed(Vec<String>),
+}
+
 /// A setting and the rules for a valid answer. The rules hold for typed and hand-edited answers
 /// alike.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Setting {
     pub name: String,
+    #[serde(rename = "type")]
     pub kind: Kind,
-    pub title: String,
-    pub description: String,
+    pub title: Text,
+    #[serde(default)]
+    pub description: Text,
     /// Dashboard heading.
-    pub group: String,
+    #[serde(skip)]
+    pub group: Text,
     /// An empty answer is one.
+    #[serde(default)]
     pub optional: bool,
+    #[serde(default)]
     pub default: String,
-    /// The answers of a list: written out, or printed by `options_from`.
-    pub options: Vec<String>,
-    pub options_from: Option<Shell>,
+    #[serde(default)]
+    pub options: Options,
     /// Prints a suggestion. Still asked.
     pub prefill: Option<Shell>,
     /// Applies the answer to this machine as it is given, such as a keymap.
@@ -143,12 +198,16 @@ pub struct Setting {
     /// Verifies a password before it is accepted.
     pub check: Option<Shell>,
     /// Asked before anything else, with the filter open, since no keymap is set yet.
+    #[serde(default)]
     pub first: bool,
-    pub filter: Filter,
+    #[serde(default)]
+    filter: Filter,
+    #[serde(default, deserialize_with = "pattern")]
     pub pattern: Option<Regex>,
     /// Message for an invalid answer.
-    pub error: Option<String>,
-    pub when: Vec<Condition>,
+    pub error: Option<Text>,
+    #[serde(default)]
+    pub when: When,
 }
 
 impl PartialEq for Setting {
@@ -170,60 +229,79 @@ impl Setting {
     pub fn matches(&self, value: &str) -> bool {
         self.pattern.as_ref().is_none_or(|re| re.is_match(value))
     }
+
+    fn shells(&self) -> impl Iterator<Item = &Shell> {
+        let from = match &self.options {
+            Options::From(shell) => Some(shell),
+            _ => None,
+        };
+        let set = [&self.prefill, &self.apply, &self.check];
+        set.into_iter().flatten().chain(from)
+    }
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "kebab-case")]
 pub struct Task {
     /// Key under `tasks`, referenced by `yes-after`.
+    #[serde(skip)]
     pub id: String,
-    /// Its script in the product: `installer/tasks/partition.sh`.
-    pub script: String,
-    pub title: String,
-    pub when: Vec<Condition>,
+    /// `tasks/<id>.sh` of its module.
+    #[serde(skip, default = "no_script")]
+    pub script: Shell,
+    pub title: Text,
+    #[serde(default)]
+    pub when: When,
     /// A setting asked mid-run, for a value known only after earlier work, never stored. An
     /// empty list skips the task.
     pub asks: Option<Setting>,
     /// A yes or no before it runs, opening on No. No skips it.
-    pub confirm: Option<String>,
+    pub confirm: Option<Text>,
     /// Earlier tasks. If one ran in this run, `confirm` opens on Yes.
+    #[serde(default)]
     pub yes_after: Vec<String>,
+    #[serde(default)]
     pub allow_failure: bool,
-    pub errors: BTreeMap<i32, String>,
+    #[serde(default)]
+    pub errors: BTreeMap<i32, Text>,
     /// Variables its scripts get in the interface language, for text the task
     /// writes into the system.
-    pub texts: BTreeMap<String, String>,
+    #[serde(default)]
+    pub texts: BTreeMap<String, Text>,
 }
 
-impl Task {
-    pub fn script(&self) -> Shell {
-        Shell::File(self.script.clone())
-    }
-}
-
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields, rename_all = "kebab-case")]
 pub struct Action {
+    #[serde(skip)]
     pub id: String,
     /// A lib.sh function, exit 0 is success.
     pub run: Shell,
-    pub title: String,
+    pub title: Text,
     /// Text under its row. Choosing the row is the consent, so it states what leaves the
     /// machine.
-    pub description: String,
+    #[serde(default)]
+    pub description: Text,
     /// Dashboard heading.
-    pub group: Option<String>,
+    pub group: Option<Text>,
     /// Shown on failure: as the page that blocks the run, or as the headline.
-    pub error: Option<String>,
+    pub error: Option<Text>,
     /// lib.sh functions that must succeed for this one to be offered.
+    #[serde(default)]
     pub requires: Vec<Shell>,
     /// Opened on failure: the first one this machine offers.
+    #[serde(default)]
     pub on_failure: Vec<String>,
     /// Asked before it runs, a page each, kept for this session only.
+    #[serde(default)]
     pub inputs: Vec<Setting>,
-    pub confirm: Option<String>,
-    pub report: Option<String>,
+    pub confirm: Option<Text>,
+    pub report: Option<Text>,
     /// Runs in the terminal instead of a page.
+    #[serde(default)]
     pub tty: bool,
-    pub errors: BTreeMap<i32, String>,
+    #[serde(default)]
+    pub errors: BTreeMap<i32, Text>,
 }
 
 impl Module {
@@ -231,100 +309,63 @@ impl Module {
         self.settings.iter().find(|s| s.name == name)
     }
 
-    pub fn action(&self, id: &str) -> Option<&Action> {
-        self.actions.iter().find(|a| a.id == id)
-    }
-
     pub fn named(&self, names: &[impl AsRef<str>]) -> Vec<&Action> {
-        names
-            .iter()
-            .filter_map(|n| self.action(n.as_ref()))
-            .collect()
+        let named = names.iter().filter_map(|n| self.actions.get(n.as_ref()));
+        named.collect()
     }
 
     /// Every condition holds, and so do those of each setting it names: a condition on a question
     /// that is not asked never holds.
-    pub fn holds(&self, when: &[Condition], get: &impl Fn(&str) -> String) -> bool {
-        when.iter().all(|c| {
-            c.holds(get)
-                && self
-                    .setting(&c.name)
-                    .is_none_or(|s| self.holds(&s.when, get))
+    pub fn holds(&self, when: &When, get: &impl Fn(&str) -> String) -> bool {
+        when.0.iter().all(|c| {
+            let asked = self.setting(&c.name);
+            c.holds(get) && asked.is_none_or(|s| self.holds(&s.when, get))
         })
     }
 
-    /// Every variable a script may get: settings, derived values, action inputs, task questions.
-    pub fn declared(&self) -> Vec<&str> {
-        let mut out: Vec<&str> = self.settings.iter().map(|s| s.name.as_str()).collect();
-        out.extend(self.derived.iter().map(|d| d.name.as_str()));
-        for a in &self.actions {
-            out.extend(a.inputs.iter().map(|s| s.name.as_str()));
-        }
-        out.extend(
-            self.tasks
-                .iter()
-                .filter_map(|t| t.asks.as_ref())
-                .map(|a| a.name.as_str()),
-        );
-        out
+    /// Every question: settings, action inputs, task questions.
+    pub fn questions(&self) -> impl Iterator<Item = &Setting> {
+        (self.settings.iter())
+            .chain(self.actions.values().flat_map(|a| &a.inputs))
+            .chain(self.tasks.iter().filter_map(|t| t.asks.as_ref()))
     }
 
-    /// Text for exit status `code`: the unit's own, else the module's.
-    pub fn told<'a>(&'a self, own: &'a BTreeMap<i32, String>, code: i32) -> Option<&'a str> {
-        own.get(&code)
-            .or_else(|| self.errors.get(&code))
-            .map(String::as_str)
+    /// Every variable a script may get: the questions' and the derived values.
+    pub fn declared(&self) -> impl Iterator<Item = &str> {
+        (self.questions().map(|s| s.name.as_str())).chain(self.derived.keys().map(String::as_str))
     }
 
-    /// Every text of this module once, in order: what a catalog translates.
+    /// Texts filled from the answers.
+    fn filled(&self) -> impl Iterator<Item = &Text> {
+        let tasks = (self.tasks.iter()).flat_map(|t| t.confirm.iter().chain(t.errors.values()));
+        let actions = self.actions.values().flat_map(|a| {
+            let said = [&a.error, &a.confirm, &a.report];
+            said.into_iter().flatten().chain(a.errors.values())
+        });
+        (self.confirm.iter().chain(&self.report))
+            .chain(self.errors.values())
+            .chain(tasks)
+            .chain(actions)
+    }
+
+    /// Every text of this module: what a catalog translates.
     #[cfg(test)]
-    pub fn texts(&self) -> Vec<String> {
-        let mut out: Vec<String> = Vec::new();
-        let mut add = |s: &str| {
-            if !s.is_empty() && !out.iter().any(|o| o == s) {
-                out.push(s.to_string());
-            }
-        };
-        add(&self.title);
-        add(&self.start);
-        add(self.confirm.as_deref().unwrap_or_default());
-        add(self.report.as_deref().unwrap_or_default());
-        for p in &self.presets {
-            add(&p.title);
-            add(&p.description);
-        }
-        let setting = |add: &mut dyn FnMut(&str), s: &Setting| {
-            add(&s.title);
-            add(&s.description);
-            add(&s.group);
-            add(s.error.as_deref().unwrap_or_default());
-        };
-        for s in &self.settings {
-            setting(&mut add, s);
-        }
-        self.errors.values().for_each(|e| add(e));
-        for t in &self.tasks {
-            add(&t.title);
-            if let Some(a) = &t.asks {
-                setting(&mut add, a);
-            }
-            add(t.confirm.as_deref().unwrap_or_default());
-            t.errors.values().for_each(|e| add(e));
-            t.texts.values().for_each(|e| add(e));
-        }
-        for a in &self.actions {
-            add(&a.title);
-            add(&a.description);
-            add(a.group.as_deref().unwrap_or_default());
-            add(a.error.as_deref().unwrap_or_default());
-            add(a.confirm.as_deref().unwrap_or_default());
-            add(a.report.as_deref().unwrap_or_default());
-            a.errors.values().for_each(|e| add(e));
-            for s in &a.inputs {
-                setting(&mut add, s);
-            }
-        }
-        out
+    fn texts(&self) -> impl Iterator<Item = &Text> {
+        let presets = self.presets.iter().flat_map(|p| [&p.title, &p.description]);
+        let questions = self.questions().flat_map(|s| {
+            [&s.title, &s.description, &s.group]
+                .into_iter()
+                .chain(&s.error)
+        });
+        let tasks =
+            (self.tasks.iter()).flat_map(|t| [&t.title].into_iter().chain(t.texts.values()));
+        let actions = (self.actions.values())
+            .flat_map(|a| [&a.title, &a.description].into_iter().chain(&a.group));
+        ([&self.title, &self.start].into_iter().chain(self.filled()))
+            .chain(presets)
+            .chain(questions)
+            .chain(tasks)
+            .chain(actions)
     }
 }
 
@@ -341,8 +382,9 @@ impl Loaded {
     }
 
     #[cfg(test)]
-    pub fn texts(&self) -> Vec<String> {
-        self.modules.iter().flat_map(Module::texts).collect()
+    pub fn texts(&self) -> impl Iterator<Item = String> {
+        let texts = self.modules.iter().flat_map(Module::texts);
+        texts.filter(|t| !t.is_empty()).map(|t| t.to_string())
     }
 }
 
@@ -353,266 +395,133 @@ pub fn loaded() -> &'static Loaded {
     LOADED.get_or_init(|| load(crate::embedded::FILES).unwrap_or_else(|e| panic!("{e}")))
 }
 
-// ─── The yaml as written ─────────────────────────────────────────────────────
-
-/// Any scalar as text: `default: true` is natural yaml, and every answer ends up in an
-/// environment variable.
-#[derive(Deserialize)]
-#[serde(untagged)]
-enum Scalar {
-    Bool(bool),
-    Int(i64),
-    Float(f64),
-    Str(String),
-}
-
-impl Scalar {
-    fn text(&self) -> String {
-        match self {
-            Scalar::Bool(b) => b.to_string(),
-            Scalar::Int(i) => i.to_string(),
-            Scalar::Float(f) => f.to_string(),
-            Scalar::Str(s) => s.clone(),
-        }
-    }
-}
-
-/// `when:` as one line or a list.
-#[derive(Deserialize, Default)]
-#[serde(untagged)]
-enum When {
-    #[default]
-    None,
-    One(String),
-    Many(Vec<String>),
-}
-
-impl When {
-    fn lines(&self) -> Vec<&str> {
-        match self {
-            When::None => Vec::new(),
-            When::One(s) => vec![s.as_str()],
-            When::Many(v) => v.iter().map(String::as_str).collect(),
-        }
-    }
-}
-
-/// `options:` as a list or as the function that prints one.
-#[derive(Deserialize, Default)]
-#[serde(untagged)]
-enum Options {
-    #[default]
-    None,
-    From(String),
-    Listed(Vec<String>),
-}
-
-impl Options {
-    /// The written list or the function, the other one empty.
-    fn read(self, functions: &BTreeSet<String>) -> Result<(Vec<String>, Option<Shell>), String> {
-        match self {
-            Options::None => Ok((Vec::new(), None)),
-            Options::Listed(list) => Ok((list, None)),
-            Options::From(expr) => shell(&expr, functions)
-                .map(|from| (Vec::new(), Some(from)))
-                .map_err(|e| format!("options: {e}")),
-        }
-    }
-}
+// ─── Reading ─────────────────────────────────────────────────────────────────
 
 /// A map in written order, which orders the settings and the tasks.
-struct Ordered<T>(Vec<(String, T)>);
-
-impl<T> Default for Ordered<T> {
-    fn default() -> Self {
-        Ordered(Vec::new())
-    }
-}
-
-impl<'de, T: Deserialize<'de>> Deserialize<'de> for Ordered<T> {
-    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct Visit<T>(std::marker::PhantomData<T>);
-        impl<'de, T: Deserialize<'de>> serde::de::Visitor<'de> for Visit<T> {
-            type Value = Ordered<T>;
-            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-                f.write_str("a map")
-            }
-            fn visit_map<A: serde::de::MapAccess<'de>>(
-                self,
-                mut map: A,
-            ) -> Result<Ordered<T>, A::Error> {
-                let mut out = Vec::new();
-                while let Some(entry) = map.next_entry()? {
-                    out.push(entry);
-                }
-                Ok(Ordered(out))
-            }
+fn ordered<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
+    d: D,
+) -> Result<Vec<(String, T)>, D::Error> {
+    struct Visit<T>(std::marker::PhantomData<T>);
+    impl<'de, T: Deserialize<'de>> Visitor<'de> for Visit<T> {
+        type Value = Vec<(String, T)>;
+        fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+            f.write_str("a map")
         }
-        d.deserialize_map(Visit(std::marker::PhantomData))
+        fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
+            std::iter::from_fn(|| map.next_entry().transpose()).collect()
+        }
     }
+    d.deserialize_map(Visit(std::marker::PhantomData))
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct ProductFile {
-    actions: BTreeMap<String, ActionFile>,
+fn settings<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Setting>, D::Error> {
+    let groups: Vec<(String, Vec<Setting>)> = ordered(d)?;
+    let settings = groups.into_iter().flat_map(|(name, mut group)| {
+        (group.iter_mut()).for_each(|s| s.group = Text::from(name.clone()));
+        group
+    });
+    Ok(settings.collect())
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "kebab-case")]
-struct ModuleFile {
-    title: String,
-    start: Option<String>,
-    confirm: Option<String>,
-    report: Option<String>,
-    #[serde(default)]
-    requires: Vec<String>,
-    dashboard: Vec<String>,
-    #[serde(default)]
-    errors: BTreeMap<i32, String>,
-    #[serde(default)]
-    actions: BTreeMap<String, ActionFile>,
-    #[serde(default)]
-    tasks: Ordered<TaskFile>,
-    #[serde(default)]
-    presets: Vec<PresetFile>,
-    #[serde(default)]
-    settings: Ordered<Vec<SettingFile>>,
-    #[serde(default)]
-    derived: BTreeMap<String, String>,
+fn tasks<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Task>, D::Error> {
+    let tasks: Vec<(String, Task)> = ordered(d)?;
+    Ok(tasks.into_iter().map(|(id, t)| Task { id, ..t }).collect())
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "kebab-case")]
-struct PresetFile {
-    title: String,
-    description: Option<String>,
-    #[serde(default)]
-    values: BTreeMap<String, Scalar>,
+fn pattern<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Regex>, D::Error> {
+    let pattern = String::deserialize(d)?;
+    Regex::new(&pattern).map(Some).map_err(D::Error::custom)
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "kebab-case")]
-struct SettingFile {
-    name: String,
-    #[serde(rename = "type")]
-    kind: Kind,
-    title: String,
-    description: Option<String>,
-    #[serde(default)]
-    optional: bool,
-    default: Option<Scalar>,
-    #[serde(default)]
-    options: Options,
-    prefill: Option<String>,
-    apply: Option<String>,
-    check: Option<String>,
-    #[serde(default)]
-    first: bool,
-    #[serde(default)]
-    filter: Filter,
-    pattern: Option<String>,
-    error: Option<String>,
-    #[serde(default)]
-    when: When,
+fn no_script() -> Shell {
+    Shell::File(String::new())
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "kebab-case")]
-struct TaskFile {
-    title: String,
-    #[serde(default)]
-    when: When,
-    asks: Option<SettingFile>,
-    confirm: Option<String>,
-    #[serde(default)]
-    yes_after: Vec<String>,
-    #[serde(default)]
-    allow_failure: bool,
-    #[serde(default)]
-    errors: BTreeMap<i32, String>,
-    #[serde(default)]
-    texts: BTreeMap<String, String>,
+type Files<'a> = [(&'a str, &'a [u8])];
+
+fn read<'a>(files: &Files<'a>, path: &str) -> Result<&'a str, String> {
+    let found = files.iter().find(|(f, _)| *f == path);
+    let (_, bytes) = found.ok_or_else(|| format!("{path}: no such file"))?;
+    std::str::from_utf8(bytes).map_err(|_| format!("{path}: not UTF-8"))
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "kebab-case")]
-struct ActionFile {
-    title: String,
-    description: Option<String>,
-    group: Option<String>,
-    error: Option<String>,
-    run: String,
-    #[serde(default)]
-    requires: Vec<String>,
-    #[serde(default)]
-    on: ActionOnFile,
-    #[serde(default)]
-    inputs: Vec<SettingFile>,
-    confirm: Option<String>,
-    report: Option<String>,
-    #[serde(default)]
-    tty: bool,
-    #[serde(default)]
-    errors: BTreeMap<i32, String>,
+fn yaml<'a, T: Deserialize<'a>>(files: &Files<'a>, path: &str) -> Result<T, String> {
+    serde_saphyr::from_str(read(files, path)?).map_err(|e| format!("{path}: {e}"))
 }
 
-#[derive(Deserialize, Default)]
-#[serde(deny_unknown_fields, rename_all = "kebab-case")]
-struct ActionOnFile {
-    #[serde(default)]
-    failure: Vec<String>,
-}
-
-// ─── Loading ─────────────────────────────────────────────────────────────────
-
-struct Files<'a>(&'a [(&'a str, &'a [u8])]);
-
-impl Files<'_> {
-    fn has(&self, path: &str) -> bool {
-        self.0.iter().any(|(f, _)| *f == path)
-    }
-
-    fn text(&self, path: &str) -> Result<&str, String> {
-        let (_, bytes) = self
-            .0
-            .iter()
-            .find(|(f, _)| *f == path)
-            .ok_or_else(|| format!("{path}: no such file"))?;
-        std::str::from_utf8(bytes).map_err(|_| format!("{path}: not UTF-8"))
-    }
-
-    /// The top folders, in name order.
-    fn dirs(&self) -> BTreeSet<&str> {
-        self.0
-            .iter()
-            .filter_map(|(f, _)| f.split_once('/'))
-            .map(|(dir, _)| dir)
-            .collect()
-    }
-}
-
-fn yaml<T: for<'de> Deserialize<'de>>(files: &Files, path: &str) -> Result<T, String> {
-    serde_saphyr::from_str(files.text(path)?).map_err(|e| format!("{path}: {e}"))
-}
-
-/// Refuses what would only fail mid-run: a function missing in lib.sh, a condition on an unknown
-/// variable, a task without its script and a named action that does not exist.
-pub fn load(files: &[(&str, &[u8])]) -> Result<Loaded, String> {
-    let files = Files(files);
-    let functions = functions(files.text(LIB)?);
-    let product: ProductFile = yaml(&files, PRODUCT)?;
-    let shared = actions(product.actions, PRODUCT, &functions)?;
+pub fn load(files: &Files) -> Result<Loaded, String> {
+    let functions = functions(read(files, LIB)?);
+    let product: Product = yaml(files, PRODUCT)?;
     let mut modules = Vec::new();
-    for id in files.dirs() {
-        if files.has(&format!("{id}/{MODULE}")) {
-            modules.push(module(&files, id, &functions, &shared)?);
+    for (path, _) in files {
+        let Some((id, MODULE)) = path.split_once('/') else {
+            continue;
+        };
+        let mut module: Module = yaml(files, path)?;
+        module.id = id.to_string();
+        module.actions.extend(product.actions.clone());
+        for (id, action) in &mut module.actions {
+            action.id = id.clone();
         }
+        for task in &mut module.tasks {
+            let script = format!("{id}/tasks/{}.sh", task.id);
+            read(files, &script)?;
+            task.script = Shell::File(script);
+        }
+        check(&module, &functions).map_err(|e| format!("{path}: {e}"))?;
+        modules.push(module);
     }
     Ok(Loaded {
         modules,
-        online: shell(ONLINE, &functions)?,
+        online: Shell::Call(ONLINE.to_string()),
     })
+}
+
+/// Refuses what would only fail mid-run: a function missing in lib.sh, a condition or a text on
+/// an unknown variable and a named action that does not exist.
+fn check(module: &Module, functions: &BTreeSet<String>) -> Result<(), String> {
+    let online = Shell::Call(ONLINE.to_string());
+    let actions = (module.actions.values()).flat_map(|a| a.requires.iter().chain([&a.run]));
+    let mut shells = (module.questions().flat_map(Setting::shells))
+        .chain(module.derived.values())
+        .chain(actions)
+        .chain([&online]);
+    let missing = shells.find_map(|shell| match shell {
+        Shell::Call(name) if !functions.contains(name) => Some(name),
+        _ => None,
+    });
+    if let Some(name) = missing {
+        return Err(format!("{name}() is not a function in {LIB}"));
+    }
+    let names: BTreeSet<&str> = module.declared().collect();
+    let mut conditions = (module.questions().map(|s| &s.when))
+        .chain(module.tasks.iter().map(|t| &t.when))
+        .flat_map(|when| &when.0);
+    if let Some(c) = conditions.find(|c| !names.contains(c.name.as_str())) {
+        return Err(format!("when: no such variable: {}", c.name));
+    }
+    // A placeholder shows its value on screen and in the log.
+    let secret = |name: &str| (module.questions()).any(|s| s.name == name && s.kind.secret());
+    let mut shown = module.filled().flat_map(|t| text::names(t));
+    if let Some(name) = shown.find(|n| !names.contains(n.as_str()) || secret(n)) {
+        return Err(format!(
+            "{{{{{name}}}}} is not a variable of this module, or a password"
+        ));
+    }
+    let rows = module.dashboard.iter().filter_map(|e| match e {
+        Entry::Action(name) => Some(name.as_str()),
+        _ => None,
+    });
+    let mut named = (module.requires.iter())
+        .chain(module.actions.values().flat_map(|a| &a.on_failure))
+        .map(String::as_str)
+        .chain(rows)
+        .chain(LEAVE)
+        .chain(SUCCESS);
+    match named.find(|name| !module.actions.contains_key(*name)) {
+        Some(name) => Err(format!("no such action: {name}")),
+        None => Ok(()),
+    }
 }
 
 /// Functions lib.sh defines, parsed, not run.
@@ -640,257 +549,4 @@ fn is_name(s: &str) -> bool {
         .next()
         .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
         && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
-}
-
-/// A lib.sh function written `name()`.
-fn shell(expr: &str, functions: &BTreeSet<String>) -> Result<Shell, String> {
-    let expr = expr.trim();
-    let Some(name) = expr.strip_suffix("()").filter(|n| is_name(n)) else {
-        return Err(format!("{expr:?} is not written name()"));
-    };
-    if !functions.contains(name) {
-        return Err(format!("{name}() is not a function in {LIB}"));
-    }
-    Ok(Shell::Call(name.to_string()))
-}
-
-fn opt_shell(
-    expr: &Option<String>,
-    key: &str,
-    functions: &BTreeSet<String>,
-) -> Result<Option<Shell>, String> {
-    match expr {
-        Some(e) => shell(e, functions)
-            .map(Some)
-            .map_err(|err| format!("{key}: {err}")),
-        None => Ok(None),
-    }
-}
-
-fn reflow_opt(s: &Option<String>) -> Option<String> {
-    s.as_deref().map(text::reflow).filter(|t| !t.is_empty())
-}
-
-fn errors(e: BTreeMap<i32, String>) -> BTreeMap<i32, String> {
-    e.into_iter()
-        .map(|(code, text)| (code, text::reflow(&text)))
-        .collect()
-}
-
-fn when(w: &When) -> Result<Vec<Condition>, String> {
-    w.lines()
-        .into_iter()
-        .map(|line| Condition::parse(line).map_err(|e| format!("when: {e}")))
-        .collect()
-}
-
-fn setting(f: SettingFile, group: &str, functions: &BTreeSet<String>) -> Result<Setting, String> {
-    let fail = |e: String| format!("{}: {e}", f.name);
-    let pattern = match &f.pattern {
-        Some(p) => Some(Regex::new(p).map_err(|e| fail(format!("pattern: {e}")))?),
-        None => None,
-    };
-    let prefill = opt_shell(&f.prefill, "prefill", functions).map_err(fail)?;
-    let apply = opt_shell(&f.apply, "apply", functions).map_err(fail)?;
-    let check = opt_shell(&f.check, "check", functions).map_err(fail)?;
-    let when = when(&f.when).map_err(fail)?;
-    let (options, options_from) = f.options.read(functions).map_err(fail)?;
-    Ok(Setting {
-        name: f.name,
-        kind: f.kind,
-        title: text::reflow(&f.title),
-        description: text::reflow(f.description.as_deref().unwrap_or_default()),
-        group: text::reflow(group),
-        optional: f.optional,
-        default: f.default.as_ref().map(Scalar::text).unwrap_or_default(),
-        options,
-        options_from,
-        prefill,
-        apply,
-        check,
-        first: f.first,
-        filter: f.filter,
-        pattern,
-        error: reflow_opt(&f.error),
-        when,
-    })
-}
-
-fn module(
-    files: &Files,
-    id: &str,
-    functions: &BTreeSet<String>,
-    shared: &[Action],
-) -> Result<Module, String> {
-    let file = format!("{id}/{MODULE}");
-    let f: ModuleFile = yaml(files, &file)?;
-    let m = |e: String| format!("{file}: {e}");
-
-    let mut settings = Vec::new();
-    for (group, list) in f.settings.0 {
-        for s in list {
-            settings.push(setting(s, &group, functions).map_err(m)?);
-        }
-    }
-    let mut derived = Vec::new();
-    for (name, from) in f.derived {
-        let from = shell(&from, functions).map_err(|e| m(format!("derived: {name}: {e}")))?;
-        derived.push(Derived { name, from });
-    }
-    let tasks = tasks(files, id, f.tasks, functions)?;
-    let mut actions = shared.to_vec();
-    actions.extend(self::actions(f.actions, &file, functions)?);
-    actions.sort_by(|a, b| a.id.cmp(&b.id));
-
-    let module = Module {
-        id: id.to_string(),
-        title: text::reflow(&f.title),
-        start: text::reflow(f.start.as_deref().unwrap_or("Start")),
-        confirm: reflow_opt(&f.confirm),
-        report: reflow_opt(&f.report),
-        requires: f.requires,
-        dashboard: (f.dashboard.into_iter())
-            .map(|name| match name.as_str() {
-                "start" => Entry::Start,
-                "settings" => Entry::Settings,
-                "reset" => Entry::Reset,
-                _ => Entry::Action(name),
-            })
-            .collect(),
-        errors: errors(f.errors),
-        presets: (f.presets.iter())
-            .map(|p| Preset {
-                title: text::reflow(&p.title),
-                description: text::reflow(p.description.as_deref().unwrap_or_default()),
-                values: (p.values.iter())
-                    .map(|(k, v)| (k.clone(), v.text()))
-                    .collect(),
-            })
-            .collect(),
-        settings,
-        derived,
-        tasks,
-        actions,
-    };
-
-    // Checked once every name is known, so a setting may depend on a later one.
-    let names = module.declared();
-    let unknown = (module.settings.iter().map(|s| &s.when))
-        .chain(module.tasks.iter().map(|t| &t.when))
-        .chain((module.actions.iter().flat_map(|a| &a.inputs)).map(|s| &s.when))
-        .flatten()
-        .find(|c| !names.contains(&c.name.as_str()));
-    if let Some(c) = unknown {
-        return Err(m(format!("when: no such variable: {}", c.name)));
-    }
-    // A placeholder shows its value on screen and in the log.
-    let secret = |name: &str| {
-        (module.settings.iter())
-            .chain(module.actions.iter().flat_map(|a| &a.inputs))
-            .any(|s| s.name == name && s.kind.secret())
-    };
-    let filled = (module.confirm.iter())
-        .chain(&module.report)
-        .chain(module.errors.values())
-        .chain((module.tasks.iter()).flat_map(|t| t.confirm.iter().chain(t.errors.values())))
-        .chain(module.actions.iter().flat_map(|a| {
-            (a.error.iter())
-                .chain(&a.confirm)
-                .chain(&a.report)
-                .chain(a.errors.values())
-        }));
-    let shown = (filled.flat_map(|t| text::names(t)))
-        .find(|name| !names.contains(&name.as_str()) || secret(name));
-    if let Some(name) = shown {
-        return Err(m(format!(
-            "{{{{{name}}}}} is not a variable of this module, or a password"
-        )));
-    }
-    let rows = module.dashboard.iter().filter_map(|e| match e {
-        Entry::Action(name) => Some(name.as_str()),
-        _ => None,
-    });
-    let missing = (module.requires.iter().map(String::as_str))
-        .chain(rows)
-        .chain((module.actions.iter().flat_map(|a| &a.on_failure)).map(String::as_str))
-        .chain(LEAVE)
-        .chain(SUCCESS)
-        .find(|name| module.action(name).is_none());
-    if let Some(name) = missing {
-        return Err(m(format!("no such action: {name}")));
-    }
-    Ok(module)
-}
-
-/// Tasks under `tasks:` in file order, which is run order, each with a `tasks/<task>.sh`.
-fn tasks(
-    files: &Files,
-    dir: &str,
-    tasks: Ordered<TaskFile>,
-    functions: &BTreeSet<String>,
-) -> Result<Vec<Task>, String> {
-    let mut out = Vec::new();
-    for (id, f) in tasks.0 {
-        let at = |e: String| format!("{dir}/{MODULE}: tasks: {id}: {e}");
-        let script = format!("{dir}/tasks/{id}.sh");
-        if !files.has(&script) {
-            return Err(format!("{script}: no such file"));
-        }
-        let asks = match f.asks {
-            Some(a) => Some(setting(a, "", functions).map_err(|e| at(format!("asks: {e}")))?),
-            None => None,
-        };
-        let when = when(&f.when).map_err(at)?;
-        out.push(Task {
-            id,
-            script,
-            title: text::reflow(&f.title),
-            when,
-            asks,
-            confirm: reflow_opt(&f.confirm),
-            yes_after: f.yes_after,
-            allow_failure: f.allow_failure,
-            errors: errors(f.errors),
-            texts: (f.texts.iter())
-                .map(|(name, text)| (name.clone(), text::reflow(text)))
-                .collect(),
-        });
-    }
-    Ok(out)
-}
-
-fn actions(
-    map: BTreeMap<String, ActionFile>,
-    file: &str,
-    functions: &BTreeSet<String>,
-) -> Result<Vec<Action>, String> {
-    let mut out = Vec::new();
-    for (id, f) in map {
-        let at = |e: String| format!("{file}: actions: {id}: {e}");
-        let run = shell(&f.run, functions).map_err(|e| at(format!("run: {e}")))?;
-        let mut requires = Vec::new();
-        for check in &f.requires {
-            requires.push(shell(check, functions).map_err(|e| at(format!("requires: {e}")))?);
-        }
-        let mut inputs = Vec::new();
-        for s in f.inputs {
-            inputs.push(setting(s, "", functions).map_err(at)?);
-        }
-        out.push(Action {
-            id,
-            run,
-            title: text::reflow(&f.title),
-            description: text::reflow(f.description.as_deref().unwrap_or_default()),
-            group: f.group,
-            error: reflow_opt(&f.error),
-            requires,
-            on_failure: f.on.failure,
-            inputs,
-            confirm: reflow_opt(&f.confirm),
-            report: reflow_opt(&f.report),
-            tty: f.tty,
-            errors: errors(f.errors),
-        });
-    }
-    Ok(out)
 }

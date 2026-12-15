@@ -14,22 +14,12 @@ pub struct PresetsPage {
 }
 
 impl PresetsPage {
-    pub fn new() -> PresetsPage {
-        PresetsPage {
-            list: List::default(),
-        }
-    }
-
-    /// Applies the profile's answers and moves on to the next opening step.
-    fn taken(ctx: &mut Ctx) -> Flow {
-        ctx.presets_seen = true;
-        ctx.settle();
-        ctx.resolve();
-        ctx.save();
-        match super::next(ctx) {
-            Flow::Push(page) => Flow::Replace(page),
-            flow => flow,
-        }
+    pub fn new(ctx: &Ctx) -> PresetsPage {
+        let rows = ctx.module.presets.iter().enumerate();
+        let rows = rows.map(|(i, p)| Row::new(i, t(&p.title)).describe(t(&p.description)));
+        let mut list = List::new(rows.collect());
+        list.described = true;
+        PresetsPage { list }
     }
 }
 
@@ -39,17 +29,6 @@ impl Page for PresetsPage {
     }
 
     fn draw(&mut self, area: Rect, buf: &mut Buffer, ctx: &mut Ctx) {
-        if self.list.rows().is_empty() {
-            let rows = ctx
-                .module
-                .presets
-                .iter()
-                .enumerate()
-                .map(|(i, p)| Row::new(i, t(&p.title)).describe(t(&p.description)))
-                .collect();
-            self.list = List::new(rows);
-            self.list.described = true;
-        }
         let text = t("Prefills every answer. Each one can be changed on the dashboard.");
         let y = paragraph(buf, area, area.y, &text, ctx.style.tone(Tone::Muted)) + 1;
         self.list.draw(
@@ -69,7 +48,11 @@ impl Page for PresetsPage {
                 let preset = &ctx.module.presets[i];
                 crate::info!("profile: {}", preset.title);
                 ctx.store.apply(preset);
-                PresetsPage::taken(ctx)
+                ctx.presets_seen = true;
+                ctx.settle();
+                ctx.resolve();
+                ctx.save();
+                super::next(ctx).in_place()
             }
             Picked::Used => Flow::Stay,
             Picked::Ignored => Flow::Ignored,

@@ -22,9 +22,6 @@ pub struct PasswordPage {
     checking: bool,
 }
 
-/// Checked password and whether the check accepted it.
-pub struct Tried(String, bool);
-
 impl PasswordPage {
     pub fn new(setting: &'static Setting, then: Then) -> PasswordPage {
         PasswordPage {
@@ -69,12 +66,11 @@ impl PasswordPage {
                     self.problem = None;
                     let mut env = ctx.env();
                     env.push((self.setting.name.clone(), value.clone()));
-                    let check = check.clone();
                     ctx.spawn(move || {
-                        let ok = crate::script::run(&check, &env)
+                        let ok = crate::script::run(check, &env)
                             .inspect_err(|e| crate::warn!("check: {e}"))
                             .is_ok();
-                        Tried(value, ok)
+                        Data::Tried(value, ok)
                     });
                     Flow::Stay
                 }
@@ -165,18 +161,18 @@ impl Page for PasswordPage {
     }
 
     fn data(&mut self, data: Data, ctx: &mut Ctx) -> Flow {
-        let Data::Tried(tried) = data else {
+        let Data::Tried(value, ok) = data else {
             return Flow::Stay;
         };
         self.checking = false;
-        if !tried.1 {
+        if !ok {
             self.problem = Some(match &self.setting.error {
                 Some(e) => t(e),
                 None => t("This password was not accepted."),
             });
             return Flow::Stay;
         }
-        self.take(tried.0, ctx)
+        self.take(value, ctx)
     }
 
     fn typing(&self) -> bool {
