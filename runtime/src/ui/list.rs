@@ -1,4 +1,4 @@
-//! Selection list: headings, margin cursor, mark column, right-aligned detail, filter.
+//! Selection list: headings, margin cursor, right-aligned detail, filter.
 
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -9,15 +9,6 @@ use super::input::Input;
 use super::{Ctx, Key, Nav, Tone};
 use crate::i18n::t;
 
-/// Column before the label. Every row has one, so labels line up on every page.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub enum Lead {
-    #[default]
-    None,
-    /// Mark such as a step's state or a chosen row.
-    Glyph(&'static str, Tone),
-}
-
 #[derive(Clone, Debug, PartialEq)]
 pub struct Row<I> {
     /// Value the page gets on choosing the row. `None` for a heading.
@@ -26,9 +17,6 @@ pub struct Row<I> {
     /// Right-aligned value, count or state.
     pub detail: String,
     pub tone: Tone,
-    pub lead: Lead,
-    /// Shown, but its action is unavailable here.
-    pub dim: bool,
     pub heading: bool,
     /// Line under the list, on pages that show one.
     pub description: String,
@@ -55,8 +43,6 @@ impl<I> Row<I> {
             label: label.into(),
             detail: String::new(),
             tone: Tone::Muted,
-            lead: Lead::None,
-            dim: false,
             heading: false,
             description: String::new(),
         }
@@ -74,23 +60,18 @@ impl<I> Row<I> {
     }
 }
 
-/// Lead, label and detail, each in styled pieces. The detail gets what the label leaves, at
-/// least half.
-pub fn draw_row(
+/// Label and detail, each in styled pieces. The detail gets what the label leaves, at least
+/// half.
+fn draw_row(
     buf: &mut Buffer,
     area: Rect,
     y: u16,
-    (lead, column): (Lead, bool),
     label: &[(&str, Cell)],
     detail: &[(&str, Cell)],
     ctx: &Ctx,
 ) {
     let s = &ctx.style;
-    if let Lead::Glyph(glyph, tone) = lead {
-        put(buf, area.x, y, glyph, 1, s.tone(tone));
-    }
-    let x = area.x + if column { 2 } else { 0 };
-    let room = area.right().saturating_sub(x) as usize;
+    let room = usize::from(area.width);
     let fit = |pieces: &[(&str, Cell)], mut left: usize| {
         let mut out = Vec::new();
         for (text, style) in pieces {
@@ -114,14 +95,14 @@ pub fn draw_row(
         detail_width + 2
     });
     let (name, _) = fit(label, label_room);
-    let mut lx = x;
+    let mut lx = area.x;
     for (piece, style) in &name {
         lx = put(
             buf,
             lx,
             y,
             piece,
-            (x + label_room as u16).saturating_sub(lx),
+            (area.x + label_room as u16).saturating_sub(lx),
             *style,
         );
     }
@@ -422,7 +403,6 @@ impl<I: Clone + PartialEq> List<I> {
         self.offset = self.offset.min(lines.len().saturating_sub(height.max(1)));
         let rows = Rect::new(area.x, y, area.width, height as u16);
         super::draw::scrollbar(buf, rows, lines.len(), self.offset, ctx);
-        let column = self.rows.iter().any(|r| r.lead != Lead::None);
         for (n, line) in lines.iter().skip(self.offset).take(height).enumerate() {
             let Some(i) = *line else { continue };
             let row = &self.rows[i];
@@ -449,14 +429,10 @@ impl<I: Clone + PartialEq> List<I> {
                     s.tone(Tone::Current),
                 );
             }
-            let lead = match row.lead {
-                Lead::Glyph(glyph, _) if row.dim => Lead::Glyph(glyph, Tone::Muted),
-                other => other,
-            };
-            let style = match (current, row.dim) {
-                (true, _) => s.bold(Tone::Current),
-                (false, true) => s.tone(Tone::Muted),
-                (false, false) => s.tone(Tone::Normal),
+            let style = if current {
+                s.bold(Tone::Current)
+            } else {
+                s.tone(Tone::Normal)
             };
             // Muted reads badly on the cursor row, which is the one being read.
             let detail_tone = match (current, row.tone) {
@@ -467,7 +443,6 @@ impl<I: Clone + PartialEq> List<I> {
                 buf,
                 area,
                 ly,
-                (lead, column),
                 &[(&row.label, style)],
                 &[(&row.detail, s.tone(detail_tone))],
                 ctx,
@@ -537,43 +512,6 @@ mod tests {
         assert!(
             matches!(l.key(Key::Esc), Picked::Ignored),
             "without a filter esc is the page's"
-        );
-    }
-
-    /// The line each row lands on, cursor row marked.
-    fn drawn(l: &mut List<usize>, ctx: &Ctx) -> Vec<String> {
-        let area = Rect::new(2, 0, 20, 10);
-        let mut buf = Buffer::empty(Rect::new(0, 0, 22, 10));
-        l.draw(area, &mut buf, ctx);
-        (0..10)
-            .map(|y| (0..22).map(|x| buf[(x, y)].symbol()).collect())
-            .collect()
-    }
-
-    #[test]
-    fn opens_with_the_preselected_row_in_the_middle_and_scrolls_as_before() {
-        let _lang = crate::i18n::LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        let (app, _, _) = crate::ui::app::tests::app(true);
-        let rows = || (0..50).map(|i| Row::new(i, format!("row {i}"))).collect();
-        let mut l = List::filterable(rows());
-        l.focus(&30);
-        let lines = drawn(&mut l, &app.ctx);
-        assert!(lines[5].contains("row 30"), "{lines:#?}");
-        for _ in 0..3 {
-            l.key(Key::Down);
-        }
-        assert!(drawn(&mut l, &app.ctx)[8].contains("row 33"));
-        l.set(rows());
-        let lines = drawn(&mut l, &app.ctx);
-        assert!(
-            lines[8].contains("row 33"),
-            "a reload keeps the view: {lines:#?}"
-        );
-        l.focus(&48);
-        let lines = drawn(&mut l, &app.ctx);
-        assert!(
-            lines[8].contains("row 48") && lines[9].contains("row 49"),
-            "the end stays at the bottom: {lines:#?}"
         );
     }
 

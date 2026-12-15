@@ -31,7 +31,7 @@ make clean                   # removes every build output
 | **[installer](../installer)** | Packages, tasks, questions |
 | **[recovery](../recovery)** | Repair |
 | **[lib.sh](../lib.sh)** | Functions for YAML and scripts |
-| **[product.yaml](../product.yaml)** | Product name, look, actions shared by both modules |
+| **[product.yaml](../product.yaml)** | Actions shared by both modules |
 | **[locales/](../locales)** | Translations |
 | **[runtime](../runtime)** | The interface in Rust, with everything above embedded. **[➜ Schema](../runtime/README.md)** |
 | **[iso](../iso)** | ISO and Recovery image. **[➜ Images](#images)** |
@@ -44,7 +44,7 @@ A module is `module.yaml` with its settings, actions and tasks, and a folder `ta
 | --- | --- |
 | Option | A row under `settings:`, its list or suggestion as a function in `lib.sh`. Dependent tasks get `when:` |
 | Task | An entry under `tasks:` in `module.yaml`, at its place in the run, and `tasks/<id>/task.sh`. **[➜ Commands](#commands)** |
-| Check, row or way out | An entry under `actions:` with its `lib.sh` function, named under the module's `requires:`, `dashboard:` or `on:`. Shared with the Recovery: `product.yaml` |
+| Check or row | An entry under `actions:` with its `lib.sh` function, named under the module's `requires:` or `dashboard:`. Shared with the Recovery: `product.yaml` |
 | Profile | An entry under `presets:` |
 | Language | **[➜ Adding a Language](#adding-a-language)** |
 
@@ -144,8 +144,8 @@ Both images draw on the firmware framebuffer (`nomodeset`), with the console in 
 | 15 | white+ | 6 |
 
 - Gray: the interface's own dim, `#aeb5c3`, since nord3 is unreadable on nord0
-- Bright blue: the accent `#45a9da`, as `console-accent` in `product.yaml` names it
-- Blue: nord10 behind the row under the cursor, as `console-surface` names it, the row in white+
+- Bright blue: the accent `#45a9da`
+- Blue: nord10 behind the row under the cursor, the row in white+
 
 ### Console Glyphs
 

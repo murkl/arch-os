@@ -367,7 +367,6 @@ derived:
   ARCH_OS_VIRTUAL_MACHINE: value_virtual_machine()
 
 dashboard: [start, settings, reset, wifi]
-language: Region
 
 # ─── The Work ────────────────────────────────────────────────────────────────
 
@@ -585,10 +584,6 @@ errors:
     Step skipped. Install the package later.
 
 # ─── Around It ───────────────────────────────────────────────────────────────
-
-on:
-  leave: [restart, shutdown]
-  success: [chroot]
 
 actions:
   # Everything is downloaded. A cable continues by itself, with a card Wi-Fi

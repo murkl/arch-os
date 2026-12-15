@@ -136,14 +136,14 @@ pub fn frame(
         return area;
     };
     let busy = if ctx.busy() { s.spinner() } else { "" };
-    let (mark, mut right, tone) = match (note, ctx.status, ctx.module_status()) {
-        (Some(note), _, _) => ("", note, Tone::Muted),
-        (None, Some(true), Some(st)) => (s.glyphs.dot, t(&st.pass), Tone::Ok),
-        (None, Some(false), Some(st)) => (s.glyphs.ring, t(&st.fail), Tone::Muted),
-        _ => ("", String::new(), Tone::Muted),
+    let (mark, mut right, tone) = match (note, ctx.status) {
+        (Some(note), _) => ("", note, Tone::Muted),
+        (None, Some(true)) => (s.glyphs.dot, t("Online"), Tone::Ok),
+        (None, Some(false)) => (s.glyphs.ring, t("Offline"), Tone::Muted),
+        (None, None) => ("", String::new(), Tone::Muted),
     };
     let sep = format!(" {} ", s.glyphs.path);
-    let mut parts = vec![(ctx.product_title(), s.bold(Tone::Accent))];
+    let mut parts = vec![(super::TITLE.to_string(), s.bold(Tone::Accent))];
     for (i, p) in path.iter().enumerate() {
         parts.push((sep.clone(), s.tone(Tone::Muted)));
         let last = i + 1 == path.len();

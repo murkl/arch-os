@@ -6,69 +6,12 @@ use ratatui::layout::Rect;
 
 use super::Then;
 use crate::i18n::t;
-use crate::spec::{self, Ask, Filter, Kind, Setting, Shell};
+use crate::spec::{self, Filter, Kind, Setting};
 use crate::store::label;
 use crate::ui::draw::{paragraph, put, wrap};
 use crate::ui::input::Input;
 use crate::ui::list::{List, Picked, Row};
 use crate::ui::{Ctx, Data, Does, Flow, Key, Page, Tone};
-
-/// A setting, or a task's question mid-run.
-#[derive(Clone, Copy)]
-pub enum Which {
-    Setting(&'static Setting),
-    Ask(&'static Ask),
-}
-
-impl Which {
-    fn name(&self) -> &'static str {
-        match self {
-            Which::Setting(s) => &s.name,
-            Which::Ask(a) => &a.name,
-        }
-    }
-
-    fn title(&self) -> &'static str {
-        match self {
-            Which::Setting(s) => &s.title,
-            Which::Ask(a) => &a.title,
-        }
-    }
-
-    fn description(&self) -> &'static str {
-        match self {
-            Which::Setting(s) => &s.description,
-            Which::Ask(a) => &a.description,
-        }
-    }
-
-    fn kind(&self) -> Kind {
-        match self {
-            Which::Setting(s) => s.kind,
-            Which::Ask(_) => Kind::List,
-        }
-    }
-
-    fn filter(&self) -> Filter {
-        match self {
-            Which::Setting(s) => s.filter(),
-            Which::Ask(a) => a.filter,
-        }
-    }
-
-    fn options(
-        &self,
-    ) -> (
-        &'static [String],
-        Option<&'static Shell>,
-        Option<&'static Shell>,
-    ) {
-        match self {
-            Which::Setting(s) => (&s.options, s.options_from.as_ref(), s.prefill.as_ref()),
-            Which::Ask(a) => (&a.options, a.options_from.as_ref(), None),
-        }
-    }
-}
 
 /// Options and a suggestion, read off the drawing thread, since a command's list can take a
 /// moment.
@@ -80,14 +23,12 @@ pub struct Answers {
 }
 
 /// Reader for the page's background job and for a run before it asks.
-pub fn answers(which: Which, ctx: &Ctx) -> impl FnOnce() -> Answers + Send + 'static {
-    let (options, from, prefill) = which.options();
+pub fn answers(s: &'static Setting, ctx: &Ctx) -> impl FnOnce() -> Answers + Send + 'static {
     let env = ctx.env();
-    let kind = which.kind();
-    let name = which.name();
+    let name = &s.name;
     move || {
         let mut failed = None;
-        let options = match (kind, from) {
+        let options = match (s.kind, &s.options_from) {
             (Kind::Bool, _) => vec![
                 (spec::TRUE.into(), label(spec::TRUE)),
                 (spec::FALSE.into(), label(spec::FALSE)),
@@ -106,9 +47,9 @@ pub fn answers(which: Which, ctx: &Ctx) -> impl FnOnce() -> Answers + Send + 'st
                     Vec::new()
                 }
             },
-            _ => options.iter().map(|o| (o.clone(), label(o))).collect(),
+            _ => s.options.iter().map(|o| (o.clone(), label(o))).collect(),
         };
-        let prefill = match prefill {
+        let prefill = match &s.prefill {
             Some(shell) => crate::script::run(shell, &env).unwrap_or_else(|e| {
                 crate::warn!("prefill for {name}: {e}");
                 String::new()
@@ -131,7 +72,9 @@ enum Choice {
 }
 
 pub struct QuestionPage {
-    which: Which,
+    setting: &'static Setting,
+    /// Asked by a run: never checked or saved, and leaving it stops the run.
+    asked: bool,
     then: Then,
     loaded: Option<Answers>,
     list: Option<List<Choice>>,
@@ -143,13 +86,10 @@ pub struct QuestionPage {
 }
 
 impl QuestionPage {
-    pub fn setting(s: &'static Setting, then: Then) -> QuestionPage {
-        QuestionPage::new(Which::Setting(s), then)
-    }
-
-    fn new(which: Which, then: Then) -> QuestionPage {
+    pub fn setting(setting: &'static Setting, then: Then) -> QuestionPage {
         QuestionPage {
-            which,
+            setting,
+            asked: false,
             then,
             loaded: None,
             list: None,
@@ -161,8 +101,9 @@ impl QuestionPage {
     }
 
     /// A run's question, with its answers already read.
-    pub fn ask(a: &'static Ask, answers: Answers) -> QuestionPage {
-        let mut page = QuestionPage::new(Which::Ask(a), Then::Pop);
+    pub fn ask(setting: &'static Setting, answers: Answers) -> QuestionPage {
+        let mut page = QuestionPage::setting(setting, Then::Pop);
+        page.asked = true;
         page.started = true;
         page.loaded = Some(answers);
         page
@@ -172,8 +113,9 @@ impl QuestionPage {
     /// it.
     fn arrange(&mut self, ctx: &mut Ctx) {
         let Some(answers) = &self.loaded else { return };
-        let mut current = ctx.store.get(self.which.name()).to_string();
-        if let Which::Setting(s) = self.which {
+        let s = self.setting;
+        let mut current = ctx.store.get(&s.name).to_string();
+        if !self.asked {
             // The list just read counts: it takes back what an earlier one turned down.
             let listed = |value: &str| answers.options.iter().any(|(v, _)| v == value);
             if listed(&current) || ctx.store.turned(&s.name).is_some_and(listed) {
@@ -193,7 +135,7 @@ impl QuestionPage {
             }
         }
         if answers.options.is_empty() {
-            let mut input = Input::new(&t(self.which.title()));
+            let mut input = Input::new(&t(&s.title));
             input.text = current;
             self.input = Some(input);
             return;
@@ -203,11 +145,11 @@ impl QuestionPage {
             .iter()
             .map(|(v, l)| Row::new(Choice::Value(v.clone()), l.clone()))
             .collect();
-        if self.which.kind() == Kind::OpenList {
+        if s.kind == Kind::OpenList {
             rows.push(Row::new(Choice::Own, format!("+ {}", t("Custom entry"))));
         }
         let mut list = List::filterable(rows);
-        if self.which.kind() == Kind::OpenList
+        if s.kind == Kind::OpenList
             && !current.is_empty()
             && !answers.options.iter().any(|(v, _)| *v == current)
         {
@@ -216,22 +158,23 @@ impl QuestionPage {
         } else {
             list.focus(&Choice::Value(current));
         }
-        if self.which.filter() == Filter::Open {
+        if s.filter() == Filter::Open {
             list.open_filter();
         }
         self.list = Some(list);
     }
 
     fn commit(&mut self, value: String, ctx: &mut Ctx) -> Flow {
-        if let Which::Setting(s) = self.which
+        let s = self.setting;
+        if !self.asked
             && let Some(why) = ctx.store.invalid(s, &value)
         {
             self.problem = Some(why);
             return Flow::Stay;
         }
-        ctx.store.set(self.which.name(), &value);
-        crate::info!("{}: {value}", self.which.name());
-        if let Which::Setting(s) = self.which {
+        ctx.store.set(&s.name, &value);
+        crate::info!("{}: {value}", s.name);
+        if !self.asked {
             // Applied before the next page, as the console keymap must hold for the next key.
             let _ = ctx.apply(s);
             ctx.save();
@@ -243,20 +186,20 @@ impl QuestionPage {
 
 impl Page for QuestionPage {
     fn title(&self) -> String {
-        t(self.which.title())
+        t(&self.setting.title)
     }
 
     fn draw(&mut self, area: Rect, buf: &mut Buffer, ctx: &mut Ctx) {
         if !self.started {
             self.started = true;
-            ctx.spawn(answers(self.which, ctx));
+            ctx.spawn(answers(self.setting, ctx));
         }
         if self.loaded.is_some() && self.list.is_none() && self.input.is_none() {
             self.arrange(ctx);
         }
         let s = ctx.style;
         let mut y = area.y;
-        let description = t(self.which.description());
+        let description = t(&self.setting.description);
         if !description.is_empty() {
             // On a page too short for both, the box or list keeps the last row.
             let text = Rect::new(area.x, area.y, area.width, area.height.saturating_sub(2));
@@ -309,7 +252,7 @@ impl Page for QuestionPage {
         if typing {
             h.push((
                 "esc",
-                if self.which.filter() == Filter::Open {
+                if self.setting.filter() == Filter::Open {
                     leave
                 } else {
                     Does::CloseFilter
@@ -352,13 +295,13 @@ impl Page for QuestionPage {
             };
         };
         // A filter box open from the start has nothing to close, so esc leaves the question.
-        if key == Key::Esc && list.typing() && self.which.filter() == Filter::Open {
+        if key == Key::Esc && list.typing() && self.setting.filter() == Filter::Open {
             return Flow::Ignored;
         }
         match list.key(key) {
             Picked::Open(Choice::Own) => {
                 self.problem = None;
-                let mut input = Input::new(&t(self.which.title()));
+                let mut input = Input::new(&t(&self.setting.title));
                 input.text = self.own.clone();
                 self.input = Some(input);
                 Flow::Stay
@@ -385,7 +328,7 @@ impl Page for QuestionPage {
     }
 
     fn holds(&self) -> bool {
-        matches!(self.which, Which::Ask(_))
+        self.asked
     }
 
     fn note(&self, ctx: &Ctx) -> Option<String> {

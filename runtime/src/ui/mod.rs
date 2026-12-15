@@ -1,6 +1,6 @@
 //! Terminal UI: a page stack drawn into a cell buffer.
 
-pub(crate) mod app;
+mod app;
 mod detail;
 mod draw;
 mod input;
@@ -12,8 +12,8 @@ pub use app::App;
 pub use style::Style;
 
 use std::collections::BTreeMap;
+use std::sync::OnceLock;
 use std::sync::mpsc::Sender;
-use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 use crate::script::{self, Failure, Session};
@@ -139,6 +139,9 @@ impl Does {
         }
     }
 }
+
+/// Heading of every page. Not translated, it is a name.
+pub const TITLE: &str = "Arch OS";
 
 /// Animation step: the spinner turns once per beat. Waking on the beat keeps frames evenly
 /// spaced, and no frame repeats the one before.
@@ -362,28 +365,24 @@ pub struct Ctx {
     /// Background jobs under way, for the spinner.
     pending: std::cell::Cell<usize>,
     tx: Sender<Msg>,
-    wake: Arc<dyn Fn() + Send + Sync>,
     page: PageId,
 }
 
 impl Ctx {
     /// Runs a job off the drawing thread and sends its result to the calling page.
     pub fn spawn<T: Into<Data> + Send + 'static>(&self, job: impl FnOnce() -> T + Send + 'static) {
-        let (tx, wake, page) = (self.tx.clone(), self.wake.clone(), self.page);
+        let (tx, page) = (self.tx.clone(), self.page);
         self.pending.set(self.pending.get() + 1);
         std::thread::spawn(move || {
-            let result = job();
-            let _ = tx.send(Msg::Data(page, result.into()));
-            wake();
+            let _ = tx.send(Msg::Data(page, job().into()));
         });
     }
 
     /// Sends script events to the calling page.
     pub fn run_sink(&self) -> impl Fn(script::Event) + Send + Sync + 'static {
-        let (tx, wake, page) = (self.tx.clone(), self.wake.clone(), self.page);
+        let (tx, page) = (self.tx.clone(), self.page);
         move |e| {
             let _ = tx.send(Msg::Run(page, e));
-            wake();
         }
     }
 
@@ -393,14 +392,6 @@ impl Ctx {
 
     pub fn take_handover(&mut self) -> Option<(PageId, Handover)> {
         self.handover.take()
-    }
-
-    pub fn product_title(&self) -> String {
-        spec::loaded().product.title.clone()
-    }
-
-    pub fn module_status(&self) -> Option<&'static spec::Status> {
-        spec::loaded().product.status.as_ref()
     }
 
     pub fn busy(&self) -> bool {
@@ -413,7 +404,7 @@ impl Ctx {
     }
 
     /// The named actions this machine has, in list order.
-    pub fn rows(&self, names: &[String]) -> Vec<&'static spec::Action> {
+    pub fn rows(&self, names: &[impl AsRef<str>]) -> Vec<&'static spec::Action> {
         self.module
             .named(names)
             .into_iter()
@@ -430,17 +421,11 @@ impl Ctx {
                 continue;
             }
             let checks = action.requires.clone();
-            let (tx, wake, id, env) = (
-                self.tx.clone(),
-                self.wake.clone(),
-                action.id.clone(),
-                env.clone(),
-            );
+            let (tx, id, env) = (self.tx.clone(), action.id.clone(), env.clone());
             let dry = self.store.dry_run();
             std::thread::spawn(move || {
                 let yes = dry || checks.iter().all(|c| script::guard(c, &env).is_ok());
                 let _ = tx.send(Msg::Offered(id, yes));
-                wake();
             });
         }
     }
@@ -450,13 +435,8 @@ impl Ctx {
     pub fn resolve(&self) {
         let env = self.store.env();
         for d in &self.module.derived {
-            let (tx, wake, name, shell, env) = (
-                self.tx.clone(),
-                self.wake.clone(),
-                d.name.clone(),
-                d.from.clone(),
-                env.clone(),
-            );
+            let (tx, name, shell, env) =
+                (self.tx.clone(), d.name.clone(), d.from.clone(), env.clone());
             std::thread::spawn(move || {
                 let value = match script::run(&shell, &env) {
                     Ok(v) => v,
@@ -466,7 +446,6 @@ impl Ctx {
                     }
                 };
                 let _ = tx.send(Msg::Resolved(name, value));
-                wake();
             });
         }
     }
@@ -491,9 +470,8 @@ impl Ctx {
             if self.store.get(&s.name).is_empty() {
                 continue;
             }
-            let (tx, wake, name, default, shell, env) = (
+            let (tx, name, default, shell, env) = (
                 self.tx.clone(),
-                self.wake.clone(),
                 s.name.clone(),
                 s.default.clone(),
                 shell.clone(),
@@ -503,7 +481,6 @@ impl Ctx {
                 if let Err(e) = script::run(&shell, &env) {
                     crate::warn!("apply for {name}: {e}");
                     let _ = tx.send(Msg::Resolved(name, default));
-                    wake();
                 }
             });
         }
@@ -533,11 +510,6 @@ impl Ctx {
     /// Answers over the process environment, for a shell.
     pub fn env(&self) -> Vec<(String, String)> {
         self.store.env()
-    }
-
-    /// Leaving asks how to shut down: in a kiosk or where the module declares it.
-    pub fn leaves(&self) -> bool {
-        self.kiosk || self.module.leaves()
     }
 }
 

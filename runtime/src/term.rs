@@ -55,13 +55,7 @@ pub fn run(start: Start) -> std::io::Result<()> {
             }
         }
     });
-    let mut app = App::new(
-        start,
-        &std::env::current_dir()?,
-        tx,
-        Arc::new(|| {}),
-        console(),
-    )?;
+    let mut app = App::new(start, &std::env::current_dir()?, tx, console())?;
     let mut terminal = ratatui::init();
     mouse(true);
     let restore = std::panic::take_hook();

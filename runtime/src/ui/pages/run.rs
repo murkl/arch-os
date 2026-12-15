@@ -15,7 +15,6 @@ use crate::script::{self, Event, Failure, Session};
 use crate::spec::Task;
 use crate::ui::detail::{Act, Detail, outcome};
 use crate::ui::draw::{cut, put, wrap};
-use crate::ui::list::Lead;
 use crate::ui::{Ctx, Data, Does, Flow, Key, Nav, Page, Tone};
 
 #[derive(Clone, Copy, PartialEq)]
@@ -52,11 +51,7 @@ enum End {
 /// Pause before the outcome takes keys, so keys typed while waiting do not dismiss it.
 const SETTLE: Duration = Duration::from_millis(618);
 /// Display time of a simulated task, long enough to read its row.
-const SIMULATED: Duration = if cfg!(test) {
-    Duration::ZERO
-} else {
-    Duration::from_secs(1)
-};
+const SIMULATED: Duration = Duration::from_secs(1);
 /// Lines the text view keeps: more than any console has rows, however they wrap.
 const KEPT: usize = 1000;
 
@@ -191,7 +186,7 @@ impl RunPage {
                 Phase::Ask => {
                     self.phase = Phase::Confirm;
                     if let Some(ask) = &task.asks {
-                        ctx.spawn(question::answers(question::Which::Ask(ask), ctx));
+                        ctx.spawn(question::answers(ask, ctx));
                         return Flow::Stay;
                     }
                 }
@@ -336,7 +331,7 @@ impl RunPage {
                     act.note = Some((count, Tone::Warn));
                     acts.push(act);
                 }
-                for action in ctx.rows(&ctx.module.on.success) {
+                for action in ctx.rows(&crate::spec::SUCCESS) {
                     acts.push(
                         Act::new(t(&action.title), move |ctx: &mut Ctx| {
                             super::action::open(ctx, action)
@@ -410,16 +405,16 @@ impl RunPage {
             0
         };
         for (y, (i, task)) in (area.y..).zip(self.steps.iter().enumerate().skip(top).take(rows)) {
-            let (lead, style) = match self.marks[i] {
-                Mark::Ran => (Lead::Glyph(s.glyphs.ok, Tone::Accent), s.tone(Tone::Muted)),
-                Mark::Skipped => (Lead::Glyph(s.glyphs.skip, Tone::Muted), s.tone(Tone::Muted)),
-                Mark::Broken => (Lead::Glyph(s.glyphs.fail, Tone::Error), s.tone(Tone::Muted)),
+            let (mark, style) = match self.marks[i] {
+                Mark::Ran => (Some((s.glyphs.ok, Tone::Accent)), s.tone(Tone::Muted)),
+                Mark::Skipped => (Some((s.glyphs.skip, Tone::Muted)), s.tone(Tone::Muted)),
+                Mark::Broken => (Some((s.glyphs.fail, Tone::Error)), s.tone(Tone::Muted)),
                 Mark::Pending if i == self.at && running => {
-                    (Lead::Glyph(s.spinner(), Tone::Accent), s.bold(Tone::Normal))
+                    (Some((s.spinner(), Tone::Accent)), s.bold(Tone::Normal))
                 }
-                Mark::Pending => (Lead::None, s.tone(Tone::Muted)),
+                Mark::Pending => (None, s.tone(Tone::Muted)),
             };
-            if let Lead::Glyph(glyph, tone) = lead
+            if let Some((glyph, tone)) = mark
                 && area.x >= 2
             {
                 put(buf, area.x - 2, y, glyph, 1, s.tone(tone));
@@ -439,7 +434,7 @@ impl RunPage {
 /// Where back leads after the run, as the last row does.
 #[derive(Clone, Copy)]
 enum Way {
-    /// Success: the leave page, or quit.
+    /// Success: the leave page.
     Leave,
     /// Stopped run: the dashboard.
     Back,
@@ -449,10 +444,7 @@ enum Way {
 
 fn onward(way: Way, ctx: &mut Ctx) -> Flow {
     match way {
-        Way::Leave if ctx.leaves() => {
-            Flow::Push(Box::new(super::leave::LeavePage::new(ctx, false, false)))
-        }
-        Way::Leave => Flow::Quit,
+        Way::Leave => Flow::Push(Box::new(super::leave::LeavePage::new(ctx, false, false))),
         Way::Back => Flow::Home,
         Way::Ask => Flow::Push(Box::new(YesNoPage::home())),
     }
@@ -480,9 +472,8 @@ impl Page for RunPage {
             self.began = true;
             // Saves all answers first, so a task copying the file hands on exactly these.
             ctx.save();
-            // Tests inhibit nothing on the machine they run on.
-            if !ctx.store.dry_run() && !cfg!(test) {
-                self.hold = script::hold(&ctx.product_title(), &t(&ctx.module.title));
+            if !ctx.store.dry_run() {
+                self.hold = script::hold(crate::ui::TITLE, &t(&ctx.module.title));
             }
             self.kick = true;
         }
