@@ -1,3 +1,3 @@
-# Module scripts are sourced after lib.sh, never executed, so they have no
+# Product scripts are sourced after lib.sh, never executed, so they have no
 # shebang. Everything else has one.
 shell=bash

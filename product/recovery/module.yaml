@@ -8,7 +8,7 @@ start: Repair now
 # No network: a repair downloads nothing, and the network may be what broke.
 requires: [live-image, root]
 
-# Answered beforehand on its own partition, see iso/recovery/. The rollback asks
+# Answered beforehand on its own partition, see images/recovery/. The rollback asks
 # for the snapshot once the disk is open.
 settings:
   Storage:
@@ -110,6 +110,35 @@ errors:
 # ─── Around It ───────────────────────────────────────────────────────────────
 
 actions:
+  # The system stays mounted after the run.
+  chroot:
+    title: Open a shell
+    description: Opens a shell in the system on the disk. Type exit to leave.
+    run: open_shell()
+    tty: true
+
+  # A system is installed and repaired from outside itself.
+  live-image:
+    title: An Arch Linux live system
+    run: on_arch_live_image()
+    error: Arch Linux live system required. Boot from the Arch OS ISO.
+
+  # systemd unmounts the target and locks the disk on the way down.
+  restart:
+    title: Restart
+    description: Restarts this machine.
+    run: restart_machine()
+
+  root:
+    title: Running as root
+    run: is_root()
+    error: Root privileges required. Log in as root and start again.
+
+  shutdown:
+    title: Shut down
+    description: Turns this machine off.
+    run: shut_down_machine()
+
   # Choosing the row only looks. update-install asks before installing. The
   # Recovery to update is itself, or from the ISO the disk's.
   update:
@@ -165,3 +194,32 @@ actions:
       Recovery updated
 
       Active after a restart.
+
+  # An open or known network connects when chosen. One with a password says
+  # no, and wifi-passphrase asks for it. A working cable wins: Wi-Fi only where
+  # none is online.
+  wifi:
+    title: Connect to Wi-Fi
+    description: Connects to a Wi-Fi network.
+    group: Configuration
+    requires: [has_wifi_card(), no_cable()]
+    inputs:
+      - name: ARCH_OS_WIFI_SSID
+        type: list
+        title: Network
+        options: options_wifi_networks()
+    run: join_wifi()
+    on-failure: [wifi-passphrase]
+
+  wifi-passphrase:
+    title: Connect to Wi-Fi
+    inputs:
+      - name: ARCH_OS_WIFI_PASSPHRASE
+        type: password
+        title: Password
+    run: join_wifi_with_passphrase()
+    errors:
+      10: |
+        Connection to {{ARCH_OS_WIFI_SSID}} failed
+
+        Check the password.

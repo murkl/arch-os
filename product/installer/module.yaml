@@ -584,6 +584,13 @@ errors:
 # ─── Around It ───────────────────────────────────────────────────────────────
 
 actions:
+  # The system stays mounted after the run.
+  chroot:
+    title: Open a shell
+    description: Opens a shell in the system on the disk. Type exit to leave.
+    run: open_shell()
+    tty: true
+
   # Everything is downloaded. A cable continues by itself, with a card Wi-Fi
   # opens at once.
   internet:
@@ -592,6 +599,23 @@ actions:
     error: No internet connection. Plug in a cable to continue.
     on-failure: [wifi]
 
+  # A system is installed and repaired from outside itself.
+  live-image:
+    title: An Arch Linux live system
+    run: on_arch_live_image()
+    error: Arch Linux live system required. Boot from the Arch OS ISO.
+
+  # systemd unmounts the target and locks the disk on the way down.
+  restart:
+    title: Restart
+    description: Restarts this machine.
+    run: restart_machine()
+
+  root:
+    title: Running as root
+    run: is_root()
+    error: Root privileges required. Log in as root and start again.
+
   # The secure-boot task signs the boot chain itself.
   secure-boot-off:
     title: Secure Boot off
@@ -599,7 +623,41 @@ actions:
     error: |
       Secure Boot enabled. Disable it in the firmware settings and start again.
 
+  shutdown:
+    title: Shut down
+    description: Turns this machine off.
+    run: shut_down_machine()
+
   uefi:
     title: Booted in UEFI mode
     run: booted_in_uefi()
     error: UEFI required. Switch the firmware to UEFI mode and start again.
+
+  # An open or known network connects when chosen. One with a password says
+  # no, and wifi-passphrase asks for it. A working cable wins: Wi-Fi only where
+  # none is online.
+  wifi:
+    title: Connect to Wi-Fi
+    description: Connects to a Wi-Fi network.
+    group: Configuration
+    requires: [has_wifi_card(), no_cable()]
+    inputs:
+      - name: ARCH_OS_WIFI_SSID
+        type: list
+        title: Network
+        options: options_wifi_networks()
+    run: join_wifi()
+    on-failure: [wifi-passphrase]
+
+  wifi-passphrase:
+    title: Connect to Wi-Fi
+    inputs:
+      - name: ARCH_OS_WIFI_PASSPHRASE
+        type: password
+        title: Password
+    run: join_wifi_with_passphrase()
+    errors:
+      10: |
+        Connection to {{ARCH_OS_WIFI_SSID}} failed
+
+        Check the password.

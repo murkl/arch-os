@@ -1,9 +1,9 @@
-// Embeds the product beside this crate, so the binary is the whole program. Sets the version.
+// Embeds product/ and locales/, so the binary is the whole program. Sets the version.
 use std::path::{Path, PathBuf};
 use std::{env, fs, process::Command};
 
-/// Files below `dir` relative to the product, in name order. Dotfiles stay in: a task may ship
-/// `.config/`.
+/// Files below `dir`, their names led by `prefix`, in name order. Dotfiles stay in: a task may
+/// ship `.config/`.
 fn files(dir: &Path, prefix: &str, out: &mut Vec<String>) {
     let mut entries: Vec<_> = fs::read_dir(dir)
         .unwrap_or_else(|e| panic!("{}: {e}", dir.display()))
@@ -22,34 +22,16 @@ fn files(dir: &Path, prefix: &str, out: &mut Vec<String>) {
 }
 
 fn main() {
-    let root = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap()).join("..");
-    let mut found = Vec::new();
-    for name in ["product.yaml", "lib.sh"] {
-        println!("cargo::rerun-if-changed=../{name}");
-        if root.join(name).is_file() {
-            found.push(name.to_string());
-        }
-    }
-    println!("cargo::rerun-if-changed=../locales");
-    if root.join("locales").is_dir() {
-        files(&root.join("locales"), "locales/", &mut found);
-    }
-    let mut dirs: Vec<_> = fs::read_dir(&root)
-        .unwrap()
-        .map(|e| e.unwrap())
-        .filter(|e| e.path().join("module.yaml").is_file())
-        .collect();
-    dirs.sort_by_key(|e| e.file_name());
-    for dir in dirs {
-        let name = dir.file_name().into_string().unwrap();
-        println!("cargo::rerun-if-changed=../{name}");
-        files(&dir.path(), &format!("{name}/"), &mut found);
-    }
     let mut code = String::from("pub static FILES: &[(&str, &[u8])] = &[\n");
-    for f in &found {
-        code += &format!(
-            "    ({f:?}, include_bytes!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/../{f}\"))),\n"
-        );
+    for (dir, prefix) in [("../product", ""), ("../locales", "locales/")] {
+        println!("cargo::rerun-if-changed={dir}");
+        let mut found = Vec::new();
+        files(Path::new(dir), "", &mut found);
+        for f in found {
+            code += &format!(
+                "    (\"{prefix}{f}\", include_bytes!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/{dir}/{f}\"))),\n"
+            );
+        }
     }
     code += "];\n";
     let out = PathBuf::from(env::var("OUT_DIR").unwrap());

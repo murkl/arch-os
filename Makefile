@@ -1,6 +1,6 @@
 # The only task runner. The release runs the same targets.
 #
-#   runtime/target/release/arch-os             build: the runtime with every module embedded
+#   runtime/target/release/arch-os             build: the runtime with product/ and locales/ embedded
 #   dist/arch-os-$VERSION-recovery/            image: recovery.efi, recovery.img
 #   dist/arch-os-$VERSION-recovery-x86_64.tar  image: the Recovery folder as one file
 #   dist/arch-os-$VERSION-x86_64.iso           image: the ISO
@@ -14,6 +14,7 @@ SHELL       := bash
 # ////////////////////////////////////////////////////////////////////////////
 
 RUNTIME := runtime
+PRODUCT := product
 BIN     := $(RUNTIME)/target/release/arch-os
 
 # Set by a release. Without it, build.rs names a pre-release of the next patch.
@@ -33,28 +34,25 @@ ARGS   ?=
 
 DIST_DIR := dist
 
-# Scripts, not targets, each taking its input as an argument.
-ISO_DIR   := iso
-ISO_BUILD := $(ISO_DIR)/build.sh
+# A script, not a target, taking its input as arguments.
+IMAGES      := images
+IMAGE_BUILD := $(IMAGES)/build.sh
 
 # ////////////////////////////////////////////////////////////////////////////
 # THE SCRIPTS | Grouped by dialect
 # ////////////////////////////////////////////////////////////////////////////
 
 # Bash: image build and the images' own scripts.
-ISO_SCRIPTS := $(ISO_BUILD) $(wildcard $(ISO_DIR)/airootfs/usr/local/bin/* $(ISO_DIR)/recovery/airootfs/usr/local/bin/*)
+IMAGE_SCRIPTS := $(IMAGE_BUILD) $(wildcard $(IMAGES)/*/airootfs/usr/local/bin/*)
 
-# Every folder with a module.yaml, as the build embeds them.
-MODULES := $(patsubst %/module.yaml,%,$(wildcard */module.yaml))
-
-LIBRARY        := lib.sh
-MODULE_SCRIPTS = $(LIBRARY) $(shell find $(MODULES) -name '*.sh')
+# The modules, the lib.sh they share and the scripts they install.
+PRODUCT_SCRIPTS := $(shell find $(PRODUCT) -name '*.sh')
 
 # Shell files the Installer ships into a home.
-MODULE_SHELL := installer/data/bashrc installer/data/aliases
+PRODUCT_SHELL := $(addprefix $(PRODUCT)/installer/data/,bashrc aliases)
 
 # Listed by name, since it has no extension.
-MODULE_PROGRAMS := installer/data/smartd-notify
+PRODUCT_PROGRAMS := $(PRODUCT)/installer/data/smartd-notify
 
 # ////////////////////////////////////////////////////////////////////////////
 # THE PACKAGES | What the targets call, beyond git and make
@@ -65,9 +63,6 @@ PACKAGES := rust archiso systemd-ukify diffutils shellcheck shfmt
 # ////////////////////////////////////////////////////////////////////////////
 # HOUSEKEEPING
 # ////////////////////////////////////////////////////////////////////////////
-
-# Build output outside cargo's target folder.
-BUILD_OUTPUT := $(DIST_DIR) $(ISO_DIR)/archiso $(ISO_DIR)/download
 
 # Empty as root, as in the release.
 SUDO := $(shell [ "$$(id -u)" -eq 0 ] || echo sudo)
@@ -91,7 +86,7 @@ run:
 	cd $(RUNTIME)/target/run && cargo run --manifest-path ../../Cargo.toml -- $(MODULE) $(ARGS)
 
 image:
-	$(ISO_BUILD) $(BIN) $(DIST_DIR)
+	$(IMAGE_BUILD) $(BIN) $(DIST_DIR)
 
 # .WAIT, since the images embed the program.
 iso: build .WAIT image
@@ -102,14 +97,14 @@ iso: build .WAIT image
 
 fmt:
 	cd $(RUNTIME) && cargo fmt
-	shfmt -w $(ISO_SCRIPTS) $(MODULE_PROGRAMS) $(MODULE_SCRIPTS) $(MODULE_SHELL)
+	shfmt -w $(IMAGE_SCRIPTS) $(PRODUCT_PROGRAMS) $(PRODUCT_SCRIPTS) $(PRODUCT_SHELL)
 
-# Module scripts as the runtime runs them: bash, with lib.sh in scope.
+# Product scripts as the runtime runs them: bash, with lib.sh in scope.
 lint:
 	cd $(RUNTIME) && cargo clippy --all-targets --locked -- -D warnings
-	shellcheck -x -P SCRIPTDIR -S style $(ISO_SCRIPTS) $(MODULE_PROGRAMS)
-	shellcheck -x -S style $(MODULE_SCRIPTS)
-	shellcheck -s bash -S style -e SC1091 $(MODULE_SHELL)
+	shellcheck -x -P SCRIPTDIR -S style $(IMAGE_SCRIPTS) $(PRODUCT_PROGRAMS)
+	shellcheck -x -S style $(PRODUCT_SCRIPTS)
+	shellcheck -s bash -S style -e SC1091 $(PRODUCT_SHELL)
 
 # Loads the product as a run does and checks every catalog against every text.
 test:
@@ -118,4 +113,4 @@ test:
 # mkarchiso writes as root. Plain rm first, so a normal clean needs no password.
 clean:
 	cd $(RUNTIME) && cargo clean
-	rm -rf $(BUILD_OUTPUT) || $(SUDO) rm -rf $(BUILD_OUTPUT)
+	rm -rf $(DIST_DIR) || $(SUDO) rm -rf $(DIST_DIR)

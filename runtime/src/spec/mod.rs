@@ -1,7 +1,7 @@
 //! The declarations of the modules, read once. Nothing outside this module knows the yaml.
 //!
-//! `product.yaml` and `lib.sh` lie beside the modules, each a folder with a `module.yaml` and a
-//! `tasks/<task>.sh` per task.
+//! `lib.sh` lies beside the modules, each a folder with a `module.yaml` and a `tasks/<task>.sh`
+//! per task.
 
 mod condition;
 pub mod text;
@@ -17,7 +17,6 @@ use serde::{Deserialize, Deserializer};
 
 use text::Text;
 
-const PRODUCT: &str = "product.yaml";
 pub const LIB: &str = "lib.sh";
 const MODULE: &str = "module.yaml";
 
@@ -59,12 +58,6 @@ impl TryFrom<String> for Shell {
             None => Err(format!("{expr:?} is not written name()")),
         }
     }
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Product {
-    actions: BTreeMap<String, Action>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -451,7 +444,6 @@ fn yaml<'a, T: Deserialize<'a>>(files: &Files<'a>, path: &str) -> Result<T, Stri
 
 pub fn load(files: &Files) -> Result<Loaded, String> {
     let functions = functions(read(files, LIB)?);
-    let product: Product = yaml(files, PRODUCT)?;
     let mut modules = Vec::new();
     for (path, _) in files {
         let Some((id, MODULE)) = path.split_once('/') else {
@@ -459,7 +451,6 @@ pub fn load(files: &Files) -> Result<Loaded, String> {
         };
         let mut module: Module = yaml(files, path)?;
         module.id = id.to_string();
-        module.actions.extend(product.actions.clone());
         for (id, action) in &mut module.actions {
             action.id = id.clone();
         }

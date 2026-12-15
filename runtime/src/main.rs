@@ -1,5 +1,5 @@
-//! Terminal interface of Arch OS: settings, answers, task runs, failure reports. The modules are
-//! embedded: `product.yaml`, `lib.sh` and the module folders.
+//! Terminal interface of Arch OS: settings, answers, task runs, failure reports. `product/` and
+//! `locales/` are embedded.
 
 mod cli;
 mod i18n;

@@ -1,16 +1,16 @@
 <div align="center">
 
-<img src="banner.png" alt="Arch OS">
+<img src="assets/banner.png" alt="Arch OS">
 
 <p>Install <b>Arch Linux</b> with <b>GNOME</b> or the <b>console</b>, plus <b>Recovery</b> and <b>System&nbsp;Manager</b>.</p>
 
-<p><a href="https://github.com/murkl/arch-os/releases/latest"><img src="download.svg" alt="Download the latest ISO, for x86_64 with UEFI"></a></p>
+<p><a href="https://github.com/murkl/arch-os/releases/latest"><img src="assets/download.svg" alt="Download the latest ISO, for x86_64 with UEFI"></a></p>
 
 <p>
   <sub><b>Requirements</b></sub>
   <br>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="requirements/core-dark.svg"><img src="requirements/core-light.svg" alt="Core: Console, 2 GiB memory, 16 GiB disk"></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="requirements/desktop-dark.svg"><img src="requirements/desktop-light.svg" alt="Desktop: GNOME on Wayland, 4 GiB memory, 32 GiB disk"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/requirements-core-dark.svg"><img src="assets/requirements-core-light.svg" alt="Core: Console, 2 GiB memory, 16 GiB disk"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/requirements-desktop-dark.svg"><img src="assets/requirements-desktop-light.svg" alt="Desktop: GNOME on Wayland, 4 GiB memory, 32 GiB disk"></picture>
 </p>
 
 **[➜ Reference](REFERENCE.md)** · **[➜ Contributing](CONTRIBUTING.md)** · **[➜ Telegram](https://t.me/archos_community)**
@@ -52,6 +52,6 @@
 3. Boot the USB stick, choose **Core** or **Desktop**, then **Install now**. Needs internet by cable or Wi-Fi
 4. After the first reboot, **[turn Secure Boot on](REFERENCE.md#turning-it-on)**
 
-<p align="center"><img src="screenshots/installer.png" width="100%" alt="Dashboard with every answer"><br><sub><b>Dashboard</b> · every answer prefilled</sub></p>
+<p align="center"><img src="assets/installer.png" width="100%" alt="Dashboard with every answer"><br><sub><b>Dashboard</b> · every answer prefilled</sub></p>
 
-<p align="center"><img src="screenshots/installing.png" width="100%" alt="Installation in progress"><br><sub><b>Installation</b> · step by step</sub></p>
+<p align="center"><img src="assets/installing.png" width="100%" alt="Installation in progress"><br><sub><b>Installation</b> · step by step</sub></p>

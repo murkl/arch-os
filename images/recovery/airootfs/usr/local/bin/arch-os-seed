@@ -5,7 +5,7 @@ set -eu
 
 OPT=/opt/arch-os
 
-# Written by installer/tasks/recovery, which spells the same path.
+# Written by product/installer/tasks/recovery.sh, which spells the same path.
 SEED=EFI/arch-os-recovery/recovery.conf
 
 # The script every installed system runs after a good start. build.sh passes
