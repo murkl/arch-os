@@ -26,7 +26,7 @@ VERSION="$("$BIN" --version 2>/dev/null | awk '$1 == "arch-os" { print $2 }')"
 }
 RECOVERY_DIR="${DIST_DIR}/arch-os-${VERSION}-recovery"
 
-# mkarchiso runs as root. Empty when already root, as in CI.
+# mkarchiso runs as root. Empty when already root, as in the release.
 SUDO=""
 [ "$(id -u)" -eq 0 ] || SUDO="sudo"
 
@@ -40,7 +40,7 @@ ISO_PROFILE="${PROFILES_DIR}/iso"
 # and fails the build.
 WORK_DIR="$(realpath -m "${WORK_DIR:-/var/tmp/arch-os-iso-work}")"
 
-# Pinned, so local and CI builds match. Raised by hand.
+# Pinned, so local and release builds match. Raised by hand.
 PLYMOUTH_THEME_REPO="https://github.com/murkl/plymouth-theme-arch-os"
 PLYMOUTH_THEME_REF="b1b784e55b74535afb61f66b85f4c0e916497e4d"
 
@@ -122,7 +122,7 @@ profiledef() {
 # /opt/arch-os.
 install_arch_os() {
     local profile="$1"
-    cp -rf airootfs/* "${profile}/airootfs/"
+    cp -Rf airootfs/* "${profile}/airootfs/"
     ./font/build.sh "${profile}/airootfs/usr/share/kbd/consolefonts"
     install -D -m 755 "$BIN" "${profile}/airootfs/opt/arch-os/arch-os"
 }
@@ -155,7 +155,7 @@ install_bootsplash() {
     local profile="$1" hooks="$1/airootfs/etc/mkinitcpio.conf.d/archiso.conf"
     local theme="$1/airootfs/usr/share/plymouth/themes/arch-os"
     mkdir -p "${profile}/airootfs/usr/share/plymouth/themes"
-    cp -rT "${PLYMOUTH_THEME_SRC}" "$theme"
+    cp -RT "${PLYMOUTH_THEME_SRC}" "$theme"
 
     # A line under the spinner names what boots. two-step draws SubTitle at
     # TitleVerticalAlignment, otherwise used only by the hidden progress bar.
@@ -238,7 +238,7 @@ fetch_theme
 # First, since the ISO carries it. Background: Recovery Partition in
 # docs/REFERENCE.md.
 echo "### Build the Recovery"
-cp -r /usr/share/archiso/configs/baseline/. "$RECOVERY_PROFILE"
+cp -R /usr/share/archiso/configs/baseline/. "$RECOVERY_PROFILE"
 
 # baseline is a cloud guest with ssh, cloud-init and four hypervisor agents. All
 # of it goes. recovery/ starts the Recovery and the wired network.
@@ -250,7 +250,7 @@ rm -rf "${RECOVERY_PROFILE}/airootfs/etc/systemd/system" \
 
 # Packages and kiosk: the Recovery on tty1, restarted whenever it ends, seeded
 # from the EFI partition, no login anywhere.
-cp -r recovery/. "$RECOVERY_PROFILE"
+cp -R recovery/. "$RECOVERY_PROFILE"
 
 # baseline's root has no password. Locked, so a login that turns up opens nothing.
 sed -i 's/^root::/root:!*:/' "${RECOVERY_PROFILE}/airootfs/etc/shadow"
@@ -404,7 +404,7 @@ size="$(stat -c %s "${RECOVERY_DIR}/recovery.img")"
 # ////////////////////////////////////////////////////////////////////////////
 
 echo "### Build the ISO"
-cp -r /usr/share/archiso/configs/releng/. "$ISO_PROFILE"
+cp -R /usr/share/archiso/configs/releng/. "$ISO_PROFILE"
 
 # Arch OS packages instead of releng's rescue kit: the Recovery's, since the ISO
 # runs it too, plus packages.x86_64. Both images share pacman.conf.
@@ -536,14 +536,14 @@ ${SUDO} rm -rf "$readback"
 # editor, and the data its lists read: glibc's locales and xkb's layouts, which
 # pacman.conf must keep. Tested inside the image, where xkb's absolute link
 # resolves.
-for command in bootctl efibootmgr genfstab mkfs.btrfs mkfs.fat nano pacstrap partprobe reflector sgdisk sshd timedatectl tmux udevadm wipefs zsh; do
+for command in bootctl efibootmgr genfstab mkfs.btrfs mkfs.fat nano pacstrap partprobe reflector sgdisk sshd timedatectl udevadm wipefs zsh; do
     [ -x "${iso_root}/usr/bin/${command}" ] || { echo "Error: the ISO has no ${command}" >&2 && exit 1; }
 done
 for file in /usr/share/i18n/SUPPORTED /usr/share/X11/xkb/rules/base.lst; do
     ${SUDO} chroot "$iso_root" test -s "$file" || { echo "Error: the ISO has no ${file}" >&2 && exit 1; }
 done
 # Enabled units: the Installer, the keyring it waits for with the clock sync the
-# keyring needs, the network, and sshd for e2e.sh.
+# keyring needs, the network, and sshd for an installation over SSH.
 for unit in arch-os.service pacman-init.service systemd-time-wait-sync.service systemd-timesyncd.service systemd-networkd.service systemd-resolved.service sshd.service; do
     ${SUDO} systemctl --root="$iso_root" is-enabled -q "$unit" || { echo "Error: the ISO does not start ${unit}" >&2 && exit 1; }
 done

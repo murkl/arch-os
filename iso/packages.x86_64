@@ -32,6 +32,5 @@ sof-firmware
 linux-firmware-cirrus
 linux-firmware-ti
 
-# For e2e.sh: ssh into the live system, tmux to read the interface.
+# An installation over SSH, as on the Arch ISO.
 openssh
-tmux

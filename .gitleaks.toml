@@ -1,7 +1,0 @@
-# Build output is skipped, since an image's binaries read as keys. The folders
-# are BUILD_OUTPUT in the Makefile and cargo's target.
-[extend]
-useDefault = true
-
-[[allowlists]]
-paths = ['''^(dist|runtime/target|iso/archiso|iso/download)/''']

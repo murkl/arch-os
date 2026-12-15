@@ -160,7 +160,7 @@ newer() {
 
 # HTTPS rather than ping, which a captive portal answers too. A mirror run by
 # Arch, since installing needs a mirror and archlinux.org can be down while the
-# mirrors serve. Online under --dry-run, so screenshots stay reproducible.
+# mirrors serve. Online under --dry-run, which needs no network.
 check_online() {
     dry_run && return 0
     fetch_url -sI --connect-timeout 5 --max-time 10 https://geo.mirror.pkgbuild.com >/dev/null
@@ -262,7 +262,7 @@ system_partition() { part_of "$1" 2; }
 recovery_partition() { part_of "$1" 3; }
 
 # The smallest disk in GiB per profile, as docs/README.md names it. The Installer
-# refuses a smaller one, and e2e.sh installs on exactly these.
+# refuses a smaller one.
 export CORE_GIB=16
 export DESKTOP_GIB=32
 
@@ -793,8 +793,7 @@ as_user() {
 app_listed() { as_user "gjs -c \"print(imports.gi.GioUnix.DesktopAppInfo.new('${1}') !== null)\""; }
 
 # Accounts a package of the Installer's choices creates through sysusers.d,
-# beyond the live system's own. The Desktop run of e2e.sh holds the list to an
-# installed system.
+# beyond the live system's own. Kept by hand against an installed Desktop.
 PACKAGE_ACCOUNTS="_talkd avahi colord cups docker flatpak fwupd gamemode gdm geoclue git gnome-remote-desktop malcontent-timer-ext-agent malcontent-timerd malcontent-webd nm-openvpn openvpn passim pcscd polkitd rpc rpcuser rtkit saned spice-webdavd usbmux vboxsf"
 
 # A name the live system or a package claims: useradd fails on it after the
@@ -1184,7 +1183,7 @@ apply_recovery_keymap() {
 # from info.xml. No snapshot is an answer and skips the step.
 options_snapshots() {
     local path list
-    # Samples under --dry-run, for the screenshots.
+    # Samples under --dry-run, so the page shows on any machine.
     if dry_run; then
         printf '@snapshots/2/snapshot\t2   2026-08-30 21:04:17 UTC   after a system update\n'
         printf '@snapshots/1/snapshot\t1   2026-08-29 09:12:40 UTC   first root filesystem\n'
