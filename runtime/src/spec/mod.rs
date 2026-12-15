@@ -359,6 +359,7 @@ impl Module {
     }
 
     /// Every text of this module once, in order: what a catalog translates.
+    #[cfg(test)]
     pub fn texts(&self) -> Vec<String> {
         let mut out: Vec<String> = Vec::new();
         let mut add = |s: &str| {
@@ -423,6 +424,7 @@ impl Loaded {
         self.modules.iter().find(|m| m.id == id)
     }
 
+    #[cfg(test)]
     pub fn texts(&self) -> Vec<String> {
         let mut out: Vec<String> = Vec::new();
         if let Some(s) = &self.product.status {

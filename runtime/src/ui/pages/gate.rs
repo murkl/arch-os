@@ -98,21 +98,8 @@ impl GatePage {
 }
 
 impl Page for GatePage {
-    /// A failure is final, since nobody is there to plug in a cable.
-    fn unattended(&mut self, ctx: &mut Ctx) -> Result<Flow, String> {
-        if self.refused.is_none() {
-            return Ok(Flow::Stay);
-        }
-        let action = self.action(ctx);
-        Err(ctx.expand(&t(action.error.as_deref().unwrap_or_default())))
-    }
-
     fn title(&self) -> String {
         String::new()
-    }
-
-    fn id(&self, ctx: &Ctx) -> String {
-        format!("gate {}", self.action(ctx).id)
     }
 
     fn draw(&mut self, area: Rect, buf: &mut Buffer, ctx: &mut Ctx) {

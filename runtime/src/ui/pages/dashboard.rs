@@ -174,30 +174,8 @@ impl DashboardPage {
 }
 
 impl Page for DashboardPage {
-    /// Starts the run, as the first row does.
-    fn unattended(&mut self, ctx: &mut Ctx) -> Result<Flow, String> {
-        if !self.checking {
-            self.begin(ctx);
-        }
-        Ok(Flow::Stay)
-    }
-
     fn title(&self) -> String {
         String::new()
-    }
-
-    fn id(&self, _: &Ctx) -> String {
-        "dashboard".into()
-    }
-
-    fn focus(&self) -> Option<String> {
-        Some(match self.list.selected()?.id.as_ref()? {
-            Item::Start => "start".into(),
-            Item::Setting(s) => s.name.clone(),
-            Item::Language => "language".into(),
-            Item::Action(a) => a.id.clone(),
-            Item::Reset => "reset".into(),
-        })
     }
 
     fn home(&self) -> bool {

@@ -42,12 +42,7 @@ pub fn page(ctx: &Ctx, action: &'static Action, next: usize, depth: usize) -> Bo
             action,
             depth: depth + 1,
         };
-        return Box::new(YesNoPage::new(
-            format!("confirm {}", action.id),
-            &ctx.expand(&t(confirm)),
-            false,
-            outcome,
-        ));
+        return Box::new(YesNoPage::new(&ctx.expand(&t(confirm)), false, outcome));
     }
     Box::new(ActionPage::new(action, depth + 1))
 }
@@ -117,12 +112,12 @@ impl ActionPage {
                 if let Err(e) = ctx.store.load() {
                     crate::warn!("{}: {e}", ctx.store.path().display());
                 }
-                self.result("report", &ctx.expand(&t(report)), None)
+                self.result(&ctx.expand(&t(report)), None)
             }
             Err(f) => {
                 crate::error!("{f}");
                 if let Some(words) = crate::ui::told(ctx.module, &self.action.errors, &f) {
-                    return self.result("stopped", &ctx.expand(&words), Some(&f));
+                    return self.result(&ctx.expand(&words), Some(&f));
                 }
                 // Asked now: what the dashboard last saw may be older than a cable plugged in.
                 let fallbacks: Vec<(&'static Action, Vec<Shell>)> = ctx
@@ -154,18 +149,17 @@ impl ActionPage {
     /// The result in the action's own words, else the runtime's.
     fn fail(&self, f: Failure, ctx: &Ctx) -> Flow {
         let said = self.action.error.as_ref().map(|e| ctx.expand(&t(e)));
-        self.result("failure", &said.unwrap_or_else(|| t("Failed")), Some(&f))
+        self.result(&said.unwrap_or_else(|| t("Failed")), Some(&f))
     }
 
     /// The result page, which leaves the whole chain the action opened.
-    fn result(&self, id: &str, words: &str, failure: Option<&Failure>) -> Flow {
+    fn result(&self, words: &str, failure: Option<&Failure>) -> Flow {
         let depth = self.depth;
         let leave = match failure {
             None => Act::new(t("Continue"), move |_| Flow::PopN(depth)).does(Does::Continue),
             Some(_) => Act::new(t("Back"), move |_| Flow::PopN(depth)).does(Does::Back),
         };
         Flow::Replace(Box::new(ResultPage::new(
-            format!("{id} {}", self.action.id),
             t(&self.action.title),
             words,
             failure,
@@ -177,10 +171,6 @@ impl ActionPage {
 impl Page for ActionPage {
     fn title(&self) -> String {
         t(&self.action.title)
-    }
-
-    fn id(&self, _: &Ctx) -> String {
-        format!("action {}", self.action.id)
     }
 
     fn draw(&mut self, area: Rect, buf: &mut Buffer, ctx: &mut Ctx) {

@@ -201,11 +201,7 @@ impl RunPage {
                         self.pushed = Pushed::Confirm;
                         // No like every confirm, yes once a `yes_after` task has run.
                         let yes = self.follows(task);
-                        return Flow::Push(Box::new(YesNoPage::ask(
-                            format!("confirm {}", task.id),
-                            &ctx.expand(&t(confirm)),
-                            yes,
-                        )));
+                        return Flow::Push(Box::new(YesNoPage::ask(&ctx.expand(&t(confirm)), yes)));
                     }
                 }
                 Phase::Run => return self.start(ctx),
@@ -230,7 +226,6 @@ impl RunPage {
     /// Runs the current task in the background, or only shows it briefly on a dry run.
     fn start(&mut self, ctx: &mut Ctx) -> Flow {
         let task = self.task();
-        ctx.trace.line("task", &task.id);
         self.section = Section {
             title: t(&task.title),
             ..Section::default()
@@ -464,42 +459,6 @@ fn onward(way: Way, ctx: &mut Ctx) -> Flow {
 }
 
 impl Page for RunPage {
-    /// The run goes on by itself.
-    fn unattended(&mut self, _: &mut Ctx) -> Result<Flow, String> {
-        Ok(Flow::Stay)
-    }
-
-    fn finished(&self, _: &Ctx) -> Option<Result<String, String>> {
-        if !self.settled() {
-            return None;
-        }
-        let (result, _, took) = self.end.as_ref()?;
-        Some(match result {
-            Ok(report) => {
-                let mut lines = report.iter().cloned().collect::<Vec<_>>();
-                lines.push(format!("{} {}", t("Duration"), RunPage::clock(*took)));
-                let failed = self.optional.iter().filter(|(_, f)| f.is_some()).count();
-                if failed > 0 {
-                    lines.push(format!("{} {failed}", t("Failed optional tasks")));
-                }
-                Ok(lines.join("\n"))
-            }
-            Err(End::Failed(Some(said), _)) => Err(said.clone()),
-            Err(End::Failed(None, f)) => Err(format!("{}\n{f}", t("Failed"))),
-            Err(End::Stopped) => Err(t("Stopped")),
-        })
-    }
-
-    fn id(&self, _: &Ctx) -> String {
-        match &self.end {
-            None => "run",
-            Some((Ok(_), ..)) => "run done",
-            Some((Err(End::Stopped), ..)) => "run stopped",
-            Some((Err(_), ..)) => "run failed",
-        }
-        .into()
-    }
-
     fn title(&self) -> String {
         match &self.end {
             None => String::new(),
@@ -707,7 +666,7 @@ impl Page for RunPage {
                     .as_ref()
                     .map(|a| a.name.as_str())
                     .unwrap_or_default();
-                // Unanswered, as an unattended run leaves it, skips the task.
+                // The task never runs on an empty answer.
                 if ctx.store.get(name).is_empty() {
                     crate::info!("{}: skipped", task.title);
                     self.marks[self.at] = Mark::Skipped;

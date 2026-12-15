@@ -61,10 +61,6 @@ impl Page for LogPage {
         t("Log")
     }
 
-    fn id(&self, _: &Ctx) -> String {
-        "log".into()
-    }
-
     fn draw(&mut self, area: Rect, buf: &mut Buffer, ctx: &mut Ctx) {
         self.detail.draw(area, buf, ctx);
     }

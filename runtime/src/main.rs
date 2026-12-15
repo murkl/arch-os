@@ -10,9 +10,7 @@ mod signals;
 mod spec;
 mod store;
 mod term;
-mod trace;
 mod ui;
-mod unattended;
 mod version;
 
 /// Every product file, keyed by its path relative to the product.

@@ -884,24 +884,6 @@ msgstr ""
 "\n"
 "Attiva dopo un riavvio."
 
-msgid "The answer file names no language."
-msgstr "Il file delle risposte non indica alcuna lingua."
-
-msgid "There is no answer file."
-msgstr "Non c'è nessun file delle risposte."
-
-msgid "{{name}} is not answered."
-msgstr "{{name}} non ha risposta."
-
-msgid "{{name}} is not set in the environment."
-msgstr "{{name}} non è impostato nell'ambiente."
-
-msgid "{{name}} is not one of the options."
-msgstr "{{name}} non è una delle opzioni."
-
-msgid "{{page}} needs a person at the keyboard."
-msgstr "{{page}} richiede una persona alla tastiera."
-
 msgid "The account to log in with."
 msgstr "L'account con cui accedere."
 

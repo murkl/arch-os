@@ -5,22 +5,18 @@
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 
-use crate::i18n::tf;
 use crate::script::Failure;
 use crate::ui::detail::{Act, Block, Detail, outcome};
 use crate::ui::{Ctx, Does, Flow, Key, Nav, Page};
 
 pub struct ResultPage {
-    id: String,
     title: String,
-    failed: bool,
     detail: Detail,
 }
 
 impl ResultPage {
     /// The last of `acts` leaves the page. The page opens on it, the log stands above it.
     pub fn new(
-        id: String,
         title: String,
         words: &str,
         failure: Option<&Failure>,
@@ -37,33 +33,13 @@ impl ResultPage {
         detail.stopped = Some(failure.is_some());
         detail.set(body, acts);
         detail.focus(last);
-        ResultPage {
-            id,
-            title,
-            failed: failure.is_some(),
-            detail,
-        }
+        ResultPage { title, detail }
     }
 }
 
 impl Page for ResultPage {
-    /// A report closes at once. Unattended, the log is the reader.
-    fn unattended(&mut self, ctx: &mut Ctx) -> Result<Flow, String> {
-        if self.failed {
-            return Err(tf(
-                "{{page}} needs a person at the keyboard.",
-                &[("page", &self.title)],
-            ));
-        }
-        Ok(self.detail.back(ctx).unwrap_or(Flow::Pop))
-    }
-
     fn title(&self) -> String {
         self.title.clone()
-    }
-
-    fn id(&self, _: &Ctx) -> String {
-        self.id.clone()
     }
 
     fn draw(&mut self, area: Rect, buf: &mut Buffer, ctx: &mut Ctx) {

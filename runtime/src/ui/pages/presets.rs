@@ -34,21 +34,8 @@ impl PresetsPage {
 }
 
 impl Page for PresetsPage {
-    /// Only shown without an answer file.
-    fn unattended(&mut self, _: &mut Ctx) -> Result<Flow, String> {
-        Err(crate::i18n::t("There is no answer file."))
-    }
-
     fn title(&self) -> String {
         t("Profile")
-    }
-
-    fn id(&self, _: &Ctx) -> String {
-        "presets".into()
-    }
-
-    fn focus(&self) -> Option<String> {
-        self.list.selected()?.id.map(|i| i.to_string())
     }
 
     fn draw(&mut self, area: Rect, buf: &mut Buffer, ctx: &mut Ctx) {

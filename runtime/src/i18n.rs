@@ -187,14 +187,6 @@ fn unquote(s: &str) -> String {
     out
 }
 
-/// Every translation, to check what the console has to draw.
-pub fn translations() -> Vec<&'static str> {
-    catalogs()
-        .iter()
-        .flat_map(|c| c.messages.values().copied())
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
