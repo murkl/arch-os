@@ -6,13 +6,6 @@
 
 <p><a href="https://github.com/murkl/arch-os/releases/latest"><img src="download.svg" alt="Download the latest ISO, for x86_64 with UEFI"></a></p>
 
-<p>
-  <sub><b>Requirements</b></sub>
-  <br>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="requirements/core-dark.svg"><img src="requirements/core-light.svg" alt="Core: Console, 2 GiB memory, 16 GiB disk"></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="requirements/desktop-dark.svg"><img src="requirements/desktop-light.svg" alt="Desktop: GNOME on Wayland, 4 GiB memory, 32 GiB disk"></picture>
-</p>
-
 **[➜ Reference](REFERENCE.md)** · **[➜ Contributing](CONTRIBUTING.md)** · **[➜ Telegram](https://t.me/archos_community)**
 
 <p>
@@ -43,7 +36,16 @@
 - Works offline until the next update
 - Resumable installation
 - Keyboard and time zone follow the language
-- English and German, [Adding a Language](CONTRIBUTING.md#adding-a-language)
+- English, German and Italian, [Adding a Language](CONTRIBUTING.md#adding-a-language)
+
+## Requirements
+
+| Profile | System | Memory | Disk |
+| --- | --- | --- | --- |
+| **Core** | Console | 2 GiB | 16 GiB |
+| **Desktop** | GNOME on Wayland | 4 GiB | 32 GiB |
+
+A 64-bit x86 machine with UEFI.
 
 ## Installation
 

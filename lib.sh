@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Sourced before every module script. Defines and exports, runs nothing on load: runtime/README.md
+# Sourced before every module script. Defines and exports, runs nothing on load: docs/CONTRIBUTING.md#scripts
 
 dry_run() { [ "$DRY_RUN" = "true" ]; }
 

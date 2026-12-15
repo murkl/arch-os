@@ -5,7 +5,7 @@
 /iso/download/
 /runtime/target/
 
-# Answers and log of a run started here: runtime/README.md
+# Answers and log of a run started here: docs/CONTRIBUTING.md#layout
 /*.conf
 /*.conf.answer
 /*.log
