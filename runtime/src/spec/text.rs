@@ -1,13 +1,36 @@
 //! Declared texts: paragraphs, and `{{NAME}}` placeholders filled from the answers.
 
-/// Joins the lines of each paragraph, so the text shown and its msgid match however the yaml
-/// wraps it.
-pub fn reflow(s: &str) -> String {
-    s.split("\n\n")
-        .map(|p| p.split_whitespace().collect::<Vec<_>>().join(" "))
-        .filter(|p| !p.is_empty())
-        .collect::<Vec<_>>()
-        .join("\n\n")
+use serde::Deserialize;
+
+/// A text of the yaml. The lines of each paragraph are joined, so the text shown and its msgid
+/// match however the yaml wraps it.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
+#[serde(from = "String")]
+pub struct Text(String);
+
+impl From<String> for Text {
+    fn from(s: String) -> Text {
+        let joined = s
+            .split("\n\n")
+            .map(|p| p.split_whitespace().collect::<Vec<_>>().join(" "))
+            .filter(|p| !p.is_empty())
+            .collect::<Vec<_>>();
+        Text(joined.join("\n\n"))
+    }
+}
+
+impl std::fmt::Display for Text {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::ops::Deref for Text {
+    type Target = str;
+
+    fn deref(&self) -> &str {
+        &self.0
+    }
 }
 
 /// The first paragraph, and the rest.
@@ -52,7 +75,7 @@ mod tests {
 
     #[test]
     fn reflows_paragraphs_and_fills_names() {
-        assert_eq!(reflow("A\n  b\n\n\n c\n"), "A b\n\nc");
+        assert_eq!(&*Text::from("A\n  b\n\n\n c\n".to_string()), "A b\n\nc");
         assert_eq!(
             split("Head\n\nBody one\n\nBody two"),
             ("Head", "Body one\n\nBody two")

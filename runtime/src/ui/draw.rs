@@ -322,29 +322,13 @@ pub fn paragraph(buf: &mut Buffer, area: Rect, y: u16, text: &str, style: Cell) 
     y
 }
 
-/// Centered spinner and title, with `under` below if given.
-pub fn waiting(buf: &mut Buffer, area: Rect, title: &str, under: Option<&str>, ctx: &Ctx) {
+/// Centered spinner and title.
+pub fn waiting(buf: &mut Buffer, area: Rect, title: &str, ctx: &Ctx) {
     let s = &ctx.style;
     let top = area.y + area.height.saturating_sub(4) / 2;
     center(buf, area, top, s.spinner(), s.bold(Tone::Accent), "");
-    center(
-        buf,
-        area,
-        top + 2,
-        title,
-        s.bold(Tone::Normal),
-        s.glyphs.ellipsis,
-    );
-    if let Some(under) = under {
-        center(
-            buf,
-            area,
-            top + 3,
-            under,
-            s.tone(Tone::Muted),
-            s.glyphs.ellipsis,
-        );
-    }
+    let mark = s.glyphs.ellipsis;
+    center(buf, area, top + 2, title, s.bold(Tone::Normal), mark);
 }
 
 #[cfg(test)]

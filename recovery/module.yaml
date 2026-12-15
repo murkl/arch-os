@@ -122,8 +122,7 @@ actions:
       No internet connection. Connect to Wi-Fi on the dashboard or plug in a
       cable.
     report: Recovery is up to date
-    on:
-      failure: [update-install]
+    on-failure: [update-install]
 
   # Opened where update found one and a network is up. Without one the update's
   # own error says what to do. An encrypted system is opened, since its keys

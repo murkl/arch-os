@@ -1,39 +1,42 @@
-//! One `when:` line: setting, `==` or `!=`, value. Every line must hold. There is no or, two
+//! A `when:` line: settings with `==` or `!=` and a value, joined by `and`. There is no or, two
 //! unrelated cases are two rows.
+
+use serde::Deserialize;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Condition {
     pub name: String,
-    pub equal: bool,
-    pub want: String,
+    equal: bool,
+    want: String,
 }
 
 impl Condition {
-    pub fn parse(s: &str) -> Result<Condition, String> {
-        let f: Vec<&str> = s.split_whitespace().collect();
-        if f.len() != 3 || (f[1] != "==" && f[1] != "!=") {
-            return Err(format!("{s:?} is not NAME == value or NAME != value"));
-        }
-        Ok(Condition {
-            name: f[0].to_string(),
-            equal: f[1] == "==",
-            want: f[2].trim_matches(['"', '\'']).to_string(),
-        })
-    }
-
-    pub fn holds_for(&self, value: &str) -> bool {
-        (value == self.want) == self.equal
-    }
-
     pub fn holds(&self, get: impl Fn(&str) -> String) -> bool {
-        self.holds_for(&get(&self.name))
+        (get(&self.name) == self.want) == self.equal
     }
 }
 
-impl std::fmt::Display for Condition {
-    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        let op = if self.equal { "==" } else { "!=" };
-        write!(f, "{} {op} {}", self.name, self.want)
+/// Every condition must hold.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq)]
+#[serde(try_from = "String")]
+pub struct When(pub Vec<Condition>);
+
+impl TryFrom<String> for When {
+    type Error = String;
+
+    fn try_from(s: String) -> Result<When, String> {
+        let one = |s: &str| match s.split_whitespace().collect::<Vec<_>>()[..] {
+            [name, op @ ("==" | "!="), want] => Ok(Condition {
+                name: name.to_string(),
+                equal: op == "==",
+                want: want.to_string(),
+            }),
+            _ => Err(format!("{s:?} is not NAME == value or NAME != value")),
+        };
+        s.split(" and ")
+            .map(one)
+            .collect::<Result<_, _>>()
+            .map(When)
     }
 }
 
@@ -43,12 +46,14 @@ mod tests {
 
     #[test]
     fn parses_and_holds() {
-        let c = Condition::parse("X_DESKTOP != none").unwrap();
-        assert_eq!(c.to_string(), "X_DESKTOP != none");
-        assert!(c.holds_for("gnome") && !c.holds_for("none"));
-        assert!(Condition::parse("X_DESKTOP = none").is_err());
-        assert!(Condition::parse("X_DESKTOP").is_err());
-        let eq = Condition::parse("A == 'x'").unwrap();
-        assert!(eq.holds(|_| "x".into()));
+        let when = When::try_from("X_DESKTOP != none and Y == true".to_string()).unwrap();
+        let [x, y] = &when.0[..] else {
+            panic!("{when:?}");
+        };
+        assert!(x.holds(|_| "gnome".into()) && !x.holds(|_| "none".into()));
+        assert!(y.holds(|_| "true".into()) && !y.holds(|_| "".into()));
+        for wrong in ["X_DESKTOP = none", "X_DESKTOP", "X == a b"] {
+            assert!(When::try_from(wrong.to_string()).is_err(), "{wrong}");
+        }
     }
 }

@@ -1,16 +1,16 @@
 //! Opened action: a page per input, confirmation, script run and report. On failure its
 //! fallback opens over its pages.
 
+use std::time::Duration;
+
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 
 use super::Then;
-use super::confirm::{Outcome, YesNoPage};
-use super::result::ResultPage;
+use super::message::{Act, MessagePage};
 use crate::i18n::t;
 use crate::script::{self, Event, Failure, Session};
-use crate::spec::{Action, Shell};
-use crate::ui::detail::Act;
+use crate::spec::{Action, LEAVE};
 use crate::ui::draw::waiting;
 use crate::ui::{Ctx, Data, Does, Flow, Key, Page};
 
@@ -22,148 +22,75 @@ pub fn open(ctx: &mut Ctx, action: &'static Action) -> Flow {
 /// Page of input `next`, each pushed on the one before, then the run. `depth` counts the pages
 /// before, so the run knows how many to pop.
 pub fn page(ctx: &Ctx, action: &'static Action, next: usize, depth: usize) -> Box<dyn Page> {
-    let mut i = next;
-    while i < action.inputs.len() && !ctx.store.applies(&action.inputs[i].when) {
-        i += 1;
-    }
-    if let Some(input) = action.inputs.get(i) {
+    let depth = depth + 1;
+    let mut inputs = action.inputs.iter().enumerate().skip(next);
+    if let Some((i, input)) = inputs.find(|(_, s)| ctx.store.applies(&s.when)) {
         let then = Then::Action {
             action,
             next: i + 1,
-            depth: depth + 1,
+            depth,
         };
-        if input.kind.secret() {
-            return Box::new(super::password::PasswordPage::new(input, then));
-        }
-        return Box::new(super::question::QuestionPage::setting(input, then));
+        return super::ask(input, then);
     }
-    if let Some(confirm) = &action.confirm {
-        let outcome = Outcome::Action {
-            action,
-            depth: depth + 1,
-        };
-        return Box::new(YesNoPage::new(&ctx.expand(&t(confirm)), false, outcome));
+    let Some(confirm) = &action.confirm else {
+        return Box::new(ActionPage::new(action, depth));
+    };
+    Box::new(MessagePage::ask(
+        &ctx.expand(&t(confirm)),
+        false,
+        move |yes, ctx| {
+            if yes {
+                return Flow::Replace(Box::new(ActionPage::new(action, depth)));
+            }
+            ctx.store.forget();
+            Flow::PopN(depth)
+        },
+    ))
+}
+
+/// The first fallback of an action this machine has, asked off the drawing thread. Asked anew:
+/// what the dashboard last saw may be older than a cable plugged in.
+pub fn fallback(
+    action: &'static Action,
+    ctx: &Ctx,
+) -> impl FnOnce() -> Option<&'static Action> + Send + 'static {
+    let env = ctx.env();
+    let named = ctx.module.named(&action.on_failure);
+    move || {
+        let has = |fb: &Action| fb.requires.iter().all(|c| script::guard(c, &env).is_ok());
+        named.into_iter().find(|fb| has(fb))
     }
-    Box::new(ActionPage::new(action, depth + 1))
 }
 
 pub struct ActionPage {
     action: &'static Action,
     /// Pages to pop on success, this one included.
     depth: usize,
-    started: bool,
     session: Option<Session>,
-    /// Result of a simulated or terminal run, applied on the next tick.
-    outcome: Option<Result<(), Failure>>,
-    /// The failure, while the fallbacks' requirements are asked.
-    failed: Option<Failure>,
 }
 
 impl ActionPage {
-    pub fn new(action: &'static Action, depth: usize) -> ActionPage {
+    fn new(action: &'static Action, depth: usize) -> ActionPage {
         ActionPage {
             action,
             depth,
-            started: false,
             session: None,
-            outcome: None,
-            failed: None,
         }
-    }
-
-    fn start(&mut self, ctx: &mut Ctx) {
-        self.started = true;
-        let step = ctx.step(&t(&self.action.title), true, self.action.run.clone());
-        let env = ctx.env();
-        if ctx.store.dry_run() {
-            crate::info!("action {}: simulated", self.action.id);
-            self.outcome = Some(Ok(()));
-        } else if self.action.tty {
-            // The UI yields the terminal while this step runs.
-            let job = Box::new(move || script::handover(&step, &env));
-            ctx.handover = Some((ctx.page_id(), job));
-        } else {
-            match script::start(step, &env, ctx.run_sink()) {
-                Ok(session) => self.session = Some(session),
-                Err(e) => {
-                    self.outcome = Some(Err(Failure::new(
-                        &ctx.step(&t(&self.action.title), true, self.action.run.clone()),
-                        e,
-                    )))
-                }
-            }
-        }
-    }
-
-    /// Success pops its pages or opens the report. Failure opens the fallback in its place, else
-    /// the failure page.
-    fn proceed(&mut self, result: Result<(), Failure>, ctx: &mut Ctx) -> Flow {
-        // Typed inputs are forgotten right after use, success or not.
-        ctx.store.forget();
-        self.session = None;
-        match result {
-            Ok(()) => {
-                crate::info!("action {}: done", self.action.id);
-                ctx.recheck.set(true);
-                let Some(report) = &self.action.report else {
-                    return Flow::PopN(self.depth);
-                };
-                // The report shows what the script wrote, so the answer file is reloaded first.
-                if let Err(e) = ctx.store.load() {
-                    crate::warn!("{}: {e}", ctx.store.path().display());
-                }
-                self.result(&ctx.expand(&t(report)), None)
-            }
-            Err(f) => {
-                crate::error!("{f}");
-                if let Some(words) = crate::ui::told(ctx.module, &self.action.errors, &f) {
-                    return self.result(&ctx.expand(&words), Some(&f));
-                }
-                // Asked now: what the dashboard last saw may be older than a cable plugged in.
-                let fallbacks: Vec<(&'static Action, Vec<Shell>)> = ctx
-                    .module
-                    .named(&self.action.on_failure)
-                    .into_iter()
-                    .map(|fb| (fb, fb.requires.clone()))
-                    .collect();
-                if fallbacks.is_empty() {
-                    return self.fail(f, ctx);
-                }
-                let env = ctx.env();
-                self.failed = Some(f);
-                ctx.spawn(move || {
-                    let has =
-                        |checks: &[Shell]| checks.iter().all(|c| script::guard(c, &env).is_ok());
-                    Data::Fallback(
-                        fallbacks
-                            .into_iter()
-                            .find(|(_, c)| has(c))
-                            .map(|(fb, _)| fb),
-                    )
-                });
-                Flow::Stay
-            }
-        }
-    }
-
-    /// The result in the action's own words, else the runtime's.
-    fn fail(&self, f: Failure, ctx: &Ctx) -> Flow {
-        let said = self.action.error.as_ref().map(|e| ctx.expand(&t(e)));
-        self.result(&said.unwrap_or_else(|| t("Failed")), Some(&f))
     }
 
     /// The result page, which leaves the whole chain the action opened.
     fn result(&self, words: &str, failure: Option<&Failure>) -> Flow {
         let depth = self.depth;
-        let leave = match failure {
-            None => Act::new(t("Continue"), move |_| Flow::PopN(depth)).does(Does::Continue),
-            Some(_) => Act::new(t("Back"), move |_| Flow::PopN(depth)).does(Does::Back),
+        let (label, does) = match failure {
+            None => (t("Continue"), Does::Continue),
+            Some(_) => (t("Back"), Does::Back),
         };
-        Flow::Replace(Box::new(ResultPage::new(
+        Flow::Replace(Box::new(MessagePage::result(
             t(&self.action.title),
             words,
             failure,
-            vec![leave],
+            Vec::new(),
+            vec![Act::new(label, move |_| Flow::PopN(depth)).does(does)],
         )))
     }
 }
@@ -173,11 +100,21 @@ impl Page for ActionPage {
         t(&self.action.title)
     }
 
-    fn draw(&mut self, area: Rect, buf: &mut Buffer, ctx: &mut Ctx) {
-        if !self.started {
-            self.start(ctx);
+    fn opened(&mut self, ctx: &mut Ctx) -> Flow {
+        let step = ctx.step(&t(&self.action.title), true, self.action.run.clone());
+        if self.action.tty && !ctx.store.dry_run() {
+            // The UI yields the terminal while this step runs.
+            let env = ctx.env();
+            let job = Box::new(move || script::handover(&step, &env));
+            ctx.handover = Some((ctx.page_id(), job));
+        } else {
+            self.session = ctx.run(step, ctx.env(), Duration::ZERO);
         }
-        waiting(buf, area, &t(&self.action.title), None, ctx);
+        Flow::Stay
+    }
+
+    fn draw(&mut self, area: Rect, buf: &mut Buffer, ctx: &mut Ctx) {
+        waiting(buf, area, &t(&self.action.title), ctx);
     }
 
     fn hints(&self, _: &Ctx) -> Vec<(&'static str, Does)> {
@@ -191,36 +128,52 @@ impl Page for ActionPage {
         }
     }
 
-    fn run(&mut self, event: Event, _: &mut Ctx) -> Flow {
-        if let Event::Exit(result) = event {
-            self.outcome = Some(result);
+    /// Success pops the action's pages or opens the report. Failure opens the fallback in its
+    /// place, else the failure page.
+    fn run(&mut self, event: Event, ctx: &mut Ctx) -> Flow {
+        let Event::Exit(result) = event else {
+            return Flow::Stay;
+        };
+        // Typed inputs are forgotten right after use, success or not.
+        ctx.store.forget();
+        self.session = None;
+        let Err(f) = result else {
+            crate::info!("action {}: done", self.action.id);
+            // The machine goes down, and the program with it.
+            if LEAVE.contains(&self.action.id.as_str()) {
+                return Flow::Quit;
+            }
+            ctx.recheck.set(true);
+            let Some(report) = &self.action.report else {
+                return Flow::PopN(self.depth);
+            };
+            // The report shows what the script wrote, so the answer file is reloaded first.
+            if let Err(e) = ctx.store.load() {
+                crate::warn!("{}: {e}", ctx.store.path().display());
+            }
+            return self.result(&ctx.expand(&t(report)), None);
+        };
+        crate::error!("{f}");
+        if let Some(words) = ctx.told(&self.action.errors, &f) {
+            return self.result(&words, Some(&f));
         }
+        let fallback = fallback(self.action, ctx);
+        ctx.spawn(move || Data::Fallback(Box::new(f), fallback()));
         Flow::Stay
     }
 
     fn data(&mut self, data: Data, ctx: &mut Ctx) -> Flow {
-        match (data, self.failed.take()) {
-            (Data::Done(result), failed) => {
-                self.failed = failed;
-                self.outcome = Some(result.map_err(|f| *f));
-                Flow::Stay
-            }
-            (Data::Fallback(Some(fallback)), Some(_)) => {
+        match data {
+            Data::Fallback(_, Some(fallback)) => {
                 crate::info!("action {}: opens {}", self.action.id, fallback.id);
                 Flow::Replace(page(ctx, fallback, 0, self.depth - 1))
             }
-            (Data::Fallback(None), Some(f)) => self.fail(f, ctx),
-            (_, failed) => {
-                self.failed = failed;
-                Flow::Stay
+            // In the action's own words, else the runtime's.
+            Data::Fallback(f, None) => {
+                let said = self.action.error.as_ref().map(|e| ctx.expand(&t(e)));
+                self.result(&said.unwrap_or_else(|| t("Failed")), Some(&f))
             }
-        }
-    }
-
-    fn tick(&mut self, ctx: &mut Ctx) -> Flow {
-        match self.outcome.take() {
-            Some(result) => self.proceed(result, ctx),
-            None => Flow::Stay,
+            _ => Flow::Stay,
         }
     }
 
@@ -232,8 +185,8 @@ impl Page for ActionPage {
         self.session.is_some()
     }
 
-    fn stop(&mut self, _: &mut Ctx) -> Option<Session> {
-        self.session.take()
+    fn stop(&mut self, _: &mut Ctx) -> (Option<Session>, Flow) {
+        (self.session.take(), Flow::Stay)
     }
 
     fn animating(&self, _: &Ctx) -> bool {

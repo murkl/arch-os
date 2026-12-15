@@ -55,9 +55,9 @@ A folder with a `module.yaml` is a module: `arch-os installer` opens it and writ
 | Key | Description |
 | --- | --- |
 | `title` | **Required.** Name in the path |
-| `start` | Title of the row that starts the work |
+| `start` | **Required.** Title of the row that starts the work |
 | `requires` | Actions that must say yes before anything else. Skipped on a dry run |
-| `presets` | Profiles, offered while there are no answers. Each fills in `values` |
+| `presets` | Profiles, offered while there are no answers. Each has `title` and `description` and fills in `values` |
 | `settings` | Questions under their dashboard headings. **[➜ Settings](#settings)** |
 | `derived` | Variables read off the machine by a function, never asked or stored |
 | `dashboard` | **Required.** Rows in order: `start`, `settings`, `reset` or an action |
@@ -79,7 +79,7 @@ A setting is one question and one environment variable. Settings are asked in fi
 | `type` | **Required.** `text`, `bool`, `list`, `open-list` with a row for an own entry, `password` typed once, `new-password` typed twice |
 | `title` | **Required.** The question and its dashboard row |
 | `description` | Purpose of the value |
-| `when` | `VAR == value` or `VAR != value`, one or several, all must hold |
+| `when` | `VAR == value` or `VAR != value`, several joined by `and` |
 | `first` | Asked right after the language, before `requires` |
 | `optional` | An empty answer counts |
 | `options` | A list, or a function printing one per line. `value<TAB>label` stores the value and shows the label |
@@ -123,7 +123,7 @@ A setting is one question and one environment variable. Settings are asked in fi
 | `error` | Meaning of a no |
 | `errors` | Text for each status its function stops with |
 | `report` | Its page after running |
-| `on: failure` | Actions opened on a no, the first one available |
+| `on-failure` | Actions opened on a no, the first one available |
 
 `restart` and `shutdown` are the rows on the way out, `chroot` the row under a finished run.
 

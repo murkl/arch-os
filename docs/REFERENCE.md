@@ -14,6 +14,8 @@ The ISO is a hybrid image, so any USB writer works. It boots into the Installer 
 
 When the interface stops, tty1 returns to a root login and nothing restarts it. `journalctl -b -u arch-os` names the reason.
 
+On the ISO and in the Recovery a closed lid, the sleep keys and the power button do nothing. Holding the power button turns the machine off.
+
 ### Keys
 
 Each page names its keys in the footer.

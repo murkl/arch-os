@@ -17,6 +17,7 @@ use std::sync::OnceLock;
 
 use crate::i18n::t;
 use crate::spec::{self, Shell};
+use crate::store::quote;
 
 static DIR: OnceLock<Result<PathBuf, String>> = OnceLock::new();
 
@@ -95,10 +96,6 @@ fn lib() -> Result<String, String> {
     Ok(path(spec::LIB)?.display().to_string())
 }
 
-fn quote(s: &str) -> String {
-    format!("'{}'", s.replace('\'', r"'\''"))
-}
-
 /// A declared shell as one shell expression.
 fn piece(shell: &Shell) -> Result<String, String> {
     Ok(match shell {
@@ -174,49 +171,6 @@ fn bash(
 fn detached(cmd: &mut Command) -> &mut Command {
     // SAFETY: setsid is async-signal-safe.
     unsafe { cmd.pre_exec(|| rustix::process::setsid().map(drop).map_err(Into::into)) }
-}
-
-/// Blocks shutdown and sleep through logind while alive, so a closed lid never suspends a run
-/// halfway. The lock also ends with this process if it exits without dropping it.
-pub struct Hold(rustix::process::Pid);
-
-impl Drop for Hold {
-    fn drop(&mut self) {
-        let _ = rustix::process::kill_process_group(self.0, rustix::process::Signal::TERM);
-    }
-}
-
-/// None where logind does not answer, as in a container.
-pub fn hold(who: &str, why: &str) -> Option<Hold> {
-    let quiet = || {
-        let mut cmd = Command::new("systemd-inhibit");
-        cmd.stdin(std::process::Stdio::null())
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null());
-        cmd
-    };
-    if !quiet().arg("--list").status().is_ok_and(|s| s.success()) {
-        crate::info!("no logind to hold shutdown and sleep off");
-        return None;
-    }
-    let mut cmd = quiet();
-    cmd.args([
-        "--what=shutdown:sleep",
-        "--mode=block",
-        &format!("--who={who}"),
-        &format!("--why={why}"),
-        "tail",
-        &format!("--pid={}", std::process::id()),
-        "-f",
-        "/dev/null",
-    ]);
-    match detached(&mut cmd).spawn() {
-        Ok(child) => rustix::process::Pid::from_raw(child.id() as i32).map(Hold),
-        Err(e) => {
-            crate::warn!("systemd-inhibit: {e}");
-            None
-        }
-    }
 }
 
 /// The last stderr lines of a snippet, or its status.
@@ -524,35 +478,6 @@ mod tests {
             (f.line, f.command.as_str(), f.code, f.deliberate),
             (2, "false", 1, false)
         );
-    }
-
-    /// Skipped where logind does not answer, as in a container.
-    #[test]
-    fn a_hold_holds_until_it_is_dropped() {
-        let who = format!("rt-test-{}", std::process::id());
-        let listed = || {
-            Command::new("systemd-inhibit")
-                .arg("--list")
-                .output()
-                .ok()
-                .filter(|o| o.status.success())
-                .map(|o| String::from_utf8_lossy(&o.stdout).contains(&who))
-        };
-        let Some(false) = listed() else {
-            eprintln!("no logind here: nothing held, nothing checked");
-            return;
-        };
-        let until = |want: bool| {
-            let deadline = std::time::Instant::now() + Duration::from_secs(10);
-            while listed() != Some(want) {
-                assert!(std::time::Instant::now() < deadline, "never {want}");
-                std::thread::sleep(Duration::from_millis(50));
-            }
-        };
-        let held = hold(&who, "a test").expect("logind answered");
-        until(true);
-        drop(held);
-        until(false);
     }
 
     #[test]

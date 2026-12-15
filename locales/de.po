@@ -143,9 +143,6 @@ msgstr "Kein Terminal verfügbar."
 msgid "Invalid format."
 msgstr "Ungültiges Format."
 
-msgid "Not one of the options."
-msgstr "Steht nicht zur Auswahl."
-
 msgid "This password was not accepted."
 msgstr "Dieses Passwort wurde nicht angenommen."
 

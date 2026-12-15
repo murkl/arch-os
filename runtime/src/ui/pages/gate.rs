@@ -7,7 +7,7 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 
 use crate::i18n::t;
-use crate::spec::{Action, Shell};
+use crate::spec::Action;
 use crate::ui::draw::{paragraph, put, waiting};
 use crate::ui::pages::Then;
 use crate::ui::{Ctx, Data, Does, Flow, Key, Nav, Page, Tone};
@@ -33,10 +33,9 @@ pub struct GatePage {
 
 pub struct Said {
     round: u64,
-    yes: bool,
-    fallback: Option<&'static Action>,
-    /// The check's own words on a no, for the log. The page shows the module's.
-    why: String,
+    /// On a no the check's own words for the log, the page shows the module's, and the fallback
+    /// this machine has.
+    no: Option<(String, Option<&'static Action>)>,
 }
 
 impl GatePage {
@@ -64,35 +63,13 @@ impl GatePage {
         let round = self.round;
         let action = self.action(ctx);
         let env = ctx.env();
-        let fallbacks: Vec<(&'static Action, Vec<Shell>)> = ctx
-            .module
-            .named(&action.on_failure)
-            .into_iter()
-            .map(|fb| (fb, fb.requires.clone()))
-            .collect();
-        let run = action.run.clone();
+        let fallback = super::action::fallback(action, ctx);
         ctx.spawn(move || {
-            let why = match crate::script::guard(&run, &env) {
-                Ok(()) => {
-                    return Said {
-                        round,
-                        yes: true,
-                        fallback: None,
-                        why: String::new(),
-                    };
-                }
-                Err(why) => why,
-            };
-            let fallback = fallbacks
-                .into_iter()
-                .find(|(_, checks)| checks.iter().all(|c| crate::script::guard(c, &env).is_ok()))
-                .map(|(fb, _)| fb);
-            Said {
+            let no = crate::script::guard(&action.run, &env).err();
+            Data::Said(Said {
                 round,
-                yes: false,
-                fallback,
-                why,
-            }
+                no: no.map(|why| (why, fallback())),
+            })
         });
     }
 }
@@ -102,14 +79,16 @@ impl Page for GatePage {
         String::new()
     }
 
+    fn opened(&mut self, ctx: &mut Ctx) -> Flow {
+        self.check(ctx);
+        Flow::Stay
+    }
+
     fn draw(&mut self, area: Rect, buf: &mut Buffer, ctx: &mut Ctx) {
-        if self.round == 0 {
-            self.check(ctx);
-        }
         let s = ctx.style;
         let action = self.action(ctx);
         let Some(fallback) = &self.refused else {
-            waiting(buf, area, &t(&action.title), None, ctx);
+            waiting(buf, area, &t(&action.title), ctx);
             return;
         };
         let why = ctx.expand(&t(action.error.as_deref().unwrap_or_default()));
@@ -163,7 +142,7 @@ impl Page for GatePage {
             return Flow::Stay;
         }
         self.checking = false;
-        if said.yes {
+        let Some((why, fallback)) = said.no else {
             self.refused = None;
             self.opened = false;
             if self.at + 1 < ctx.module.requires.len() {
@@ -172,15 +151,12 @@ impl Page for GatePage {
                 return Flow::Stay;
             }
             ctx.gated = true;
-            return match super::after(&self.then, ctx) {
-                Flow::Push(page) => Flow::Replace(page),
-                flow => flow,
-            };
-        }
-        crate::info!("{} said no: {}", self.action(ctx).id, said.why);
-        self.refused = Some(said.fallback);
+            return super::after(&self.then, ctx).in_place();
+        };
+        crate::info!("{} said no: {why}", self.action(ctx).id);
+        self.refused = Some(fallback);
         // A fallback with questions opens at once. One that would run waits for enter as consent.
-        if let Some(fb) = said.fallback
+        if let Some(fb) = fallback
             && !self.opened
             && !fb.inputs.is_empty()
         {

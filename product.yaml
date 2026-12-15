@@ -45,8 +45,7 @@ actions:
         title: Network
         options: options_wifi_networks()
     run: join_wifi()
-    on:
-      failure: [wifi-passphrase]
+    on-failure: [wifi-passphrase]
 
   wifi-passphrase:
     title: Connect to Wi-Fi

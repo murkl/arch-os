@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use crate::i18n::t;
-use crate::spec::{self, Kind, Module, Preset, Setting};
+use crate::spec::{self, Kind, Module, Options, Preset, Setting};
 
 /// An answer that picks nothing.
 pub const DASH: &str = "—";
@@ -17,21 +17,14 @@ pub struct Store {
     log: PathBuf,
     dry_run: bool,
     pub language: String,
-    /// Answers a reread list no longer offers, with the value it rejected.
-    unoffered: BTreeMap<String, String>,
 }
 
 impl Store {
     /// Answer file and log in `dir`, named after the module.
     pub fn new(module: &'static Module, dir: &Path, dry_run: bool) -> Store {
         let mut values = BTreeMap::new();
-        for s in &module.settings {
+        for s in module.questions() {
             values.insert(s.name.clone(), s.default.clone());
-        }
-        for a in &module.actions {
-            for s in &a.inputs {
-                values.insert(s.name.clone(), s.default.clone());
-            }
         }
         Store {
             module,
@@ -40,7 +33,6 @@ impl Store {
             log: dir.join(format!("{}.log", module.id)),
             dry_run,
             language: String::new(),
-            unoffered: BTreeMap::new(),
         }
     }
 
@@ -79,7 +71,7 @@ impl Store {
     }
 
     /// Every condition holds for the answers as they are.
-    pub fn applies(&self, when: &[spec::Condition]) -> bool {
+    pub fn applies(&self, when: &spec::When) -> bool {
         self.module.holds(when, &self.getter())
     }
 
@@ -126,7 +118,7 @@ impl Store {
             if s.kind.secret() {
                 continue;
             }
-            if s.group != group {
+            if *s.group != *group {
                 group = &s.group;
                 if !group.is_empty() {
                     out += &format!("\n# {}\n", t(group));
@@ -143,7 +135,6 @@ impl Store {
         for s in &self.module.settings {
             self.values.insert(s.name.clone(), s.default.clone());
         }
-        self.unoffered.clear();
         match std::fs::remove_file(&self.path) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
             _ => Ok(()),
@@ -208,41 +199,16 @@ impl Store {
             .collect()
     }
 
-    /// The reread list no longer offers the current answer.
-    pub fn unoffer(&mut self, name: &str) {
-        self.unoffered
-            .insert(name.to_string(), self.get(name).to_string());
-    }
-
-    pub fn reoffer(&mut self, name: &str) {
-        self.unoffered.remove(name);
-    }
-
-    /// The value a reread list turned down for the answer.
-    pub fn turned(&self, name: &str) -> Option<&str> {
-        self.unoffered.get(name).map(String::as_str)
-    }
-
     /// The error for an invalid value. Typed and hand-edited values follow the same rules.
     pub fn invalid(&self, s: &Setting, value: &str) -> Option<String> {
         if value.is_empty() {
             return (!s.optional).then(|| why(s));
         }
-        if self
-            .unoffered
-            .get(&s.name)
-            .is_some_and(|turned| turned == value)
-        {
-            return Some(match &s.error {
-                Some(e) => t(e),
-                None => t("Not one of the options."),
-            });
-        }
-        let allowed = match s.kind {
-            Kind::Bool => value == spec::TRUE || value == spec::FALSE,
+        let allowed = match (s.kind, &s.options) {
+            (Kind::Bool, _) => value == spec::TRUE || value == spec::FALSE,
             // A custom entry is what an open list is for.
-            Kind::OpenList => true,
-            _ if !s.options.is_empty() => s.options.iter().any(|o| o == value),
+            (Kind::OpenList, _) => true,
+            (_, Options::Listed(options)) => options.iter().any(|o| o == value),
             _ => true,
         };
         (!allowed || !s.matches(value)).then(|| why(s))
@@ -258,23 +224,8 @@ impl Store {
 
     /// Clears the passwords, so none stays in memory after the run that needed it.
     pub fn forget(&mut self) {
-        for name in self.module.declared() {
-            let secret = self
-                .module
-                .setting(name)
-                .map(|s| s.kind.secret())
-                .or_else(|| {
-                    self.module
-                        .actions
-                        .iter()
-                        .flat_map(|a| &a.inputs)
-                        .find(|s| s.name == name)
-                        .map(|s| s.kind.secret())
-                })
-                .unwrap_or(false);
-            if secret {
-                self.values.insert(name.to_string(), String::new());
-            }
+        for s in self.module.questions().filter(|s| s.kind.secret()) {
+            self.values.remove(&s.name);
         }
     }
 }

@@ -6,7 +6,7 @@ use ratatui::layout::Rect;
 
 use super::Then;
 use crate::i18n::t;
-use crate::spec::{self, Filter, Kind, Setting};
+use crate::spec::{self, Filter, Kind, Options, Setting};
 use crate::store::label;
 use crate::ui::draw::{paragraph, put, wrap};
 use crate::ui::input::Input;
@@ -28,12 +28,12 @@ pub fn answers(s: &'static Setting, ctx: &Ctx) -> impl FnOnce() -> Answers + Sen
     let name = &s.name;
     move || {
         let mut failed = None;
-        let options = match (s.kind, &s.options_from) {
+        let options = match (s.kind, &s.options) {
             (Kind::Bool, _) => vec![
                 (spec::TRUE.into(), label(spec::TRUE)),
                 (spec::FALSE.into(), label(spec::FALSE)),
             ],
-            (_, Some(shell)) => match crate::script::lines(shell, &env) {
+            (_, Options::From(shell)) => match crate::script::lines(shell, &env) {
                 Ok(lines) => lines
                     .into_iter()
                     .map(|l| match l.split_once('\t') {
@@ -47,7 +47,8 @@ pub fn answers(s: &'static Setting, ctx: &Ctx) -> impl FnOnce() -> Answers + Sen
                     Vec::new()
                 }
             },
-            _ => s.options.iter().map(|o| (o.clone(), label(o))).collect(),
+            (_, Options::Listed(list)) => list.iter().map(|o| (o.clone(), label(o))).collect(),
+            (_, Options::None) => Vec::new(),
         };
         let prefill = match &s.prefill {
             Some(shell) => crate::script::run(shell, &env).unwrap_or_else(|e| {
@@ -76,13 +77,11 @@ pub struct QuestionPage {
     /// Asked by a run: never checked or saved, and leaving it stops the run.
     asked: bool,
     then: Then,
-    loaded: Option<Answers>,
     list: Option<List<Choice>>,
     input: Option<Input>,
     problem: Option<String>,
     /// The answer where it is none of the list's options, for the custom entry's box.
     own: String,
-    started: bool,
 }
 
 impl QuestionPage {
@@ -91,36 +90,26 @@ impl QuestionPage {
             setting,
             asked: false,
             then,
-            loaded: None,
             list: None,
             input: None,
             problem: None,
             own: String::new(),
-            started: false,
         }
     }
 
     /// A run's question, with its answers already read.
-    pub fn ask(setting: &'static Setting, answers: Answers) -> QuestionPage {
+    pub fn ask(setting: &'static Setting, answers: Answers, ctx: &Ctx) -> QuestionPage {
         let mut page = QuestionPage::setting(setting, Then::Pop);
         page.asked = true;
-        page.started = true;
-        page.loaded = Some(answers);
+        page.arrange(answers, ctx);
         page
     }
 
-    /// Once answers are read: a list on the current answer or the suggestion, or a text box holding
-    /// it.
-    fn arrange(&mut self, ctx: &mut Ctx) {
-        let Some(answers) = &self.loaded else { return };
+    /// A list on the current answer or the suggestion, or a text box holding it.
+    fn arrange(&mut self, answers: Answers, ctx: &Ctx) {
         let s = self.setting;
         let mut current = ctx.store.get(&s.name).to_string();
         if !self.asked {
-            // The list just read counts: it takes back what an earlier one turned down.
-            let listed = |value: &str| answers.options.iter().any(|(v, _)| v == value);
-            if listed(&current) || ctx.store.turned(&s.name).is_some_and(listed) {
-                ctx.store.reoffer(&s.name);
-            }
             // An invalid answer is why the question is asked again, so the error shows at once. A
             // list then opens on its suggestion, a box keeps its text. Options that could not be
             // read say why, instead of leaving a box that looks intended.
@@ -174,7 +163,10 @@ impl QuestionPage {
         }
         ctx.store.set(&s.name, &value);
         crate::info!("{}: {value}", s.name);
-        if !self.asked {
+        if self.asked {
+            // An empty answer picks nothing to do.
+            ctx.answered = Some(!value.is_empty());
+        } else {
             // Applied before the next page, as the console keymap must hold for the next key.
             let _ = ctx.apply(s);
             ctx.save();
@@ -189,14 +181,15 @@ impl Page for QuestionPage {
         t(&self.setting.title)
     }
 
+    fn opened(&mut self, ctx: &mut Ctx) -> Flow {
+        if !self.asked {
+            let answers = answers(self.setting, ctx);
+            ctx.spawn(move || Data::Answers(answers()));
+        }
+        Flow::Stay
+    }
+
     fn draw(&mut self, area: Rect, buf: &mut Buffer, ctx: &mut Ctx) {
-        if !self.started {
-            self.started = true;
-            ctx.spawn(answers(self.setting, ctx));
-        }
-        if self.loaded.is_some() && self.list.is_none() && self.input.is_none() {
-            self.arrange(ctx);
-        }
         let s = ctx.style;
         let mut y = area.y;
         let description = t(&self.setting.description);
@@ -312,9 +305,9 @@ impl Page for QuestionPage {
         }
     }
 
-    fn data(&mut self, data: Data, _: &mut Ctx) -> Flow {
+    fn data(&mut self, data: Data, ctx: &mut Ctx) -> Flow {
         if let Data::Answers(answers) = data {
-            self.loaded = Some(answers);
+            self.arrange(answers, ctx);
         }
         Flow::Stay
     }
@@ -324,7 +317,7 @@ impl Page for QuestionPage {
     }
 
     fn animating(&self, _: &Ctx) -> bool {
-        self.loaded.is_none()
+        self.list.is_none() && self.input.is_none()
     }
 
     fn holds(&self) -> bool {
