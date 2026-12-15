@@ -66,8 +66,7 @@ fi
 
 # The loader too, which a full partition or a cleaning firmware may remove.
 # Installed from the live system as the Installer does, signed at its source by
-# sbctl. A firmware refusing its entry still starts the fallback path, which
-# test.sh checks.
+# sbctl. A firmware refusing its entry still starts the fallback path.
 bootctl --root="$MNT" --esp-path=/boot --variables=yes --graceful install
 
 boot_entries "$MNT" "$kind" "$cmdline"

@@ -1,5 +1,4 @@
-//! Failed optional tasks and failed tests of a finished run. Each row opens the failure like a
-//! stopped run's.
+//! Failed optional tasks of a finished run. Each row opens the failure like a stopped run's.
 
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -38,7 +37,7 @@ impl ResultsPage {
 
 impl Page for ResultsPage {
     fn title(&self) -> String {
-        t("Test results")
+        t("Failed tasks")
     }
 
     fn id(&self, _: &Ctx) -> String {

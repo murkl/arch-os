@@ -122,8 +122,8 @@ msgstr "Riavvia questo programma. Tutte le risposte vengono conservate."
 msgid "Task"
 msgstr "Task"
 
-msgid "Test results"
-msgstr "Risultati dei test"
+msgid "Failed tasks"
+msgstr "Task non riusciti"
 
 msgid "The error is dismissed. The log is kept."
 msgstr "L'errore viene chiuso. Il registro resta conservato."
@@ -211,9 +211,6 @@ msgstr "{{at}} di {{of}}"
 
 msgid "{{n}} of {{of}} optional tasks failed"
 msgstr "{{n}} task facoltativi su {{of}} non riusciti"
-
-msgid "{{n}} of {{of}} tests passed"
-msgstr "{{n}} test su {{of}} superati"
 
 msgid "Online"
 msgstr "Online"
