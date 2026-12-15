@@ -377,10 +377,6 @@ confirm: |
 
   All data on the disk is erased. An internet connection is required throughout.
 
-# installer.sh repeats the run from a live system, so its head checks that and
-# the disk before the passwords.
-script: script_head()
-
 # In run order. A task the system works without allows failure, so a package
 # Arch drops costs that task, not the installation.
 tasks:
@@ -571,9 +567,9 @@ tasks:
         Clear the keys in the firmware settings, then run sudo sbctl
         enroll-keys -m -f.
 
-  # Last, so the log and the script are complete.
+  # Last, so the log is complete.
   copy-config:
-    title: Copy the answers, the log and the script into the system
+    title: Copy the answers and the log into the system
 
 report: |
   Arch OS installed

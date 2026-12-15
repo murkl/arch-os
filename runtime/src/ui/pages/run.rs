@@ -11,11 +11,10 @@ use ratatui::layout::Rect;
 use super::confirm::YesNoPage;
 use super::question::{self, QuestionPage};
 use crate::i18n::{t, tf};
-use crate::record::{self, Record};
 use crate::script::{self, Event, Failure, Session};
-use crate::spec::{self, Task};
+use crate::spec::Task;
 use crate::ui::detail::{Act, Block, Detail, mark, words};
-use crate::ui::draw::{cut, put, width, wrap};
+use crate::ui::draw::{cut, put, wrap};
 use crate::ui::list::Lead;
 use crate::ui::{Ctx, Data, Does, Flow, Key, Nav, Page, Tone};
 
@@ -73,24 +72,16 @@ fn task_env(task: &Task, ctx: &Ctx) -> Vec<(String, String)> {
     env
 }
 
-/// What tab shows: the running task, the command it recorded last, and the output since.
+/// What tab shows: the running task and its output.
 #[derive(Default)]
 struct Section {
     title: String,
-    command: Option<String>,
     lines: VecDeque<String>,
     /// The line being redrawn in place.
     drawing: Option<String>,
 }
 
 impl Section {
-    /// The output starts over under `command`.
-    fn begin(&mut self, command: String) {
-        self.command = Some(command);
-        self.lines.clear();
-        self.drawing = None;
-    }
-
     fn keep(&mut self, line: String) {
         if self.lines.len() == KEPT {
             self.lines.pop_front();
@@ -99,78 +90,23 @@ impl Section {
         self.drawing = None;
     }
 
-    /// The command boxed with the title in its top border, or the title alone, then after a blank
-    /// row the newest output lines that fit with the redrawn line last. Long lines wrap. The box
-    /// takes at most half the area, so the output keeps the other half.
+    /// The title, then after a blank row the newest output lines that fit with the redrawn line
+    /// last. Long lines wrap.
     fn draw(&self, area: Rect, buf: &mut Buffer, ctx: &Ctx) {
         let s = &ctx.style;
-        let g = s.glyphs;
         if area.height == 0 {
             return;
         }
         let w = usize::from(area.width);
-        let mut y = area.y;
-        // A box needs its borders and one cell inside.
-        if let Some(command) = &self.command
-            && area.height >= 3
-            && area.width >= 5
-        {
-            let room = w.saturating_sub(4);
-            let most = usize::from(area.height / 2).saturating_sub(2).max(1);
-            let mut rows = wrap(command.trim_end(), room);
-            if rows.len() > most {
-                rows.truncate(most);
-                let last = rows.pop().unwrap_or_default() + g.ellipsis;
-                rows.push(cut(&last, room, g.ellipsis));
-            }
-            let title = cut(&self.title, w.saturating_sub(6), g.ellipsis);
-            let rest = format!(
-                " {}{}",
-                g.rule.repeat(w.saturating_sub(5 + width(&title))),
-                g.corners[1]
-            );
-            let head = format!("{}{} ", g.corners[0], g.rule);
-            let x = put(buf, area.x, y, &head, area.width, s.tone(Tone::Muted));
-            let x = put(
-                buf,
-                x,
-                y,
-                &title,
-                area.right().saturating_sub(x),
-                s.bold(Tone::Normal),
-            );
-            put(
-                buf,
-                x,
-                y,
-                &rest,
-                area.right().saturating_sub(x),
-                s.tone(Tone::Muted),
-            );
-            for row in &rows {
-                y += 1;
-                put(buf, area.x, y, g.side, 1, s.tone(Tone::Muted));
-                put(buf, area.x + 2, y, row, room as u16, s.tone(Tone::Normal));
-                put(buf, area.right() - 1, y, g.side, 1, s.tone(Tone::Muted));
-            }
-            y += 1;
-            let bottom = format!(
-                "{}{}{}",
-                g.corners[2],
-                g.rule.repeat(w.saturating_sub(2)),
-                g.corners[3]
-            );
-            put(buf, area.x, y, &bottom, area.width, s.tone(Tone::Muted));
-        } else {
-            put(
-                buf,
-                area.x,
-                y,
-                &cut(&self.title, w, g.ellipsis),
-                area.width,
-                s.bold(Tone::Normal),
-            );
-        }
+        let y = area.y;
+        put(
+            buf,
+            area.x,
+            y,
+            &cut(&self.title, w, s.glyphs.ellipsis),
+            area.width,
+            s.bold(Tone::Normal),
+        );
         let top = y + 2;
         let height = usize::from(area.bottom().saturating_sub(top));
         let mut rows = Vec::new();
@@ -194,8 +130,6 @@ pub struct RunPage {
     phase: Phase,
     pushed: Pushed,
     session: Option<Session>,
-    /// The run as a script, where the module keeps one.
-    record: Option<Record>,
     /// Inhibits shutdown and sleep while the tasks run.
     hold: Option<script::Hold>,
     section: Section,
@@ -232,7 +166,6 @@ impl RunPage {
             phase: Phase::Ask,
             pushed: Pushed::None,
             session: None,
-            record: None,
             hold: None,
             section: Section::default(),
             text: false,
@@ -298,40 +231,6 @@ impl RunPage {
         self.phase = Phase::Ask;
     }
 
-    /// The script's head, before any task. A failing `script` function ends the run there, since
-    /// the commands would follow without its checks. A dry run records nothing.
-    fn begin_script(&mut self, ctx: &mut Ctx) {
-        let Some(shell) = &ctx.module.script else {
-            return;
-        };
-        if ctx.store.dry_run() {
-            return;
-        }
-        let lines = match script::run(shell, &ctx.env()) {
-            Ok(lines) => lines,
-            Err(e) => {
-                let f = Failure::new(&ctx.step("script", false, shell.clone()), e);
-                self.finish(Err(End::Broke(f)), ctx);
-                return;
-            }
-        };
-        let path = ctx.store.script();
-        let file = path.file_name().unwrap_or_default().to_string_lossy();
-        let confirm = ctx
-            .module
-            .confirm
-            .as_deref()
-            .map(|c| spec::text::expand(c, |name| ctx.store.get(name).to_string()));
-        let head = record::head(
-            &format!("{} {}", ctx.product_title(), ctx.module.title),
-            &file,
-            &lines,
-            &ctx.store.secrets(),
-            confirm.as_deref(),
-        );
-        self.record = Some(Record::new(path, head));
-    }
-
     /// Runs the current task in the background, or only shows it briefly on a dry run.
     fn start(&mut self, ctx: &mut Ctx) -> Flow {
         let task = self.task();
@@ -347,12 +246,7 @@ impl RunPage {
         }
         crate::info!("{}", task.title);
         let step = ctx.step(&t(&task.title), false, task.script());
-        let mut env = task_env(task, ctx);
-        if self.record.is_some() {
-            let path = ctx.store.script().display().to_string();
-            env.push((spec::SCRIPT.into(), path));
-        }
-        match script::start(step, &env, ctx.run_sink()) {
+        match script::start(step, &task_env(task, ctx), ctx.run_sink()) {
             Ok(session) => {
                 self.session = Some(session);
                 Flow::Stay
@@ -691,7 +585,6 @@ impl Page for RunPage {
             }
             self.success_rows = ctx.rows(&ctx.module.on.success).len();
             self.kick = true;
-            self.begin_script(ctx);
         }
         if self.end.is_some() && !self.text {
             self.draw_end(area, buf, ctx);
@@ -804,20 +697,6 @@ impl Page for RunPage {
             }
             Event::Drawn(line) => {
                 self.section.drawing = Some(line);
-                Flow::Stay
-            }
-            Event::Command(text) => {
-                let task = self.task();
-                self.section.begin(text.clone());
-                if let Some(record) = &mut self.record {
-                    record.command(&task.title, text);
-                }
-                Flow::Stay
-            }
-            Event::Confirmed => {
-                if let Some(record) = &mut self.record {
-                    record.confirmed();
-                }
                 Flow::Stay
             }
             Event::Exit(result) => {

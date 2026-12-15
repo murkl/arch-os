@@ -52,30 +52,25 @@ fi
 # at this disk.
 old_parts="$(lsblk -nro PARTUUID "$ARCH_OS_DISK" | awk 'NF { printf "%s ", tolower($1) }')"
 
-# The UUIDs are given rather than drawn by the tools: the script repeats them,
-# so the kernel parameters, boot entries, udev rule and fstab naming them hold
-# there too.
-uuid() { cat /proc/sys/kernel/random/uuid; }
-
-run wipefs -af "$ARCH_OS_DISK"
+wipefs -af "$ARCH_OS_DISK"
 # Exit 2 on a damaged GPT, which it still wipes.
-run sgdisk --zap-all "$ARCH_OS_DISK" || allow 2
-run sgdisk -o "$ARCH_OS_DISK"
-run sgdisk --align-end -n 1:0:+1G -t 1:ef00 -c 1:boot -u "1:$(uuid)" "$ARCH_OS_DISK"
+sgdisk --zap-all "$ARCH_OS_DISK" || allow 2
+sgdisk -o "$ARCH_OS_DISK"
+sgdisk --align-end -n 1:0:+1G -t 1:ef00 -c 1:boot "$ARCH_OS_DISK"
 
 # 8304 is the x86-64 root type systemd finds the root by. The Recovery
 # partition gets RECOVERY_MIB plus 2 MiB, since the backup GPT takes the last
 # sectors.
 if [ "$ARCH_OS_RECOVERY_ENABLED" = "true" ]; then
-    run sgdisk --align-end -n "2:0:-$((RECOVERY_MIB + 2))M" -t 2:8304 -c 2:root -u "2:$(uuid)" "$ARCH_OS_DISK"
-    run sgdisk -n 3:0:0 -t 3:8300 -c 3:recovery -u "3:$(uuid)" "$ARCH_OS_DISK"
+    sgdisk --align-end -n "2:0:-$((RECOVERY_MIB + 2))M" -t 2:8304 -c 2:root "$ARCH_OS_DISK"
+    sgdisk -n 3:0:0 -t 3:8300 -c 3:recovery "$ARCH_OS_DISK"
 else
-    run sgdisk --align-end -n 2:0:0 -t 2:8304 -c 2:root -u "2:$(uuid)" "$ARCH_OS_DISK"
+    sgdisk --align-end -n 2:0:0 -t 2:8304 -c 2:root "$ARCH_OS_DISK"
 fi
-run partprobe "$ARCH_OS_DISK"
+partprobe "$ARCH_OS_DISK"
 
 # udev creates the device nodes shortly after partprobe returns.
-run udevadm settle
+udevadm settle
 
 # Old signatures survive at the same offsets, and mount may read a stale LUKS
 # header under the new btrfs. The Recovery image fills its partition only in
@@ -84,7 +79,7 @@ parts=("$boot_part" "$system_part")
 if [ "$ARCH_OS_RECOVERY_ENABLED" = "true" ]; then
     parts+=("$(recovery_partition "$ARCH_OS_DISK")")
 fi
-run wipefs -af "${parts[@]}"
+wipefs -af "${parts[@]}"
 
 # Firmware entries of the wiped partitions. A leftover costs only a menu line,
 # so this is never fatal.
@@ -105,49 +100,47 @@ if [ -n "$old_parts" ]; then
     fi
 fi
 
-# The passphrase on stdin, never in an argument /proc shows, and named by its
-# variable, which the script asks for. --persistent keeps the options in the
-# header for every later open: discards, or fstrim trims nothing, and on an SSD
-# no dm-crypt workqueues.
+# The passphrase on stdin, never in an argument /proc shows. --persistent keeps
+# the options in the header for every later open: discards, or fstrim trims
+# nothing, and on an SSD no dm-crypt workqueues.
 # https://wiki.archlinux.org/title/Dm-crypt/Specialties#Discard/TRIM_support_for_solid_state_drives_(SSD)
 # https://wiki.archlinux.org/title/Dm-crypt/Specialties#Disable_workqueue_for_increased_solid_state_drive_(SSD)_performance
 root_device="$system_part"
 if [ "$ARCH_OS_ENCRYPTION_ENABLED" = "true" ]; then
-    passphrase=ARCH_OS_PASSWORD
-    [ "$ARCH_OS_DISK_PASSWORD_ENABLED" = "true" ] && passphrase=ARCH_OS_DISK_PASSWORD
+    passphrase="$ARCH_OS_PASSWORD"
+    [ "$ARCH_OS_DISK_PASSWORD_ENABLED" = "true" ] && passphrase="$ARCH_OS_DISK_PASSWORD"
     open_options=(--allow-discards --persistent)
     if [ "$(lsblk -dnro ROTA "$ARCH_OS_DISK")" = "0" ]; then
         open_options+=(--perf-no_read_workqueue --perf-no_write_workqueue)
     fi
     echo "encrypting ${system_part}"
-    run_sh "printf '%s' \"\$${passphrase}\" | $(shell_line cryptsetup -q luksFormat --uuid "$(uuid)" "$system_part")"
-    run_sh "printf '%s' \"\$${passphrase}\" | $(shell_line cryptsetup open "${open_options[@]}" "$system_part" cryptroot)"
+    printf '%s' "$passphrase" | cryptsetup -q luksFormat "$system_part"
+    printf '%s' "$passphrase" | cryptsetup open "${open_options[@]}" "$system_part" cryptroot
     root_device=/dev/mapper/cryptroot
 fi
 
-# A FAT volume ID has 32 bits.
-run mkfs.fat -F 32 -n BOOT -i "$(uuid | tr -d - | cut -c1-8)" "$boot_part"
-run mkfs.btrfs -f -L BTRFS -U "$(uuid)" "$root_device"
-run mount -v -t btrfs "$root_device" "$MNT"
+mkfs.fat -F 32 -n BOOT "$boot_part"
+mkfs.btrfs -f -L BTRFS "$root_device"
+mount -v -t btrfs "$root_device" "$MNT"
 while read -r subvolume _; do
-    run btrfs subvolume create "${MNT}/${subvolume}"
+    btrfs subvolume create "${MNT}/${subvolume}"
 done < <(btrfs_subvolumes)
-run umount -R "$MNT"
+umount -R "$MNT"
 
 # @ first: every other mount point lies inside it.
 while IFS=$'\t' read -r subvolume path; do
-    run mount --mkdir -t btrfs -o "${BTRFS_OPTS},subvol=${subvolume}" \
+    mount --mkdir -t btrfs -o "${BTRFS_OPTS},subvol=${subvolume}" \
         "$root_device" "${MNT}${path%/}"
 done < <(btrfs_subvolumes)
 
 # A new subvolume is writable by root only, and the installation writes to
 # /var/tmp before systemd-tmpfiles runs.
-run chmod 1777 "${MNT}/var/tmp"
+chmod 1777 "${MNT}/var/tmp"
 
 # Otherwise systemd creates them as subvolumes on first boot, clutter in every
 # listing.
-run mkdir -p "${MNT}/var/lib/portables" "${MNT}/var/lib/machines"
+mkdir -p "${MNT}/var/lib/portables" "${MNT}/var/lib/machines"
 
 # Root only, since it holds the kernel and the signed images. genfstab copies
 # these mount options.
-run mount -v --mkdir -t vfat -o fmask=0077,dmask=0077 "$boot_part" "${MNT}/boot"
+mount -v --mkdir -t vfat -o fmask=0077,dmask=0077 "$boot_part" "${MNT}/boot"

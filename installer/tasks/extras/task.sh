@@ -34,10 +34,10 @@ chroot_pacman_install "${packages[@]}"
 # Only gamemode: logind grants audio, video and input to the seat's session,
 # and the legacy groups break that.
 # https://wiki.archlinux.org/title/Users_and_groups#Pre-systemd_groups
-run arch-chroot "$MNT" gpasswd -a "$ARCH_OS_USERNAME" gamemode
+arch-chroot "$MNT" gpasswd -a "$ARCH_OS_USERNAME" gamemode
 
-run arch-chroot "$MNT" systemctl enable cups.socket
+arch-chroot "$MNT" systemctl enable cups.socket
 
 # fwupd ships its refresh timer off, which leaves its metadata stale.
 # https://wiki.archlinux.org/title/Fwupd
-run arch-chroot "$MNT" systemctl enable fwupd-refresh.timer
+arch-chroot "$MNT" systemctl enable fwupd-refresh.timer

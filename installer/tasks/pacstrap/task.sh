@@ -27,23 +27,18 @@ secure_boot_wanted && packages+=(sbctl)
 
 # Before pacstrap: the kernel install builds an initramfs whose sd-vconsole hook
 # reads this file.
-run mkdir -p "${MNT}/etc"
-echo "KEYMAP=$ARCH_OS_VCONSOLE_KEYMAP" | write_file "${MNT}/etc/vconsole.conf"
+mkdir -p "${MNT}/etc"
+echo "KEYMAP=$ARCH_OS_VCONSOLE_KEYMAP" >"${MNT}/etc/vconsole.conf"
 font="$(resolved "$ARCH_OS_VCONSOLE_FONT" auto_font)"
 if [ -n "$font" ]; then
-    echo "FONT=${font}" | write_file -a "${MNT}/etc/vconsole.conf"
+    echo "FONT=${font}" >>"${MNT}/etc/vconsole.conf"
 fi
 
-# The longest download, the most likely to hit a stalling mirror. The script
-# runs it once.
-command=(pacstrap -K "$MNT" "${packages[@]}")
-record "$(shell_line "${command[@]}")"
-if retried "$RETRIES" pacstrap "${command[@]}"; then
-    confirmed
-else
+# The longest download, the most likely to hit a stalling mirror.
+if ! retried "$RETRIES" pacstrap pacstrap -K "$MNT" "${packages[@]}"; then
     echo "installing the base system failed after ${RETRIES} attempts" >&2
     check_online || exit "$EXIT_OFFLINE"
     exit 1
 fi
 
-run_sh "genfstab -U $(shell_line "$MNT") >>$(shell_line "${MNT}/etc/fstab")"
+genfstab -U "$MNT" >>"${MNT}/etc/fstab"

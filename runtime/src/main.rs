@@ -5,7 +5,6 @@
 mod cli;
 mod i18n;
 mod log;
-mod record;
 mod script;
 mod signals;
 mod spec;

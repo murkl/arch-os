@@ -53,15 +53,15 @@ fi
 # whose hooks then build the images once, after DKMS built the modules.
 # https://wiki.archlinux.org/title/NVIDIA#Early_loading
 if [ "$nvidia" = "true" ]; then
-    run mkdir -p "${MNT}/etc/mkinitcpio.conf.d"
-    render "$(where)/30-graphics.conf" MODULES="nvidia nvidia_modeset nvidia_uvm nvidia_drm" |
-        write_file "${MNT}/etc/mkinitcpio.conf.d/30-graphics.conf"
+    mkdir -p "${MNT}/etc/mkinitcpio.conf.d"
+    render "$(where)/30-graphics.conf" MODULES="nvidia nvidia_modeset nvidia_uvm nvidia_drm" \
+        >"${MNT}/etc/mkinitcpio.conf.d/30-graphics.conf"
 
     # NVIDIA alone: the kms hook goes, as the Wiki says, or nouveau lands in the
     # image. Beside another GPU the hook stays for its driver, and nvidia-utils'
     # modprobe.d file, carried in by modconf, blacklists nouveau.
     if [ "$other" != "true" ]; then
-        render "$(where)/31-nvidia-alone.conf" | write_file "${MNT}/etc/mkinitcpio.conf.d/31-nvidia-alone.conf"
+        render "$(where)/31-nvidia-alone.conf" >"${MNT}/etc/mkinitcpio.conf.d/31-nvidia-alone.conf"
     fi
 fi
 
@@ -69,5 +69,5 @@ fi
 mapfile -t packages < <(printf '%s\n' "${packages[@]}" | sort -u)
 chroot_pacman_install "${packages[@]}"
 if [ "$cards" -gt 1 ]; then
-    run arch-chroot "$MNT" systemctl enable switcheroo-control.service
+    arch-chroot "$MNT" systemctl enable switcheroo-control.service
 fi

@@ -656,8 +656,8 @@ msgstr ""
 "\n"
 "Die Schlüssel in den Firmware-Einstellungen löschen, dann sudo sbctl enroll-keys -m -f ausführen."
 
-msgid "Copy the answers, the log and the script into the system"
-msgstr "Antworten, Protokoll und Skript ins System kopieren"
+msgid "Copy the answers and the log into the system"
+msgstr "Antworten und Protokoll ins System kopieren"
 
 msgid ""
 "Arch OS installed\n"
