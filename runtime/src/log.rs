@@ -46,6 +46,11 @@ pub fn path() -> Option<PathBuf> {
     FILE.lock().unwrap().as_ref().map(|(_, p)| p.clone())
 }
 
+/// Bytes the log holds, to find this moment in it again.
+pub fn size() -> Option<u64> {
+    Some(std::fs::metadata(path()?).ok()?.len())
+}
+
 pub fn write(level: &str, msg: &str) {
     let mut guard = FILE.lock().unwrap();
     let Some((file, _)) = guard.as_mut() else {

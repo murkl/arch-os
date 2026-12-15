@@ -571,10 +571,7 @@ tasks:
   copy-config:
     title: Copy the answers and the log into the system
 
-report: |
-  Arch OS installed
-
-  {{ARCH_OS_HOSTNAME}} is ready to boot.
+report: Arch OS installed
 
 # The statuses lib.sh names.
 errors:

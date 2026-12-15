@@ -13,7 +13,7 @@ use super::question::{self, QuestionPage};
 use crate::i18n::{t, tf};
 use crate::script::{self, Event, Failure, Session};
 use crate::spec::Task;
-use crate::ui::detail::{Act, Block, Detail, mark, words};
+use crate::ui::detail::{Act, Detail, outcome};
 use crate::ui::draw::{cut, put, wrap};
 use crate::ui::list::Lead;
 use crate::ui::{Ctx, Data, Does, Flow, Key, Nav, Page, Tone};
@@ -43,10 +43,9 @@ enum Pushed {
     Confirm,
 }
 
-/// Failed run: the module's text, the failure, or stopped by the leave page.
+/// Failed run: the failure with the module's text for it, or stopped by the leave page.
 enum End {
-    Known(String),
-    Broke(Failure),
+    Failed(Option<String>, Failure),
     Stopped,
 }
 
@@ -146,8 +145,6 @@ pub struct RunPage {
     /// Answers saved and the first step due.
     began: bool,
     kick: bool,
-    /// Module rows after success, so the cursor opens on the row that goes on.
-    success_rows: usize,
 }
 
 impl RunPage {
@@ -176,7 +173,6 @@ impl RunPage {
             result: Detail::default(),
             began: false,
             kick: false,
-            success_rows: 0,
         }
     }
 
@@ -262,11 +258,8 @@ impl RunPage {
     fn fell(&mut self, f: Failure, ctx: &mut Ctx) -> Flow {
         let task = self.task();
         if !task.allow_failure {
-            let end = match crate::ui::told(ctx.module, &task.errors, &f) {
-                Some(words) => End::Known(ctx.expand(&words)),
-                None => End::Broke(f),
-            };
-            return self.finish(Err(end), ctx);
+            let said = crate::ui::told(ctx.module, &task.errors, &f).map(|w| ctx.expand(&w));
+            return self.finish(Err(End::Failed(said, f)), ctx);
         }
         crate::warn!("{}: {f}", task.title);
         self.marks[self.at] = Mark::Broken;
@@ -279,10 +272,7 @@ impl RunPage {
         let took = self.started.elapsed();
         match &result {
             Ok(()) => crate::info!("run: ok"),
-            Err(End::Known(words)) => {
-                crate::error!("run: failed: {}", words.lines().next().unwrap_or_default())
-            }
-            Err(End::Broke(f)) => crate::error!("run: failed: {f}"),
+            Err(End::Failed(_, f)) => crate::error!("run: failed: {f}"),
             Err(End::Stopped) => crate::warn!("run: stopped"),
         }
         // Expanded before the answers it may name are forgotten.
@@ -291,6 +281,7 @@ impl RunPage {
         self.session = None;
         self.simulated = None;
         self.hold = None;
+        self.text = false;
         // Typed inputs are forgotten right after the run, success or not.
         ctx.store.forget();
         Flow::Stay
@@ -305,21 +296,10 @@ impl RunPage {
     fn way(&self) -> Option<Way> {
         match &self.end {
             Some((Ok(_), ..)) => Some(Way::Leave),
-            Some((Err(End::Broke(_)), ..)) => Some(Way::Ask),
+            Some((Err(End::Failed(None, _)), ..)) => Some(Way::Ask),
             Some((Err(_), ..)) => Some(Way::Back),
             None => None,
         }
-    }
-
-    /// How many optional tasks failed, out of how many.
-    fn tally(&self) -> Option<String> {
-        let failed = self.optional.iter().filter(|(_, f)| f.is_some()).count();
-        (failed > 0).then(|| {
-            tf(
-                "{{n}} of {{of}} optional tasks failed",
-                &[("n", &failed), ("of", &self.optional.len())],
-            )
-        })
     }
 
     /// Failures the run went past, with the module's text for a chosen status.
@@ -332,15 +312,6 @@ impl RunPage {
                 Some((t(&task.title), said, f))
             })
             .collect()
-    }
-
-    fn stopped_at(&self, ctx: &Ctx) -> String {
-        let task = self
-            .steps
-            .get(self.at)
-            .map(|t_| t(&t_.title))
-            .unwrap_or_else(|| t(&ctx.module.title));
-        tf("Stopped at {{task}}", &[("task", &task)])
     }
 
     fn clock(d: Duration) -> String {
@@ -357,30 +328,18 @@ impl RunPage {
         let Some((result, _, took)) = &self.end else {
             return;
         };
-        let (body, acts): (Vec<Block>, Vec<Act>) = match result {
+        let (words, failure, facts, mut acts) = match result {
             Ok(report) => {
-                let mut body = vec![mark(false), Block::Blank];
-                if let Some(report) = report {
-                    body.extend(words(report));
-                    body.push(Block::Blank);
-                }
-                body.push(Block::Text(
-                    tf("Took {{time}}", &[("time", &RunPage::clock(*took))]),
-                    Tone::Muted,
-                ));
                 let mut acts = Vec::new();
-                if let Some(verdict) = self.tally() {
-                    body.push(Block::Text(verdict.clone(), Tone::Warn));
-                    let failures = self.failures(ctx);
-                    acts.push(
-                        Act::new(t("Failed tasks"), move |_| {
-                            Flow::Push(Box::new(super::results::ResultsPage::new(
-                                verdict.clone(),
-                                failures.clone(),
-                            )))
-                        })
-                        .does(Does::Open),
-                    );
+                let failures = self.failures(ctx);
+                if !failures.is_empty() {
+                    let count = failures.len().to_string();
+                    let mut act = Act::new(t("Failed optional tasks"), move |_| {
+                        Flow::Push(Box::new(super::results::ResultsPage::new(failures.clone())))
+                    })
+                    .does(Does::Open);
+                    act.note = Some((count, Tone::Warn));
+                    acts.push(act);
                 }
                 for action in ctx.rows(&ctx.module.on.success) {
                     acts.push(
@@ -394,60 +353,52 @@ impl RunPage {
                     Act::new(t("Continue"), |ctx: &mut Ctx| onward(Way::Leave, ctx))
                         .does(Does::Continue),
                 );
-                (body, acts)
-            }
-            Err(End::Known(text)) => {
-                let mut body = vec![mark(true), Block::Blank];
-                body.extend(words(text));
                 (
-                    body,
-                    vec![Act::new(t("Back"), |ctx| onward(Way::Back, ctx)).does(Does::Back)],
+                    report.clone().unwrap_or_else(|| t("Done")),
+                    None,
+                    vec![(t("Duration"), RunPage::clock(*took))],
+                    acts,
                 )
             }
-            Err(End::Stopped) => (
-                vec![
-                    mark(true),
-                    Block::Blank,
-                    Block::Heading(self.stopped_at(ctx)),
-                    Block::Text(t("Nothing after it ran."), Tone::Normal),
-                ],
+            Err(End::Failed(Some(said), f)) => (
+                said.clone(),
+                Some(f),
+                Vec::new(),
                 vec![Act::new(t("Back"), |ctx| onward(Way::Back, ctx)).does(Does::Back)],
             ),
-            Err(End::Broke(f)) => {
-                let mut body = vec![
-                    mark(true),
-                    Block::Blank,
-                    Block::Heading(self.stopped_at(ctx)),
-                    Block::Text(t("Nothing after it ran."), Tone::Normal),
-                    Block::Blank,
-                ];
-                body.extend(crate::ui::detail::failure(f));
-                let acts = vec![
+            Err(End::Failed(None, f)) => (
+                t("Failed"),
+                Some(f),
+                Vec::new(),
+                vec![
                     Act::new(t("Back to the dashboard"), |ctx| onward(Way::Ask, ctx))
                         .does(Does::Back),
-                ];
-                (body, acts)
-            }
+                ],
+            ),
+            Err(End::Stopped) => (
+                t("Stopped"),
+                None,
+                self.steps
+                    .get(self.at)
+                    .map(|task| (t("Task"), t(&task.title)))
+                    .into_iter()
+                    .collect(),
+                vec![Act::new(t("Back"), |ctx| onward(Way::Back, ctx)).does(Does::Back)],
+            ),
         };
+        // The log stands above the row that leaves, as on every result page.
+        if let Some(log) = super::log::row(failure) {
+            acts.insert(acts.len() - 1, log);
+        }
+        let last = acts.len() - 1;
         let fresh = self.result.body.is_empty();
-        self.result.set(body, acts);
+        self.result.stopped = Some(result.is_err());
+        self.result.set(outcome(&words, failure, facts), acts);
         if fresh {
             // Opens on the last row, so no action is chosen by an enter meant for the page before.
-            let last = self.result_len().saturating_sub(1);
             self.result.focus(last);
         }
         self.result.draw(area, buf, ctx);
-    }
-
-    fn result_len(&self) -> usize {
-        match &self.end {
-            Some((Ok(_), ..)) => {
-                let failed = self.optional.iter().any(|(_, f)| f.is_some());
-                1 + usize::from(failed) + self.success_rows
-            }
-            Some((Err(_), ..)) => 1,
-            None => 0,
-        }
     }
 
     /// Tasks with their marks, scrolled to the cursor.
@@ -473,19 +424,17 @@ impl RunPage {
                 }
                 Mark::Pending => (Lead::None, s.tone(Tone::Muted)),
             };
-            if let Lead::Glyph(glyph, tone) = lead {
-                put(buf, area.x, y, glyph, 1, s.tone(tone));
+            if let Lead::Glyph(glyph, tone) = lead
+                && area.x >= 2
+            {
+                put(buf, area.x - 2, y, glyph, 1, s.tone(tone));
             }
             put(
                 buf,
-                area.x + 2,
+                area.x,
                 y,
-                &cut(
-                    &t(&task.title),
-                    area.width.saturating_sub(2) as usize,
-                    s.glyphs.ellipsis,
-                ),
-                area.width.saturating_sub(2),
+                &cut(&t(&task.title), area.width as usize, s.glyphs.ellipsis),
+                area.width,
                 style,
             );
         }
@@ -520,7 +469,7 @@ impl Page for RunPage {
         Ok(Flow::Stay)
     }
 
-    fn finished(&self, ctx: &Ctx) -> Option<Result<String, String>> {
+    fn finished(&self, _: &Ctx) -> Option<Result<String, String>> {
         if !self.settled() {
             return None;
         }
@@ -528,26 +477,19 @@ impl Page for RunPage {
         Some(match result {
             Ok(report) => {
                 let mut lines = report.iter().cloned().collect::<Vec<_>>();
-                lines.push(tf("Took {{time}}", &[("time", &RunPage::clock(*took))]));
-                lines.extend(self.tally());
+                lines.push(format!("{} {}", t("Duration"), RunPage::clock(*took)));
+                let failed = self.optional.iter().filter(|(_, f)| f.is_some()).count();
+                if failed > 0 {
+                    lines.push(format!("{} {failed}", t("Failed optional tasks")));
+                }
                 Ok(lines.join("\n"))
             }
-            Err(End::Known(text)) => Err(text.clone()),
-            Err(End::Stopped) => Err(format!(
-                "{}\n{}",
-                self.stopped_at(ctx),
-                t("Nothing after it ran.")
-            )),
-            Err(End::Broke(f)) => Err(format!(
-                "{}\n{}\n{f}",
-                self.stopped_at(ctx),
-                t("Nothing after it ran.")
-            )),
+            Err(End::Failed(Some(said), _)) => Err(said.clone()),
+            Err(End::Failed(None, f)) => Err(format!("{}\n{f}", t("Failed"))),
+            Err(End::Stopped) => Err(t("Stopped")),
         })
     }
 
-    /// Empty while running or stopped by the leave page, which then titles it. Otherwise the
-    /// outcome, for the header.
     fn id(&self, _: &Ctx) -> String {
         match &self.end {
             None => "run",
@@ -560,9 +502,9 @@ impl Page for RunPage {
 
     fn title(&self) -> String {
         match &self.end {
-            None | Some((Err(End::Stopped), ..)) => String::new(),
-            Some((Ok(_), ..)) => t("Done"),
-            Some((Err(_), ..)) => t("Failed"),
+            None => String::new(),
+            // One word for every outcome. The page names the outcome.
+            Some(_) => t("Result"),
         }
     }
 
@@ -583,37 +525,32 @@ impl Page for RunPage {
             if !ctx.store.dry_run() && !cfg!(test) {
                 self.hold = script::hold(&ctx.product_title(), &t(&ctx.module.title));
             }
-            self.success_rows = ctx.rows(&ctx.module.on.success).len();
             self.kick = true;
         }
-        if self.end.is_some() && !self.text {
+        if self.end.is_some() {
             self.draw_end(area, buf, ctx);
             return;
         }
         let s = ctx.style;
-        let (glyph, tone, headline) = match &self.end {
-            None => (
+        if area.x >= 2 {
+            put(
+                buf,
+                area.x - 2,
+                area.y,
                 s.spinner(),
-                Tone::Accent,
-                tf(
-                    "Running · {{time}}",
-                    &[("time", &RunPage::clock(self.started.elapsed()))],
-                ),
-            ),
-            Some((Ok(_), _, took)) => (
-                s.glyphs.ok,
-                Tone::Accent,
-                tf("Took {{time}}", &[("time", &RunPage::clock(*took))]),
-            ),
-            Some((Err(_), ..)) => (s.glyphs.fail, Tone::Error, self.stopped_at(ctx)),
-        };
-        put(buf, area.x, area.y, glyph, 1, s.tone(tone));
+                1,
+                s.tone(Tone::Accent),
+            );
+        }
         put(
             buf,
-            area.x + 2,
+            area.x,
             area.y,
-            &headline,
-            area.width.saturating_sub(2),
+            &tf(
+                "Running · {{time}}",
+                &[("time", &RunPage::clock(self.started.elapsed()))],
+            ),
+            area.width,
             s.bold(Tone::Normal),
         );
         let below = Rect::new(
@@ -630,54 +567,41 @@ impl Page for RunPage {
     }
 
     fn hints(&self, _: &Ctx) -> Vec<(&'static str, Does)> {
-        let view = (
-            "tab",
-            if self.text {
+        if self.end.is_none() {
+            let view = if self.text {
                 Does::Compact
             } else {
                 Does::Details
-            },
-        );
-        if self.end.is_none() {
-            return vec![view, ("esc", Does::Stop)];
+            };
+            return vec![("tab", view), ("esc", Does::Stop)];
         }
         if !self.settled() {
             return Vec::new();
         }
-        let mut hints = if self.text {
-            Vec::new()
-        } else {
-            self.result.hints()
-        };
-        hints.push(view);
-        hints.extend(self.result.back_hint(self.text));
+        let mut hints = self.result.hints();
+        hints.extend(self.result.back_hint(false));
         hints
     }
 
     fn key(&mut self, key: Key, ctx: &mut Ctx) -> Flow {
         let nav = key.nav(false);
         let way_out = matches!(nav, Some(Nav::Back | Nav::Quit));
-        if key == Key::Tab {
-            self.text = !self.text;
-            return Flow::Stay;
-        }
-        if self.end.is_some() && !self.settled() {
-            return Flow::Stay;
-        }
         // Killing a half-finished package transaction is worse than waiting, so only leaving works
         // while a task runs.
         if self.end.is_none() {
+            if key == Key::Tab {
+                self.text = !self.text;
+            }
             return if way_out { Flow::Ignored } else { Flow::Stay };
+        }
+        if !self.settled() {
+            return Flow::Stay;
         }
         // Back acts as the last row, never returning to the questions still behind the run.
         if nav == Some(Nav::Back)
             && let Some(way) = self.way()
         {
             return onward(way, ctx);
-        }
-        // The text view hides the rows a key would choose.
-        if self.text {
-            return if way_out { Flow::Ignored } else { Flow::Stay };
         }
         match self.result.key(key, ctx) {
             Flow::Ignored if way_out => Flow::Ignored,

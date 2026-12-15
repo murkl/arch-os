@@ -574,9 +574,6 @@ pub fn glyphs() -> String {
     for g in style::CONSOLE.all() {
         add(g);
     }
-    for row in detail::TICK.iter().chain(detail::CROSS.iter()) {
-        add(row);
-    }
     for line in &spec::loaded().product.logo {
         add(line);
     }

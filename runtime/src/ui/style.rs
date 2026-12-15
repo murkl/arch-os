@@ -106,7 +106,7 @@ pub static UNICODE: Glyphs = Glyphs {
     spinner: &["◐", "◓", "◑", "◒"],
 };
 
-/// Console: every glyph is in the fonts iso/font/build.sh builds.
+/// Console: every glyph is in Terminus Bold, the font the launcher sets.
 /// Terminus lacks ● ○ ✓ ✕ ⏎ ⇞⇟, round corners and the spinner's quarter blocks.
 pub static CONSOLE: Glyphs = Glyphs {
     cursor: "▶",

@@ -813,13 +813,13 @@ pub mod tests {
         std::thread::sleep(Duration::from_millis(650));
         let shown = screen(&mut app, &mut term);
         assert!(
-            shown.contains("› Setup › Done")
+            shown.contains("› Setup › Result")
                 && shown.contains("Set up")
                 && shown.contains("tuxbox boots.")
-                && shown.contains("Took 00:0"),
+                && shown.contains("Duration  00:0"),
             "{shown}"
         );
-        assert_eq!(shown.matches("Done").count(), 1, "{shown}");
+        assert!(!shown.contains("Done"), "{shown}");
         assert!(
             shown.contains("Open a shell") && shown.contains("Continue"),
             "{shown}"
@@ -1091,8 +1091,9 @@ pub mod tests {
         std::thread::sleep(Duration::from_millis(650));
         let shown = screen(&mut app, &mut term);
         assert!(
-            shown.contains("› Setup › Done")
-                && shown.contains("Took 00:0")
+            shown.contains("› Setup › Result")
+                && shown.contains("Done")
+                && shown.contains("Duration  00:0")
                 && shown.contains("Continue"),
             "{shown}"
         );
@@ -1164,7 +1165,7 @@ pub mod tests {
         let shown = screen(&mut app, &mut term);
         assert!(!shown.contains(warning), "the run is over:\n{shown}");
         press(&mut app, &[Key::Esc]);
-        assert!(screen(&mut app, &mut term).contains("› Setup › Done"));
+        assert!(screen(&mut app, &mut term).contains("› Setup › Result"));
     }
 
     /// The task gets a stop request and may clean up. The leave action runs once it has ended.
@@ -1183,7 +1184,7 @@ pub mod tests {
         screen(&mut app, &mut term);
         press(&mut app, &[Key::Down, Key::Enter]);
         let shown = screen(&mut app, &mut term);
-        assert!(shown.contains("› Setup › Leave"), "{shown}");
+        assert!(shown.contains("› Leave"), "{shown}");
         settle(&mut app, &mut term, &rx);
         let shown = screen(&mut app, &mut term);
         let dir = app.ctx.store.path().parent().unwrap().to_path_buf();
@@ -1283,47 +1284,7 @@ pub mod tests {
         assert!(shown.contains("⏎ continue"), "{shown}");
         press(&mut app, &[Key::Up]);
         let shown = screen(&mut app, &mut term);
-        assert!(shown.contains("⏎ run"), "{shown}");
-    }
-
-    /// Tab keeps the last task after the run. Row keys do nothing while it hides the rows.
-    #[test]
-    fn tab_keeps_the_last_task_after_the_run() {
-        let _lang = crate::i18n::LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        crate::i18n::set("en");
-        let (mut app, mut term, rx) = app(false);
-        answered(&mut app);
-        let run = Box::new(pages::run::RunPage::new(&app.ctx));
-        open(&mut app, run);
-        settle(&mut app, &mut term, &rx);
-        press(&mut app, &[Key::Enter]);
-        settle(&mut app, &mut term, &rx);
-        press(&mut app, &[Key::Down, Key::Enter]);
-        settle(&mut app, &mut term, &rx);
-        press(&mut app, &[Key::Enter]);
-        settle(&mut app, &mut term, &rx);
-        std::thread::sleep(Duration::from_millis(650));
-        let shown = screen(&mut app, &mut term);
-        assert!(
-            shown.contains("Continue") && shown.contains("tab details"),
-            "{shown}"
-        );
-        press(&mut app, &[Key::Tab]);
-        let shown = screen(&mut app, &mut term);
-        assert!(
-            shown.contains("Took 00:0")
-                && shown.contains("Install the base")
-                && shown.contains("tab compact"),
-            "{shown}"
-        );
-        assert!(
-            !shown.contains("Continue") && !shown.contains("Go back to a snapshot"),
-            "{shown}"
-        );
-        press(&mut app, &[Key::Enter]);
-        assert!(!app.done(), "an enter over the text chose a row");
-        press(&mut app, &[Key::Tab]);
-        assert!(screen(&mut app, &mut term).contains("Continue"));
+        assert!(!shown.contains("⏎ continue"), "{shown}");
     }
 
     /// Back acts as the last row: after success the leave page, after failure the question before
@@ -1445,12 +1406,11 @@ pub mod tests {
             std::thread::sleep(Duration::from_millis(650));
             let shown = screen(&mut app, &mut term);
             assert!(shown.contains(expect), "{host}: {shown}");
-            assert!(shown.contains("› Setup › Failed"), "{host}: {shown}");
-            assert_eq!(shown.matches("Failed").count(), 1, "{host}: {shown}");
+            assert!(shown.contains("› Setup › Result"), "{host}: {shown}");
             if host == "broken" {
                 assert!(
-                    shown.contains("Stopped at Install the base")
-                        && shown.contains("Nothing after it ran.")
+                    shown.contains("Failed")
+                        && shown.contains("Install the base")
                         && shown.contains("Exit code")
                         && shown.contains("Back to the dashboard"),
                     "{shown}"
@@ -1480,7 +1440,7 @@ pub mod tests {
         std::thread::sleep(Duration::from_millis(650));
         let shown = screen(&mut app, &mut term);
         assert!(
-            shown.contains("1 of 1 optional tasks failed") && shown.contains("Failed tasks"),
+            shown.contains("Set up") && shown.contains("Failed optional tasks"),
             "{shown}"
         );
         press(&mut app, &[Key::Up, Key::Up, Key::Up, Key::Enter]);
@@ -1540,7 +1500,9 @@ pub mod tests {
         std::thread::sleep(Duration::from_millis(650));
         let shown = screen(&mut app, &mut term);
         assert!(
-            shown.contains("› Failed") && shown.contains("Go back to a snapshot"),
+            shown.contains("› Result")
+                && shown.contains("Failed")
+                && shown.contains("Go back to a snapshot"),
             "{shown}"
         );
     }
@@ -1666,16 +1628,7 @@ pub mod tests {
         crate::i18n::set("en");
         let (mut app, mut term, _rx) = app(false);
         answered(&mut app);
-        open(
-            &mut app,
-            Box::new(pages::report::ReportPage::new(
-                "report update".into(),
-                "Update".into(),
-                "Up to date".into(),
-                false,
-                pages::report::Close::PopN(1),
-            )),
-        );
+        open(&mut app, report());
         screen(&mut app, &mut term);
         press(&mut app, &[Key::Char('q')]);
         let shown = screen(&mut app, &mut term);
@@ -2060,36 +2013,37 @@ pub mod tests {
             Box::new(pages::gate::GatePage::new(pages::Then::Opening)),
             Box::new(pages::presets::PresetsPage::new()),
             Box::new(pages::confirm::YesNoPage::reset()),
-            Box::new(pages::report::ReportPage::new(
+            Box::new(pages::result::ResultPage::new(
                 "report r".into(),
                 "R".into(),
-                "Done\n\nAll of it.".into(),
-                true,
-                pages::report::Close::PopN(1),
+                "Done\n\nAll of it.",
+                None,
+                vec![crate::ui::detail::Act::new("Continue", |_| Flow::Pop)],
             )),
-            Box::new(pages::failure::FailurePage::new(
+            Box::new(pages::result::ResultPage::new(
                 "failure f".into(),
                 "F".into(),
-                Some("It said no.".into()),
-                f.clone(),
+                "It said no.",
+                Some(&f),
                 vec![crate::ui::detail::Act::new("Back", |_| Flow::Pop)],
             )),
-            Box::new(pages::results::ResultsPage::new(
-                "1 of 2 optional tasks failed".into(),
-                vec![("Install the base".into(), None, f)],
-            )),
+            Box::new(pages::results::ResultsPage::new(vec![(
+                "Install the base".into(),
+                None,
+                f,
+            )])),
             Box::new(pages::leave::LeavePage::new(&app.ctx, false, true)),
             Box::new(pages::run::RunPage::new(&app.ctx)),
         ]
     }
 
     fn report() -> Box<dyn Page> {
-        Box::new(pages::report::ReportPage::new(
+        Box::new(pages::result::ResultPage::new(
             "report update".into(),
             "Update".into(),
-            "Up to date".into(),
-            false,
-            pages::report::Close::PopN(1),
+            "Up to date",
+            None,
+            vec![crate::ui::detail::Act::new("Continue", |_| Flow::PopN(1)).does(Does::Continue)],
         ))
     }
 
@@ -2182,11 +2136,11 @@ pub mod tests {
         let act = crate::ui::detail::Act::new("Back", |_| Flow::PopN(2)).does(Does::Back);
         open(
             &mut app,
-            Box::new(pages::failure::FailurePage::new(
+            Box::new(pages::result::ResultPage::new(
                 "failure f".into(),
                 "F".into(),
-                None,
-                crate::script::Failure::default(),
+                "Failed",
+                Some(&crate::script::Failure::default()),
                 vec![act],
             )),
         );

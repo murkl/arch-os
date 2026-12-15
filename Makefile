@@ -36,14 +36,13 @@ DIST_DIR := dist
 # Scripts, not targets, each taking its input as an argument.
 ISO_DIR   := iso
 ISO_BUILD := $(ISO_DIR)/build.sh
-ISO_FONT  := $(ISO_DIR)/font/build.sh
 
 # ////////////////////////////////////////////////////////////////////////////
 # THE SCRIPTS | Grouped by dialect
 # ////////////////////////////////////////////////////////////////////////////
 
 # Bash: image build and the images' own scripts.
-ISO_SCRIPTS := $(ISO_BUILD) $(ISO_FONT) $(wildcard $(ISO_DIR)/airootfs/usr/local/bin/* $(ISO_DIR)/recovery/airootfs/usr/local/bin/*)
+ISO_SCRIPTS := $(ISO_BUILD) $(wildcard $(ISO_DIR)/airootfs/usr/local/bin/* $(ISO_DIR)/recovery/airootfs/usr/local/bin/*)
 
 # Every folder with a module.yaml, as the build embeds them.
 MODULES := $(patsubst %/module.yaml,%,$(wildcard */module.yaml))
@@ -61,7 +60,7 @@ MODULE_PROGRAMS := installer/tasks/housekeeping/data/smartd-notify
 # THE PACKAGES | What the targets call, beyond git and make
 # ////////////////////////////////////////////////////////////////////////////
 
-PACKAGES := rust archiso systemd-ukify diffutils kbd terminus-font shellcheck shfmt
+PACKAGES := rust archiso systemd-ukify diffutils shellcheck shfmt
 
 # ////////////////////////////////////////////////////////////////////////////
 # HOUSEKEEPING

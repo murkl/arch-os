@@ -2,31 +2,11 @@
 
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
-use ratatui::style::Style as Cell;
 
 use super::draw::{cut, put, scrollbar, width, wrap};
-use super::list::{Lead, List, Picked, Row, draw_row};
-use super::{Ctx, Does, Flow, Key, Nav, Style, Tone};
-use crate::i18n::tf;
+use super::list::{Lead, List, Picked, Row};
+use super::{Ctx, Does, Flow, Key, Nav, Tone};
 use crate::script::Failure;
-
-/// Success mark of a finished run, built from block glyphs. A font's tick is one cell tall.
-pub const TICK: [&str; 5] = [
-    "           ▄█▀",
-    "         ▄█▀",
-    "█▄     ▄█▀",
-    " ▀█▄ ▄█▀",
-    "   ▀██▀",
-];
-
-/// Failure mark, same blocks and size as `TICK`.
-pub const CROSS: [&str; 5] = [
-    "▀█▄     ▄█▀",
-    "  ▀█▄ ▄█▀",
-    "    ███",
-    "  ▄█▀ ▀█▄",
-    "▄█▀     ▀█▄",
-];
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Block {
@@ -35,9 +15,6 @@ pub enum Block {
     Heading(String),
     /// Unwrapped lines, each in its tone.
     Code(Vec<(String, Tone)>),
-    Picture(Vec<String>, Tone),
-    /// Text after the lead column, wrapped with a hanging indent.
-    Note(Lead, String, Tone),
     Blank,
 }
 
@@ -78,12 +55,16 @@ impl Act {
 #[derive(Default)]
 pub struct Detail {
     pub body: Vec<Block>,
+    /// Outcome in the margin beside the first line: a cross where it stopped, else a tick.
+    pub stopped: Option<bool>,
     acts: Vec<Act>,
     list: List<usize>,
     scroll: usize,
     page: usize,
     /// The body overflowed in the last draw.
     overflow: bool,
+    /// Body block the next draw scrolls to.
+    shown: Option<usize>,
 }
 
 impl Detail {
@@ -104,6 +85,11 @@ impl Detail {
             .collect();
         self.list.set(rows);
         self.acts = acts;
+    }
+
+    /// Opens with body block `block` in the middle.
+    pub fn show(&mut self, block: usize) {
+        self.shown = Some(block);
     }
 
     pub fn focus(&mut self, index: usize) {
@@ -196,30 +182,31 @@ impl Detail {
         let body_height = area.height.saturating_sub(acts_height) as usize;
         let lines = render(&self.body, area.width as usize, ctx);
         self.page = body_height.saturating_sub(1);
+        if let Some(block) = self.shown.take() {
+            let above = &self.body[..block.min(self.body.len())];
+            let above = render(above, area.width as usize, ctx).len();
+            self.scroll = above.saturating_sub(body_height / 2);
+        }
         self.scroll = self.scroll.min(lines.len().saturating_sub(body_height));
         self.overflow = lines.len() > body_height;
-        let column = lines
-            .iter()
-            .any(|l| matches!(l, Line::Row(lead, ..) if *lead != Lead::None));
-        for (n, line) in lines.iter().skip(self.scroll).take(body_height).enumerate() {
+        if let Some(stopped) = self.stopped
+            && self.scroll == 0
+            && body_height > 0
+            && area.x >= 2
+        {
+            let (glyph, tone) = if stopped {
+                (s.glyphs.fail, Tone::Error)
+            } else {
+                (s.glyphs.ok, Tone::Ok)
+            };
+            put(buf, area.x - 2, area.y, glyph, 1, s.tone(tone));
+        }
+        for (n, spans) in lines.iter().skip(self.scroll).take(body_height).enumerate() {
             let y = area.y + n as u16;
-            match line {
-                Line::Spans(spans) => {
-                    let mut x = area.x;
-                    for (text, tone, bold) in spans {
-                        let style = if *bold { s.bold(*tone) } else { s.tone(*tone) };
-                        x = put(buf, x, y, text, area.right().saturating_sub(x), style);
-                    }
-                }
-                Line::Row(lead, label) => {
-                    fn styled<'a>(pieces: &'a [(String, Tone)], s: &Style) -> Vec<(&'a str, Cell)> {
-                        pieces
-                            .iter()
-                            .map(|(text, tone)| (text.as_str(), s.tone(*tone)))
-                            .collect()
-                    }
-                    draw_row(buf, area, y, (*lead, column), &styled(label, s), &[], ctx)
-                }
+            let mut x = area.x;
+            for (text, tone, bold) in spans {
+                let style = if *bold { s.bold(*tone) } else { s.tone(*tone) };
+                x = put(buf, x, y, text, area.right().saturating_sub(x), style);
             }
         }
         let rest = Rect::new(area.x, area.y, area.width, body_height as u16);
@@ -237,10 +224,7 @@ impl Detail {
 
 pub type Span = (String, Tone, bool);
 
-enum Line {
-    Spans(Vec<Span>),
-    Row(Lead, Vec<(String, Tone)>),
-}
+type Line = Vec<Span>;
 
 /// Widest label, capped at a third of the width.
 fn label_width(body: &[Block], w: usize) -> usize {
@@ -269,52 +253,53 @@ fn render(body: &[Block], w: usize, ctx: &Ctx) -> Vec<Line> {
                         String::new()
                     };
                     let pad = " ".repeat(label_width - width(&head) + 2);
-                    out.push(Line::Spans(vec![
+                    out.push(vec![
                         (head + &pad, Tone::Muted, false),
                         (line, *tone, false),
-                    ]));
+                    ]);
                 }
             }
-            Block::Text(text, tone) => out.extend(
-                wrap(text, w)
-                    .into_iter()
-                    .map(|l| Line::Spans(vec![(l, *tone, false)])),
-            ),
+            Block::Text(text, tone) => {
+                out.extend(wrap(text, w).into_iter().map(|l| vec![(l, *tone, false)]))
+            }
             Block::Heading(text) => out.extend(
                 wrap(text, w)
                     .into_iter()
-                    .map(|l| Line::Spans(vec![(l, Tone::Normal, true)])),
+                    .map(|l| vec![(l, Tone::Normal, true)]),
             ),
             Block::Code(lines) => out.extend(
                 lines
                     .iter()
-                    .map(|(l, tone)| Line::Spans(vec![(cut(l, w, mark), *tone, false)])),
+                    .map(|(l, tone)| vec![(cut(l, w, mark), *tone, false)]),
             ),
-            Block::Picture(lines, tone) => out.extend(
-                lines
-                    .iter()
-                    .map(|l| Line::Spans(vec![(cut(l, w, ""), *tone, true)])),
-            ),
-            Block::Note(lead, text, tone) => {
-                for (i, line) in wrap(text, w.saturating_sub(2)).into_iter().enumerate() {
-                    let lead = if i == 0 { *lead } else { Lead::None };
-                    out.push(Line::Row(lead, vec![(line, *tone)]));
-                }
-            }
-            Block::Blank => out.push(Line::Spans(Vec::new())),
+            Block::Blank => out.push(Vec::new()),
         }
     }
     out
 }
 
-/// Failure body shared by every page: location fields, the last stderr lines, then the log path.
-pub fn failure(f: &Failure) -> Vec<Block> {
-    let mut b: Vec<Block> = f
-        .fields()
+/// Body of every result page, the same for a run, a task and an action: the outcome in the
+/// module's `words` or the runtime's, where it failed, further `facts`, then the tool's last
+/// lines.
+pub fn outcome(words: &str, failure: Option<&Failure>, facts: Vec<(String, String)>) -> Vec<Block> {
+    let mut b = self::words(words);
+    let fields: Vec<(String, String)> = failure
+        .map(Failure::fields)
+        .unwrap_or_default()
         .into_iter()
-        .map(|(label, value)| Block::Field(label, value, Tone::Normal))
+        .chain(facts)
         .collect();
-    if !f.stderr.is_empty() {
+    if !fields.is_empty() {
+        b.push(Block::Blank);
+        b.extend(
+            fields
+                .into_iter()
+                .map(|(label, value)| Block::Field(label, value, Tone::Normal)),
+        );
+    }
+    if let Some(f) = failure
+        && !f.stderr.is_empty()
+    {
         b.push(Block::Blank);
         let lines: Vec<&str> = f.stderr.lines().collect();
         b.push(Block::Code(
@@ -322,13 +307,6 @@ pub fn failure(f: &Failure) -> Vec<Block> {
                 .iter()
                 .map(|l| (l.to_string(), Tone::Error))
                 .collect(),
-        ));
-    }
-    if let Some(path) = crate::log::path() {
-        b.push(Block::Blank);
-        b.push(Block::Text(
-            tf("Full log: {{path}}", &[("path", &path.display())]),
-            Tone::Muted,
         ));
     }
     b
@@ -343,14 +321,6 @@ pub fn words(text: &str) -> Vec<Block> {
         b.push(Block::Text(body.to_string(), Tone::Normal));
     }
     b
-}
-
-pub fn mark(stopped: bool) -> Block {
-    let picture = if stopped { CROSS } else { TICK };
-    Block::Picture(
-        picture.iter().map(|l| l.to_string()).collect(),
-        if stopped { Tone::Error } else { Tone::Ok },
-    )
 }
 
 #[cfg(test)]
@@ -412,19 +382,20 @@ mod tests {
             stderr: "sgdisk: no such device".into(),
             ..Failure::default()
         };
-        let blocks = failure(&f);
-        assert_eq!(
-            blocks[0],
-            Block::Field("Module".into(), "Installer".into(), Tone::Normal)
-        );
+        let blocks = outcome("Failed", Some(&f), Vec::new());
+        assert_eq!(blocks[0], Block::Heading("Failed".into()));
         assert_eq!(
             blocks[2],
+            Block::Field("Task".into(), "Partition the disk".into(), Tone::Normal)
+        );
+        assert_eq!(
+            blocks[3],
             Block::Field(
                 "Script".into(),
                 "installer/tasks/partition/task.sh:12".into(),
                 Tone::Normal
             )
         );
-        assert!(matches!(&blocks[6], Block::Code(lines) if lines[0].0 == "sgdisk: no such device"));
+        assert!(matches!(&blocks[7], Block::Code(lines) if lines[0].0 == "sgdisk: no such device"));
     }
 }

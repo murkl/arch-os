@@ -123,7 +123,6 @@ profiledef() {
 install_arch_os() {
     local profile="$1"
     cp -Rf airootfs/* "${profile}/airootfs/"
-    ./font/build.sh "${profile}/airootfs/usr/share/kbd/consolefonts"
     install -D -m 755 "$BIN" "${profile}/airootfs/opt/arch-os/arch-os"
 }
 

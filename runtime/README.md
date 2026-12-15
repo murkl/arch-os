@@ -106,10 +106,7 @@ confirm: |
 
   All data on the disk is erased. An internet connection is required throughout.
 tasks: …
-report: |
-  Arch OS installed
-
-  {{ARCH_OS_HOSTNAME}} is ready to boot.
+report: Arch OS installed
 errors:
   3: |
     Internet connection lost
@@ -160,7 +157,7 @@ The module's home: rows in `dashboard` order, each name once. `f` filters.
 
 A blank row follows `start`, the answers and each action group. After `start`, the answer headings take its place.
 
-`start` asks what is missing, then every password, then `confirm`, then runs the tasks: one row each, checked off when done, counted in the header. `tab` switches to the running task's title and output. Shutdown and sleep wait while tasks run. A task with `asks` or `confirm` pauses the run on its page. The header names the outcome, **Done** or **Failed**. A finished run shows `report`, its duration, the actions under `on: success` and **Continue**. A failed run shows what failed and where, and **Back to the dashboard** with a confirmation.
+`start` asks what is missing, then every password, then `confirm`, then runs the tasks: one row each, checked off when done, counted in the header. `tab` switches to the running task's title and output. Shutdown and sleep wait while tasks run. A task with `asks` or `confirm` pauses the run on its page. Every run ends on **Result**, built like the result of an action and of a failed optional task: a tick or a cross beside the headline, then task, script, command and exit code of a failure with the tool's last lines, then **Log**, which opens the log where it failed. A finished run shows `report` as headline, its duration, the actions under `on: success` and **Continue**. A failed run shows **Back to the dashboard** with a confirmation.
 
 `q` or `esc` on the dashboard leaves. With `on: leave`, or in a kiosk, a page comes first: the actions under `on: leave`, then **Exit**, or **Start over** in a kiosk. During a run the same page warns that every choice stops it and leads with **Back to the run**. The run continues behind it, and a choice stops it first.
 
@@ -274,7 +271,7 @@ tasks:
 | `asks` | A question the run pauses for: `name`, `title`, `description`, `options` and `filter`, read when the run reaches it. An empty list skips the task, one that cannot be read fails it. Never stored |
 | `confirm` | Yes or no before it runs, opening on No. No skips it |
 | `yes-after` | Earlier tasks: if one of them ran, `confirm` opens on Yes |
-| `allow-failure` | `true`: its failure does not stop the run. The last page counts these failures and offers **Failed tasks**: each row opens file, line, command and output |
+| `allow-failure` | `true`: its failure does not stop the run. The result counts these failures on the row **Failed optional tasks**: each row behind it opens the result of that task |
 | `errors` | Text for each status its `task.sh` stops with. **[➜ Stopping on Purpose](#stopping-on-purpose)** |
 | `texts` | `NAME: text` pairs its scripts get as variables, translated into the interface language. For text it writes into the system. A setting's name is refused |
 
@@ -357,13 +354,13 @@ errors:
     Reconnect and choose Install now to start over.
 ```
 
-`exit 3` stops the run with this text, first paragraph as headline, without technical details. Every other failure is reported where the script broke.
+`exit 3` stops the run with this text, first paragraph as headline. Every other failure has the headline **Failed**.
 
 - Tasks and actions declare them for their own work, the module for all its scripts. The unit's own text wins
 - Status 1 to 125: bash reserves 126 and up for commands it cannot run or find, and for signals
 - Only `exit` counts, in the script or a function it calls. A failed command, a `return` status, the last line's status and an `exit` inside `$(…)` or `( … )` count as a broken script, whatever the status
 - A status without text is a failure like any other
-- The text of an `allow-failure` task shows behind **Failed tasks**
+- The text of an `allow-failure` task shows behind **Failed optional tasks**
 - An action stopped this way opens nothing under `on: failure`
 
 ### Dry Run

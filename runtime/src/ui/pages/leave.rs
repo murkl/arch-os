@@ -8,7 +8,7 @@ use ratatui::layout::Rect;
 use crate::i18n::t;
 use crate::script::{self, Event, Session};
 use crate::spec::Action;
-use crate::ui::detail::{Detail, failure};
+use crate::ui::detail::{Detail, outcome};
 use crate::ui::draw::{paragraph, waiting};
 use crate::ui::list::{List, Picked, Row};
 use crate::ui::{Ctx, Data, Does, Flow, Key, Page, Tone};
@@ -197,7 +197,8 @@ impl Page for LeavePage {
             Err(f) => {
                 crate::error!("{f}");
                 let mut detail = Detail::default();
-                detail.set(failure(&f), Vec::new());
+                detail.stopped = Some(true);
+                detail.set(outcome(&t("Failed"), Some(&f), Vec::new()), Vec::new());
                 self.failed = Some(detail);
                 Flow::Stay
             }
