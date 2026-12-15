@@ -16,7 +16,7 @@ make fmt                     # cargo fmt and shfmt
 make run                     # the Installer from source
 make run MODULE=recovery     # the Recovery from source
 make run ARGS=--dry-run      # without touching the machine
-make build                   # the program with every module embedded
+make build                   # the program with product/ and locales/ embedded
 make iso                     # program, Recovery image and ISO
 make image                   # the images only, from the built program
 make clean                   # removes every build output
@@ -28,13 +28,12 @@ make clean                   # removes every build output
 
 | Path | Holds |
 | --- | --- |
-| **[installer](../installer)** | Packages, tasks, questions |
-| **[recovery](../recovery)** | Repair |
-| **[lib.sh](../lib.sh)** | Functions for YAML and scripts |
-| **[product.yaml](../product.yaml)** | Actions shared by both modules |
+| **[product/installer](../product/installer)** | Packages, tasks, questions |
+| **[product/recovery](../product/recovery)** | Repair |
+| **[product/lib.sh](../product/lib.sh)** | Functions for YAML and scripts |
 | **[locales](../locales)** | Translations |
-| **[runtime](../runtime)** | The interface in Rust, with everything above embedded |
-| **[iso](../iso)** | ISO and Recovery image. **[➜ Images](#images)** |
+| **[runtime](../runtime)** | The interface in Rust, with `product/` and `locales/` embedded |
+| **[images](../images)** | ISO and Recovery image. **[➜ Images](#images)** |
 
 A folder with a `module.yaml` is a module: `arch-os installer` opens it and writes `installer.conf` and `installer.log` in the start directory. Its work is one script `tasks/<id>.sh` per task, and `data/` holds the longer files they copy.
 
@@ -44,7 +43,7 @@ A folder with a `module.yaml` is a module: `arch-os installer` opens it and writ
 | --- | --- |
 | Option | A row under `settings:`, its list or suggestion as a function in `lib.sh`. Dependent tasks get `when:` |
 | Task | An entry under `tasks:`, at its place in the run, and `tasks/<id>.sh`. **[➜ Scripts](#scripts)** |
-| Check or row | An entry under `actions:` with its `lib.sh` function, named under the module's `requires:` or `dashboard:`. Shared by both modules: `product.yaml` |
+| Check or row | An entry under `actions:` with its `lib.sh` function, named under the module's `requires:` or `dashboard:`. An action of both modules stands in both |
 | Profile | An entry under `presets:` |
 | Language | **[➜ Adding a Language](#adding-a-language)** |
 
@@ -188,14 +187,13 @@ Translate every `msgstr` and open a pull request. The language appears on the fi
 
 ## Images
 
-`iso/build.sh` builds the Recovery image from Arch's `baseline` profile, then the ISO from `releng`, around the built program. Images carry the version the program reports. The ISO label is `ARCH_OS_` and that version, such as `ARCH_OS_2_1_0`.
+`images/build.sh` builds the Recovery image from Arch's `baseline` profile, then the ISO from `releng`, around the built program. Images carry the version the program reports. The ISO label is `ARCH_OS_` and that version, such as `ARCH_OS_2_1_0`.
 
 | Path | Does |
 | --- | --- |
-| `iso/build.sh <arch-os> <dist-dir>` | Recovery image, then the ISO |
-| `iso/packages.x86_64` | ISO packages beyond the Recovery's |
-| `iso/pacman.conf` | What both images leave out of every package |
-| `iso/recovery/` | Recovery additions to baseline: packages and kiosk |
+| `images/build.sh <arch-os> <dist-dir>` | Recovery image, then the ISO |
+| `images/iso/` | Start of the program and `pacman.conf` for both images, ISO packages beyond the Recovery's |
+| `images/recovery/` | Recovery additions to baseline: packages and kiosk |
 
 - The boot splash is **[plymouth-theme-arch-os](https://github.com/murkl/plymouth-theme-arch-os)** at `PLYMOUTH_THEME_REF` in `build.sh`. `PLYMOUTH_THEME_SRC=<folder>` builds with a local one
 - A patch of the stock profiles fails the build where it finds nothing to patch

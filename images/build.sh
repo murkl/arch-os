@@ -30,9 +30,9 @@ RECOVERY_DIR="${DIST_DIR}/arch-os-${VERSION}-recovery"
 SUDO=""
 [ "$(id -u)" -eq 0 ] || SUDO="sudo"
 
-DOWNLOAD_DIR="./download"
+DOWNLOAD_DIR="${DIST_DIR}/download"
 
-PROFILES_DIR="./archiso"
+PROFILES_DIR="${DIST_DIR}/archiso"
 RECOVERY_PROFILE="${PROFILES_DIR}/recovery"
 ISO_PROFILE="${PROFILES_DIR}/iso"
 
@@ -118,11 +118,12 @@ profiledef() {
     echo >>"${profile}/profiledef.sh"
 }
 
-# The program holds every module and keeps its answers and log beside it, in
-# /opt/arch-os.
+# iso/airootfs starts the program on both images, the Recovery adds its own files
+# on top. The program holds every module and keeps its answers and log beside it,
+# in /opt/arch-os.
 install_arch_os() {
     local profile="$1"
-    cp -Rf airootfs/* "${profile}/airootfs/"
+    cp -Rf iso/airootfs/* "${profile}/airootfs/"
     install -D -m 755 "$BIN" "${profile}/airootfs/opt/arch-os/arch-os"
 }
 
@@ -176,7 +177,7 @@ install_bootsplash() {
     grep -q 'plymouth' "$hooks" || { echo "Error: no HOOKS=(base ...) line in '${hooks}' to add plymouth to" && exit 1; }
 
     # The installed system's drop-in, so a reboot prints nothing over the splash either.
-    install -D -m 644 ../installer/data/watchdog.conf "${profile}/airootfs/etc/systemd/system.conf.d/10-arch-os.conf"
+    install -D -m 644 ../product/installer/data/watchdog.conf "${profile}/airootfs/etc/systemd/system.conf.d/10-arch-os.conf"
 }
 
 mask_units() {
@@ -254,14 +255,14 @@ cp -R recovery/. "$RECOVERY_PROFILE"
 # baseline's root has no password. Locked, so a login that turns up opens nothing.
 sed -i 's/^root::/root:!*:/' "${RECOVERY_PROFILE}/airootfs/etc/shadow"
 grep -q '^root:!\*:' "${RECOVERY_PROFILE}/airootfs/etc/shadow" || { echo "Error: no root line in baseline's /etc/shadow to lock" >&2 && exit 1; }
-cp pacman.conf "$RECOVERY_PROFILE/"
+cp iso/pacman.conf "$RECOVERY_PROFILE/"
 
 install_arch_os "$RECOVERY_PROFILE"
 
 # arch-os-seed resets the tries with the script and BOOT_TRIES of every
 # installed system.
-install -D -m 755 ../recovery/data/boot-tries.sh "${RECOVERY_PROFILE}/airootfs/usr/local/lib/arch-os/boot-tries.sh"
-tries="$(. ../lib.sh && printf '%s' "$BOOT_TRIES")"
+install -D -m 755 ../product/recovery/data/boot-tries.sh "${RECOVERY_PROFILE}/airootfs/usr/local/lib/arch-os/boot-tries.sh"
+tries="$(. ../product/lib.sh && printf '%s' "$BOOT_TRIES")"
 mkdir -p "${RECOVERY_PROFILE}/airootfs/etc/systemd/system/arch-os-seed.service.d"
 printf '[Service]\nEnvironment=BOOT_TRIES=%s\n' "$tries" >"${RECOVERY_PROFILE}/airootfs/etc/systemd/system/arch-os-seed.service.d/tries.conf"
 make_executable "$RECOVERY_PROFILE"
@@ -391,7 +392,7 @@ done
 du -h "${RECOVERY_DIR}/"*
 
 # Fits the Recovery partition, RECOVERY_MIB in lib.sh.
-room="$(. ../lib.sh && printf '%s' "$((RECOVERY_MIB * 1048576))")"
+room="$(. ../product/lib.sh && printf '%s' "$((RECOVERY_MIB * 1048576))")"
 size="$(stat -c %s "${RECOVERY_DIR}/recovery.img")"
 [ "$size" -le "$room" ] || {
     echo "Error: recovery.img takes ${size} bytes, the Recovery partition holds ${room}" >&2
@@ -406,9 +407,9 @@ echo "### Build the ISO"
 cp -R /usr/share/archiso/configs/releng/. "$ISO_PROFILE"
 
 # Arch OS packages instead of releng's rescue kit: the Recovery's, since the ISO
-# runs it too, plus packages.x86_64. Both images share pacman.conf.
-cat recovery/packages.x86_64 packages.x86_64 >"${ISO_PROFILE}/packages.x86_64"
-cp pacman.conf "$ISO_PROFILE/"
+# runs it too, plus iso/packages.x86_64. Both images share pacman.conf.
+cat recovery/packages.x86_64 iso/packages.x86_64 >"${ISO_PROFILE}/packages.x86_64"
+cp iso/pacman.conf "$ISO_PROFILE/"
 
 # releng's units and files for the dropped packages, and its Memtest86+ entry,
 # each one gone already where releng no longer ships it. A link releng adds for
@@ -446,7 +447,7 @@ fi
 
 # The Installer writes the Recovery to disk from RECOVERY_IMAGE in lib.sh.
 install_arch_os "$ISO_PROFILE"
-recovery_image="$(. ../lib.sh && printf '%s' "$RECOVERY_IMAGE")"
+recovery_image="$(. ../product/lib.sh && printf '%s' "$RECOVERY_IMAGE")"
 install -D -m 644 -t "${airootfs}${recovery_image}" "${RECOVERY_DIR}/recovery.img" "${RECOVERY_DIR}/recovery.efi"
 make_executable "$ISO_PROFILE"
 install_bootsplash "$ISO_PROFILE" "Booting Installer..."
