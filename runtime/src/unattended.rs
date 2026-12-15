@@ -91,10 +91,7 @@ mod tests {
         let outcome = drive(app, terminal, rx);
         unsafe { std::env::remove_var("TUX_PASSWORD") };
         let words = outcome.expect("finished");
-        assert!(
-            words.contains("tuxbox boots.") && words.contains("1 of 1 tests passed"),
-            "{words}"
-        );
+        assert!(words.contains("tuxbox boots."), "{words}");
         assert_eq!(
             std::fs::read_to_string(dir.join("host")).unwrap().trim(),
             "tuxbox"

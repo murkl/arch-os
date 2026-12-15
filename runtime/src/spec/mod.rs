@@ -275,17 +275,11 @@ pub struct Task {
     /// Variables its scripts get in the interface language, for text the task
     /// writes into the system.
     pub texts: BTreeMap<String, String>,
-    /// It has a `test.sh`.
-    pub test: bool,
 }
 
 impl Task {
     pub fn script(&self) -> Shell {
         Shell::File(format!("{}/task.sh", self.dir))
-    }
-
-    pub fn test_script(&self) -> Shell {
-        Shell::File(format!("{}/test.sh", self.dir))
     }
 }
 
@@ -1506,7 +1500,6 @@ fn tasks(
         }
         out.push(Task {
             id,
-            test: files.has(&format!("{tdir}/test.sh")),
             dir: tdir,
             title: text::reflow(&f.title),
             when,
@@ -1596,7 +1589,6 @@ pub mod tests {
             ("lib.sh", b"check_online() { true; }\nbroken() {\n    false\n}\nundecided() {\n    [ a = b ] && echo never\n}\noptions_disks() { printf 'sda\\tsda 20G\\nsdb\\tsdb 40G\\n'; }\nprefill_host() { echo tuxbox; }\nvalue_vm() { echo false; }\napply_keymap() { true; }\noptions_snapshots() { echo one; echo two; }\nis_root() { [ \"$(id -u)\" -eq 0 ]; }\nnote() { echo \"$TUX_NOTE\"; }\njoin() { true; }\nrestart() { : >\"${MODULE_CONF%/*}/restarted\"; }\nopen_shell() { true; }\nscript_head() { echo 'loadkeys us'; }\nrecord() { [ -z \"$MODULE_SCRIPT\" ] || printf 'cmd\\t%s\\n' \"$1\" >&3; }\nrun() {\n    record \"$*\"\n    \"$@\" || return\n    [ -z \"$MODULE_SCRIPT\" ] || printf 'cmd-ok\\n' >&3\n}\n"),
             ("setup/module.yaml", SETUP.as_bytes()),
             ("setup/tasks/disk/task.sh", b"run echo \"$TUX_DISK\" >\"${MODULE_CONF%/*}/disk\"\n[ \"$TUX_HOST\" != slow ] || { trap 'echo asked >\"${MODULE_CONF%/*}/stopped\"' TERM; record 'sleep 30'; sleep 30 & wait; }\n"),
-            ("setup/tasks/disk/test.sh", b"[ \"$TUX_HOST\" != checked ] || { echo checking; sleep 30 & wait; }\n[ -f \"${MODULE_CONF%/*}/disk\" ]\n"),
             ("setup/tasks/base/task.sh", b"[ \"$TUX_HOST\" != taken ] || exit 10\n[ \"$TUX_HOST\" != broken ] || false\necho \"$TUX_HOST\" >\"${MODULE_CONF%/*}/host\"\necho \"$TUX_MOTD\" >\"${MODULE_CONF%/*}/motd\"\n"),
             ("setup/tasks/desktop/task.sh", b"[ \"$TUX_DRIVER\" = free ]\n"),
             ("setup/tasks/snapshot/task.sh", b"echo \"$TUX_SNAPSHOT\"\n"),
@@ -1670,7 +1662,6 @@ pub mod tests {
             m.tasks[0].errors[&10],
             "The disk is gone\n\n{{TUX_DISK}} is not there."
         );
-        assert!(m.tasks[0].test && !m.tasks[1].test);
         assert_eq!(
             m.confirm.as_deref(),
             Some("Install on {{TUX_DISK}}?\n\nEverything on it is erased.")

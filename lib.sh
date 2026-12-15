@@ -21,7 +21,7 @@ fetch_url() {
         --speed-limit 1024 --speed-time 60 "$@"
 }
 
-# data/ beside the calling task.sh or test.sh.
+# data/ beside the calling task.sh.
 where() { printf '%s/data' "$(dirname "${BASH_SOURCE[1]}")"; }
 
 # ////////////////////////////////////////////////////////////////////////////
@@ -627,9 +627,6 @@ secure_boot_wanted() {
 
 boot_kind() { if secure_boot_wanted; then echo uki; else echo image; fi; }
 
-# A check against the other kind's images checks nothing.
-boot_images() { images_of "$(boot_kind)"; }
-
 # The Recovery image the ISO carries beside the Installer:
 # docs/REFERENCE.md#recovery-partition
 export RECOVERY_IMAGE=/opt/arch-os-recovery
@@ -789,9 +786,6 @@ as_user() {
     run "${command[@]}"
 }
 
-# true where GLib lists desktop entry $1 among the account's apps, else false.
-app_listed() { as_user "gjs -c \"print(imports.gi.GioUnix.DesktopAppInfo.new('${1}') !== null)\""; }
-
 # Accounts a package of the Installer's choices creates through sysusers.d,
 # beyond the live system's own. Kept by hand against an installed Desktop.
 PACKAGE_ACCOUNTS="_talkd avahi colord cups docker flatpak fwupd gamemode gdm geoclue git gnome-remote-desktop malcontent-timer-ext-agent malcontent-timerd malcontent-webd nm-openvpn openvpn passim pcscd polkitd rpc rpcuser rtkit saned spice-webdavd usbmux vboxsf"
@@ -825,13 +819,6 @@ own_home() {
 # Inside the new system: from outside, an absolute link in its /usr/bin
 # resolves into the live system.
 has_command() { arch-chroot "$MNT" test -x "/usr/bin/${1}"; }
-
-# Output, not status: verify skips an unreadable key with a warning and exits 0.
-# --man=no, since the live system ships no manuals.
-unit_complaints() { systemd-analyze verify --man=no --root="$MNT" -- "$@" 2>&1; }
-
-# Output, not status: desktop-file-validate exits 0 on a warning.
-desktop_complaints() { arch-chroot "$MNT" desktop-file-validate "$1" 2>&1; }
 
 # ////////////////////////////////////////////////////////////////////////////
 # REPAIRING | Target system

@@ -122,8 +122,8 @@ msgstr "Startet dieses Programm neu. Alle Antworten bleiben erhalten."
 msgid "Task"
 msgstr "Schritt"
 
-msgid "Test results"
-msgstr "Testergebnisse"
+msgid "Failed tasks"
+msgstr "Fehlgeschlagene Schritte"
 
 msgid "The error is dismissed. The log is kept."
 msgstr "Der Fehler wird ausgeblendet. Das Protokoll bleibt erhalten."
@@ -211,9 +211,6 @@ msgstr "{{at}} von {{of}}"
 
 msgid "{{n}} of {{of}} optional tasks failed"
 msgstr "{{n}} von {{of}} optionalen Schritten fehlgeschlagen"
-
-msgid "{{n}} of {{of}} tests passed"
-msgstr "{{n}} von {{of}} Tests bestanden"
 
 msgid "Online"
 msgstr "Online"

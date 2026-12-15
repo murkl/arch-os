@@ -816,8 +816,7 @@ pub mod tests {
             shown.contains("› Setup › Done")
                 && shown.contains("Set up")
                 && shown.contains("tuxbox boots.")
-                && shown.contains("Took 00:0")
-                && shown.contains("1 of 1 tests passed"),
+                && shown.contains("Took 00:0"),
             "{shown}"
         );
         assert_eq!(shown.matches("Done").count(), 1, "{shown}");
@@ -1201,40 +1200,6 @@ pub mod tests {
         let all: Vec<&str> = shown.lines().map(str::trim).collect();
         let bottom = all.iter().position(|r| r.starts_with('╰')).unwrap();
         assert_eq!(all[bottom + 1..bottom + 3], ["", "written"], "{shown}");
-        app.handle(Msg::Stop);
-        settle(&mut app, &mut term, &rx);
-    }
-
-    /// A test records nothing, so while it runs its output stands under the title alone.
-    #[test]
-    fn a_running_test_shows_no_command() {
-        let _lang = crate::i18n::LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        crate::i18n::set("en");
-        let (mut app, mut term, rx) = app_with(
-            &[(
-                "requires: [root]\ndashboard",
-                "script: script_head()\nrequires: [root]\ndashboard",
-            )],
-            false,
-        );
-        answered(&mut app);
-        app.ctx.store.set("TUX_HOST", "checked");
-        let run = Box::new(pages::run::RunPage::new(&app.ctx));
-        open(&mut app, run);
-        screen(&mut app, &mut term);
-        settle(&mut app, &mut term, &rx);
-        press(&mut app, &[Key::Tab]);
-        let shown = screen(&mut app, &mut term);
-        let rows: Vec<&str> = shown.lines().map(str::trim).collect();
-        assert!(
-            rows.windows(3)
-                .any(|w| w == ["Prepare the disk", "", "checking"]),
-            "{shown}"
-        );
-        assert!(
-            !shown.contains('╭') && !shown.contains("echo sda"),
-            "{shown}"
-        );
         app.handle(Msg::Stop);
         settle(&mut app, &mut term, &rx);
     }
@@ -1728,7 +1693,7 @@ pub mod tests {
         std::thread::sleep(Duration::from_millis(650));
         let shown = screen(&mut app, &mut term);
         assert!(
-            shown.contains("1 of 1 optional tasks failed") && shown.contains("Test results"),
+            shown.contains("1 of 1 optional tasks failed") && shown.contains("Failed tasks"),
             "{shown}"
         );
         press(&mut app, &[Key::Up, Key::Up, Key::Up, Key::Enter]);
@@ -2323,7 +2288,7 @@ pub mod tests {
                 vec![crate::ui::detail::Act::new("Back", |_| Flow::Pop)],
             )),
             Box::new(pages::results::ResultsPage::new(
-                "1 of 2 tests passed".into(),
+                "1 of 2 optional tasks failed".into(),
                 vec![("Install the base".into(), None, f)],
             )),
             Box::new(pages::leave::LeavePage::new(&app.ctx, false, true)),

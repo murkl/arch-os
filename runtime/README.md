@@ -84,7 +84,6 @@ These keys are `check` of the status, `script` and `derived` of a module, `run` 
 | --- | --- |
 | `module.yaml` | Settings, actions and tasks |
 | `tasks/<task>/task.sh` | A task's work |
-| `tasks/<task>/test.sh` | Optional, checks the result |
 
 The folder name is the module's identity: `arch-os recovery` opens it, and it writes `recovery.conf` and `recovery.log`.
 
@@ -277,17 +276,9 @@ tasks:
 | `asks` | A question the run pauses for: `name`, `title`, `description`, `options` and `filter`, read when the run reaches it. An empty list skips the task, one that cannot be read fails it. Never stored |
 | `confirm` | Yes or no before it runs, opening on No. No skips it |
 | `yes-after` | Earlier tasks: if one of them ran, `confirm` opens on Yes |
-| `allow-failure` | `true`: its failure does not stop the run |
+| `allow-failure` | `true`: its failure does not stop the run. The last page counts these failures and offers **Failed tasks**: each row opens file, line, command and output |
 | `errors` | Text for each status its `task.sh` stops with. **[➜ Stopping on Purpose](#stopping-on-purpose)** |
 | `texts` | `NAME: text` pairs its scripts get as variables, translated into the interface language. For text it writes into the system. A setting's name is refused |
-
-### Tests
-
-A `test.sh` beside `task.sh` runs right after the task, on the target machine. It reads without changing anything, its exit status is the result.
-
-- A failed test does not stop the run
-- The last page counts them: `38 of 40 tests passed`
-- After a failed test or `allow-failure` task, that page offers **Test results**: each row opens file, line, command and output
 
 ## Script
 
@@ -367,13 +358,12 @@ Every declared variable under its own name, plus:
 | `MODULE_VERSION` | Program version |
 | `DRY_RUN` | `true` on a dry run, unset otherwise |
 
-Tasks, tests and actions run with `lib.sh` loaded and an `ERR` trap: no shebang, no `set -e`, no error handling. Checks and setting functions run without it, their status is the answer. Each runs in its own session without terminal, unless the action has `tty: true`. Such an action gets the terminal and runs without trap and log, so only its last status counts.
+Tasks and actions run with `lib.sh` loaded and an `ERR` trap: no shebang, no `set -e`, no error handling. Checks and setting functions run without it, their status is the answer. Each runs in its own session without terminal, unless the action has `tty: true`. Such an action gets the terminal and runs without trap and log, so only its last status counts.
 
 - **Any non-zero status is a failure**, from a command or the script. `[ "$X" = y ] && do_it` as last line fails where the test is false. A harmless status is allowed by name: `grep x file || allow 1`
 - Inside `$(…)` or `( … )` a failure ends only the subshell, and the enclosing command decides: `x=$(cmd)` fails the script at that line, `echo "$(cmd)"` continues
 - **No prompts.** Every question lives in the YAML, unless the action has `tty: true`. A program prompting anyway fails at once, without terminal
 - **No output for people.** stdout and stderr go to the log
-- A `test.sh` changes nothing
 
 A failure shows module, task or action, script and line, the `lib.sh` function holding that line, command, exit code and output. Inside a `lib.sh` function called by a task, the line is the task's.
 
@@ -395,7 +385,7 @@ errors:
 - Status 1 to 125: bash reserves 126 and up for commands it cannot run or find, and for signals
 - Only `exit` counts, in the script or a function it calls. A failed command, a `return` status, the last line's status and an `exit` inside `$(…)` or `( … )` count as a broken script, whatever the status
 - A status without text is a failure like any other
-- The text of an `allow-failure` task shows behind **Test results**
+- The text of an `allow-failure` task shows behind **Failed tasks**
 - An action stopped this way opens nothing under `on: failure`
 
 ### Dry Run

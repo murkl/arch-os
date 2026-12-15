@@ -27,13 +27,12 @@ enum Mark {
     Broken,
 }
 
-/// Progress of the current task: question, confirmation, run, test, done.
+/// Progress of the current task: question, confirmation, run, done.
 #[derive(Clone, Copy, PartialEq)]
 enum Phase {
     Ask,
     Confirm,
     Run,
-    Check,
     Done,
 }
 
@@ -85,9 +84,9 @@ struct Section {
 }
 
 impl Section {
-    /// The output starts over, under `command` or the title alone.
-    fn begin(&mut self, command: Option<String>) {
-        self.command = command;
+    /// The output starts over under `command`.
+    fn begin(&mut self, command: String) {
+        self.command = Some(command);
         self.lines.clear();
         self.drawing = None;
     }
@@ -202,8 +201,6 @@ pub struct RunPage {
     section: Section,
     /// Shows the text view instead of the list.
     text: bool,
-    /// Tasks whose declared test ran, with its failure.
-    tests: Vec<(&'static Task, Option<Failure>)>,
     /// Tasks allowed to fail, with their failure.
     optional: Vec<(&'static Task, Option<Failure>)>,
     started: Instant,
@@ -239,7 +236,6 @@ impl RunPage {
             hold: None,
             section: Section::default(),
             text: false,
-            tests: Vec::new(),
             optional: Vec::new(),
             started: Instant::now(),
             end: None,
@@ -284,28 +280,6 @@ impl RunPage {
                     }
                 }
                 Phase::Run => return self.start(ctx),
-                Phase::Check => {
-                    self.phase = Phase::Done;
-                    if task.test && !ctx.store.dry_run() {
-                        crate::info!("{}: test", task.title);
-                        // A test records nothing, so its output belongs to no command.
-                        self.section.begin(None);
-                        let step = ctx.step(&t(&task.title), false, task.test_script());
-                        match script::start(step, &task_env(task, ctx), ctx.run_sink()) {
-                            Ok(session) => {
-                                self.session = Some(session);
-                                return Flow::Stay;
-                            }
-                            Err(e) => {
-                                let f = Failure::new(
-                                    &ctx.step(&t(&task.title), false, task.test_script()),
-                                    e,
-                                );
-                                self.tests.push((task, Some(f)));
-                            }
-                        }
-                    }
-                }
                 Phase::Done => self.advance(),
             }
         }
@@ -390,7 +364,7 @@ impl RunPage {
         }
     }
 
-    /// A task allowed to fail is noted and passed without test. Any other ends the run.
+    /// A task allowed to fail is noted and passed. Any other ends the run.
     fn fell(&mut self, f: Failure, ctx: &mut Ctx) -> Flow {
         let task = self.task();
         if !task.allow_failure {
@@ -443,47 +417,27 @@ impl RunPage {
         }
     }
 
-    /// Failed optional tasks and passed tests, in the warning tone when either falls short.
-    fn tally(&self) -> Option<(String, Tone)> {
-        let mut said = Vec::new();
-        let mut alarm = false;
-        let failed = |v: &[(&Task, Option<Failure>)]| v.iter().filter(|(_, f)| f.is_some()).count();
-        if failed(&self.optional) > 0 {
-            said.push(tf(
+    /// How many optional tasks failed, out of how many.
+    fn tally(&self) -> Option<String> {
+        let failed = self.optional.iter().filter(|(_, f)| f.is_some()).count();
+        (failed > 0).then(|| {
+            tf(
                 "{{n}} of {{of}} optional tasks failed",
-                &[("n", &failed(&self.optional)), ("of", &self.optional.len())],
-            ));
-            alarm = true;
-        }
-        if !self.tests.is_empty() {
-            let ok = self.tests.len() - failed(&self.tests);
-            said.push(tf(
-                "{{n}} of {{of}} tests passed",
-                &[("n", &ok), ("of", &self.tests.len())],
-            ));
-            alarm = alarm || ok < self.tests.len();
-        }
-        (!said.is_empty()).then(|| {
-            (
-                said.join(" · "),
-                if alarm { Tone::Warn } else { Tone::Muted },
+                &[("n", &failed), ("of", &self.optional.len())],
             )
         })
     }
 
-    /// Failures the run went past, optional tasks first with the module's text for a chosen
-    /// status, then tests.
+    /// Failures the run went past, with the module's text for a chosen status.
     fn failures(&self, ctx: &Ctx) -> Vec<(String, Option<String>, Failure)> {
-        let optional = self.optional.iter().filter_map(|(task, f)| {
-            let f = f.clone()?;
-            let said = crate::ui::told(ctx.module, &task.errors, &f).map(|w| ctx.expand(&w));
-            Some((t(&task.title), said, f))
-        });
-        let tests = self
-            .tests
+        self.optional
             .iter()
-            .filter_map(|(task, f)| f.clone().map(|f| (t(&task.title), None, f)));
-        optional.chain(tests).collect()
+            .filter_map(|(task, f)| {
+                let f = f.clone()?;
+                let said = crate::ui::told(ctx.module, &task.errors, &f).map(|w| ctx.expand(&w));
+                Some((t(&task.title), said, f))
+            })
+            .collect()
     }
 
     fn stopped_at(&self, ctx: &Ctx) -> String {
@@ -520,15 +474,12 @@ impl RunPage {
                     tf("Took {{time}}", &[("time", &RunPage::clock(*took))]),
                     Tone::Muted,
                 ));
-                if let Some((note, tone)) = self.tally() {
-                    body.push(Block::Text(note, tone));
-                }
                 let mut acts = Vec::new();
-                let failures = self.failures(ctx);
-                if !failures.is_empty() {
-                    let verdict = self.tally().map(|(n, _)| n).unwrap_or_default();
+                if let Some(verdict) = self.tally() {
+                    body.push(Block::Text(verdict.clone(), Tone::Warn));
+                    let failures = self.failures(ctx);
                     acts.push(
-                        Act::new(t("Test results"), move |_| {
+                        Act::new(t("Failed tasks"), move |_| {
                             Flow::Push(Box::new(super::results::ResultsPage::new(
                                 verdict.clone(),
                                 failures.clone(),
@@ -597,11 +548,7 @@ impl RunPage {
     fn result_len(&self) -> usize {
         match &self.end {
             Some((Ok(_), ..)) => {
-                let failed = self
-                    .optional
-                    .iter()
-                    .chain(&self.tests)
-                    .any(|(_, f)| f.is_some());
+                let failed = self.optional.iter().any(|(_, f)| f.is_some());
                 1 + usize::from(failed) + self.success_rows
             }
             Some((Err(_), ..)) => 1,
@@ -684,12 +631,11 @@ impl Page for RunPage {
             return None;
         }
         let (result, _, took) = self.end.as_ref()?;
-        let tally = self.tally().map(|(note, _)| note);
         Some(match result {
             Ok(report) => {
                 let mut lines = report.iter().cloned().collect::<Vec<_>>();
                 lines.push(tf("Took {{time}}", &[("time", &RunPage::clock(*took))]));
-                lines.extend(tally);
+                lines.extend(self.tally());
                 Ok(lines.join("\n"))
             }
             Err(End::Known(text)) => Err(text.clone()),
@@ -860,22 +806,20 @@ impl Page for RunPage {
                 self.section.drawing = Some(line);
                 Flow::Stay
             }
-            // A test records nothing, so only the task's own commands count.
-            Event::Command(text) if self.phase == Phase::Run => {
+            Event::Command(text) => {
                 let task = self.task();
-                self.section.begin(Some(text.clone()));
+                self.section.begin(text.clone());
                 if let Some(record) = &mut self.record {
                     record.command(&task.title, text);
                 }
                 Flow::Stay
             }
-            Event::Confirmed if self.phase == Phase::Run => {
+            Event::Confirmed => {
                 if let Some(record) = &mut self.record {
                     record.confirmed();
                 }
                 Flow::Stay
             }
-            Event::Command(_) | Event::Confirmed => Flow::Stay,
             Event::Exit(result) => {
                 self.session = None;
                 let task = self.task();
@@ -886,20 +830,11 @@ impl Page for RunPage {
                             if task.allow_failure {
                                 self.optional.push((task, None));
                             }
-                            self.phase = Phase::Check;
+                            self.phase = Phase::Done;
                             self.step(ctx)
                         }
                         Err(f) => self.fell(f, ctx),
                     },
-                    Phase::Done => {
-                        // A failed test does not fail the run. The task succeeded, a later check
-                        // disagreed.
-                        if let Err(f) = &result {
-                            crate::warn!("{}: test: {f}", task.title);
-                        }
-                        self.tests.push((task, result.err()));
-                        self.step(ctx)
-                    }
                     _ => Flow::Stay,
                 }
             }
@@ -949,7 +884,6 @@ impl Page for RunPage {
         {
             self.simulated = None;
             self.marks[self.at] = Mark::Ran;
-            // Skips the test, since a simulated task changed nothing on the machine.
             self.phase = Phase::Done;
             return self.step(ctx);
         }
