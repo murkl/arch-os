@@ -21,9 +21,6 @@ fetch_url() {
         --speed-limit 1024 --speed-time 60 "$@"
 }
 
-# data/ beside the calling task.sh.
-where() { printf '%s/data' "$(dirname "${BASH_SOURCE[1]}")"; }
-
 # ////////////////////////////////////////////////////////////////////////////
 # THE ERRORS
 # ////////////////////////////////////////////////////////////////////////////
@@ -40,6 +37,9 @@ export EXIT_AUR=5         # online, AUR unreachable
 REPO="murkl/arch-os"
 
 product_dir() { dirname "${BASH_SOURCE[0]}"; }
+
+# What tasks copy into the new system, and the tables lists are read from.
+installer_data() { printf '%s/installer/data' "$(product_dir)"; }
 
 releases_json() { fetch_url -sS --max-time 20 "https://api.github.com/repos/${REPO}/releases?per_page=100"; }
 
@@ -193,9 +193,6 @@ btrfs_subvolumes() {
 # Written by the Installer, restored by the Recovery. Each entry gets BOOT_TRIES
 # tries before the next: docs/REFERENCE.md#fallback
 
-# The templates live with the Recovery, which every image carries.
-boot_data() { printf '%s/recovery/data' "$(product_dir)"; }
-
 export BOOT_TRIES=3
 
 # Outside EFI/Linux: systemd-boot lists UKIs there on its own, beside the entries
@@ -211,20 +208,40 @@ images_of() {
     fi
 }
 
-# Written beside, flushed and renamed over, so the next boot reads the old file
-# or the new one, never half. FAT has no journal to order the two.
+# File $1 from stdin, written beside, flushed and renamed over, so the next boot
+# reads the old file or the new one, never half. FAT has no journal to order the
+# two.
 replace() {
-    printf '%s\n' "$2" >"${1}.new"
+    cat >"${1}.new"
     sync "${1}.new"
     mv -f "${1}.new" "$1"
 }
 
 # mkinitcpio preset in the system at $1 for kind $2.
 boot_preset() {
-    local images text
+    local preset="$1/etc/mkinitcpio.d/${KERNEL}.preset" images
     mapfile -t images < <(images_of "$2")
-    text="$(render "$(boot_data)/$2.preset" KERNEL="$KERNEL" DEFAULT="${images[0]}" FALLBACK="${images[1]}")"
-    replace "$1/etc/mkinitcpio.d/${KERNEL}.preset" "$text"
+    if [ "$2" = uki ]; then
+        replace "$preset" <<EOF
+# Written by Arch OS. The kernel on the encrypted root, since every rebuilt UKI
+# is signed: on the EFI partition anyone could swap it.
+ALL_kver="/var/lib/arch-os/vmlinuz-${KERNEL}"
+ALL_cmdline="/etc/kernel/cmdline"
+PRESETS=('default' 'fallback')
+default_uki="${images[0]}"
+fallback_uki="${images[1]}"
+fallback_options="-S autodetect"
+EOF
+    else
+        replace "$preset" <<EOF
+# Written by Arch OS.
+ALL_kver="/boot/vmlinuz-${KERNEL}"
+PRESETS=('default' 'fallback')
+default_image="${images[0]}"
+fallback_image="${images[1]}"
+fallback_options="-S autodetect"
+EOF
+    fi
 }
 
 # The kernel image mkinitcpio builds kernel $2 of the system at $1 from: its
@@ -239,34 +256,67 @@ kernel_image() {
 # $2, with command line $3 for kind image. Each new entry is in place before the
 # old one goes.
 boot_entries() {
-    local root="$1" kind="$2" cmdline="$3" data entries images text file old i
+    local root="$1" kind="$2" cmdline="$3" entries images file old i
     local -a names=(main main-fallback) titles=("Arch OS" "Arch OS (fallback)") keys=(arch arch-fallback)
-    data="$(boot_data)"
     entries="${root}/boot/loader/entries"
     mapfile -t images < <(images_of "$kind")
     mkdir -p "$entries" "${root}/usr/local/lib/arch-os" "${root}/etc/systemd/system"
 
     for i in 0 1; do
-        if [ "$kind" = uki ]; then
-            text="$(render "${data}/uki-entry.conf" TITLE="${titles[i]}" SORT_KEY="${keys[i]}" UKI="${images[i]#/boot}")"
-        else
-            text="$(render "${data}/entry.conf" TITLE="${titles[i]}" SORT_KEY="${keys[i]}" KERNEL="$KERNEL" \
-                INITRD="${images[i]#/boot/}" CMDLINE="$cmdline")"
-        fi
         file="${entries}/${names[i]}+${BOOT_TRIES}.conf"
-        replace "$file" "$text"
+        {
+            cat <<EOF
+# Written by Arch OS. The +N in the file name counts the tries left.
+title   ${titles[i]}
+# Sorts before the Recovery, which sorts by its os-release ID.
+sort-key ${keys[i]}
+EOF
+            if [ "$kind" = uki ]; then
+                echo "uki     ${images[i]#/boot}"
+            else
+                echo "linux   /vmlinuz-${KERNEL}"
+                echo "initrd  /${images[i]#/boot/}"
+                echo "options ${cmdline}"
+            fi
+        } | replace "$file"
         for old in "${entries}/${names[i]}.conf" "${entries}/${names[i]}+"*.conf; do
             [ "$old" = "$file" ] || rm -f "$old"
         done
     done
 
-    text="$(render "${data}/loader.conf")"
-    replace "${root}/boot/loader/loader.conf" "$text"
-    text="$(render "${data}/boot-tries.sh")"
-    replace "${root}/usr/local/lib/arch-os/boot-tries.sh" "$text"
+    replace "${root}/boot/loader/loader.conf" <<'EOF'
+# Written by Arch OS.
+console-mode auto
+# The menu stays hidden, systemd-boot's default. Holding space at start shows
+# it, for the fallback entry and the Recovery.
+# No default: entries sort as system, fallback, Recovery, and one out of tries
+# sorts last. A default starts regardless of its tries.
+# An editable command line opens a root shell through init=/bin/sh, past the
+# password and Secure Boot. Other parameters are a Recovery job.
+editor no
+EOF
+    replace "${root}/usr/local/lib/arch-os/boot-tries.sh" <"$(product_dir)/recovery/data/boot-tries.sh"
     chmod 755 "${root}/usr/local/lib/arch-os/boot-tries.sh"
-    text="$(render "${data}/arch-os-boot-tries.service" TRIES="$BOOT_TRIES")"
-    replace "${root}/etc/systemd/system/arch-os-boot-tries.service" "$text"
+    replace "${root}/etc/systemd/system/arch-os-boot-tries.service" <<EOF
+# Written by Arch OS. After a good start, every entry gets its tries back, not
+# only the one booted.
+[Unit]
+Description=Arch OS boot entries given their tries again
+Documentation=https://systemd.io/AUTOMATIC_BOOT_ASSESSMENT/
+DefaultDependencies=no
+Requires=boot-complete.target
+After=local-fs.target boot-complete.target systemd-bless-boot.service
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/lib/arch-os/boot-tries.sh /boot ${BOOT_TRIES}
+
+[Install]
+WantedBy=basic.target
+EOF
     arch-chroot "$root" systemctl enable arch-os-boot-tries.service
 }
 
@@ -302,17 +352,6 @@ unmount_target() {
     umount -R "$MNT"
 }
 
-# Every file sbctl signs and every EFI binary on the EFI partition, as sbctl
-# verify lists them: 1 signed, 0 not, -1 missing. It exits 0 regardless.
-boot_chain_signed() {
-    local files
-    files="$(arch-chroot "$1" sbctl verify --json)" || return 1
-    if ! jq -e 'length > 0 and all(.[]; .is_signed == 1)' <<<"$files" >/dev/null; then
-        echo "sbctl: not every boot file is signed: ${files}" >&2
-        return 1
-    fi
-}
-
 # On the terminal the runtime hands over, with HOME, which a service lacks. The
 # shell's exit status is the user's, not a failure.
 open_shell() {
@@ -324,70 +363,12 @@ open_shell() {
 }
 
 # ////////////////////////////////////////////////////////////////////////////
-# INSTALLING | Files a task ships
-# ////////////////////////////////////////////////////////////////////////////
-
-# {{NAME}} filled from NAME=value, every $ kept. Unfilled placeholders and unused
-# values fail. Not envsubst, which reads the environment and empties unset names.
-render() {
-    local template="$1" open='{{' close='}}' text rendered="" name pair
-    local -A values=() used=()
-    shift
-
-    [ -f "$template" ] || {
-        echo "template ${template} not found" >&2
-        return 1
-    }
-
-    for pair in "$@"; do
-        name="${pair%%=*}"
-        [[ $pair == *=* && $name =~ ^[A-Z][A-Z0-9_]*$ ]] || {
-            echo "${template}: ${pair} is not NAME=value" >&2
-            return 1
-        }
-        values["$name"]="${pair#*=}"
-    done
-
-    # read keeps trailing newlines, which $(<file) strips.
-    IFS= read -r -d '' text <"$template" || true
-
-    # One pass, left to right, so a value holding {{ is never parsed as a placeholder.
-    while [[ $text == *"$open"* ]]; do
-        rendered+="${text%%"$open"*}"
-        text="${text#*"$open"}"
-        name="${text%%"$close"*}"
-        if [[ $text != *"$close"* || ! $name =~ ^[A-Z][A-Z0-9_]*$ ]]; then
-            echo "${template}: ${open} opens no placeholder" >&2
-            return 1
-        fi
-        if [[ ! -v values[$name] ]]; then
-            echo "${template}: no value for ${open}${name}${close}" >&2
-            return 1
-        fi
-        rendered+="${values[$name]}"
-        used["$name"]=1
-        text="${text#*"$close"}"
-    done
-
-    for name in "${!values[@]}"; do
-        [[ -v used[$name] ]] || {
-            echo "${template}: ${name} unused" >&2
-            return 1
-        }
-    done
-
-    printf '%s' "${rendered}${text}"
-}
-
-# ////////////////////////////////////////////////////////////////////////////
 # INSTALLING | Region
 # ////////////////////////////////////////////////////////////////////////////
 
-# Keyboard, font and time zone come from the Installer's data/, not from the
-# locale's shape: de_CH is not de.
-installer_data() { printf '%s/installer/data' "$(product_dir)"; }
-
 # Column $1 of data/languages for locale $2: its own row, else its language's.
+# Keyboard, font and time zone come from there, not from the locale's shape:
+# de_CH is not de.
 language_field() {
     awk -v col="$1" -v locale="${2%%.*}" '
         BEGIN { lang = locale; sub(/_.*/, "", lang) }
@@ -474,19 +455,6 @@ resolved() {
 }
 
 desktop_layout() { resolved "$ARCH_OS_DESKTOP_KEYBOARD_LAYOUT" auto_layout; }
-desktop_variant() { resolved "$ARCH_OS_DESKTOP_KEYBOARD_VARIANT" auto_variant; }
-
-# The console keyboard's model as localectl converts it, since jp106 and abnt2
-# have keys xkb's default pc105 lacks.
-desktop_model() {
-    local model
-    read -r _ _ model <<<"$(converted_keymap "$ARCH_OS_VCONSOLE_KEYMAP")"
-    if [ -z "$model" ] || [ "$model" = - ]; then
-        model=pc105
-    fi
-    printf '%s' "$model"
-}
-
 # The territory code of a country data/countries names, which reflector matches
 # like a name and which survives a renaming, as Turkey to Türkiye. A name the
 # table lacks goes as typed.
@@ -526,12 +494,10 @@ graphics_cards() {
     done
 }
 
-# Secure Boot always means a UKI: https://wiki.archlinux.org/title/Unified_kernel_image
+# Arch OS signs its boot chain only behind encryption.
 secure_boot_wanted() {
     [ "$ARCH_OS_SECURE_BOOT_ENABLED" = "true" ] && [ "$ARCH_OS_ENCRYPTION_ENABLED" = "true" ]
 }
-
-boot_kind() { if secure_boot_wanted; then echo uki; else echo image; fi; }
 
 # The Recovery image the ISO carries beside the Installer:
 # docs/REFERENCE.md#recovery-partition
@@ -584,18 +550,13 @@ chroot_pacman_install() {
     return 1
 }
 
-# Drop-in $1 from stdin, removed if visudo rejects it: one invalid file there
-# breaks all of sudo. https://wiki.archlinux.org/title/Sudo
+# Drop-in $1 from stdin, readable by root only, as sudo demands. Removed if
+# visudo rejects it: one invalid file there breaks all of sudo.
+# https://wiki.archlinux.org/title/Sudo
 sudoers_rule() {
-    mkdir -p "${MNT}/etc/sudoers.d"
-    cat >"${MNT}/etc/sudoers.d/${1}"
-    sudoers_valid "$1"
-}
-
-# Drop-in $1 readable by root only, as sudo demands, and removed where visudo
-# rejects it.
-sudoers_valid() {
     local file="${MNT}/etc/sudoers.d/${1}"
+    mkdir -p "${MNT}/etc/sudoers.d"
+    cat >"$file"
     chmod 0440 "$file"
     arch-chroot "$MNT" visudo -cqf "/etc/sudoers.d/${1}" && return 0
     rm -f "$file"
@@ -603,12 +564,11 @@ sudoers_valid() {
     return 1
 }
 
-# pacman has no drop-in directory, so each file gets its own Include: a glob
-# matching nothing stops pacman. https://man.archlinux.org/man/pacman.conf.5
+# File $1 from stdin. pacman has no drop-in directory, so each gets its own
+# Include: a glob matching nothing stops pacman. https://man.archlinux.org/man/pacman.conf.5
 pacman_include() {
-    local file
-    file="/etc/pacman.d/$(basename "$1")"
-    render "$1" >"${MNT}${file}"
+    local file="/etc/pacman.d/${1}"
+    cat >"${MNT}${file}"
     grep -qxF "Include = ${file}" "${MNT}/etc/pacman.conf" ||
         echo "Include = ${file}" >>"${MNT}/etc/pacman.conf"
 }
@@ -623,7 +583,7 @@ AUR_TIMEOUT=2700
 chroot_aur_install() {
     local repo="$1"
     local url="https://aur.archlinux.org/${repo}.git"
-    local dir jobs cores build command status=0
+    local dir jobs cores build status=0
 
     chroot_pacman_install git base-devel || return
 
@@ -647,15 +607,12 @@ chroot_aur_install() {
 
     # makepkg -si needs root only for pacman. The rule expires after the longest
     # possible run, so an aborted run leaves no passwordless sudo.
-    mkdir -p "${MNT}/etc/sudoers.d"
     local until
     until="$(date -u -d "+$((AUR_RETRIES * (AUR_TIMEOUT + RETRY_WAIT))) seconds" +%Y%m%d%H%M%SZ)"
-    echo "%wheel ALL=(ALL:ALL) NOTAFTER=${until} NOPASSWD: /usr/bin/pacman" >"${MNT}/etc/sudoers.d/99-aur-build"
-    sudoers_valid 99-aur-build || return
+    echo "%wheel ALL=(ALL:ALL) NOTAFTER=${until} NOPASSWD: /usr/bin/pacman" | sudoers_rule 99-aur-build || return
 
     echo "building ${repo} from the AUR with ${jobs} job(s)"
-    mapfile -d '' -t command < <(user_command timeout "$AUR_TIMEOUT" bash -c "$build")
-    retried "$AUR_RETRIES" "building ${repo} from the AUR" "${command[@]}" || status=$?
+    retried "$AUR_RETRIES" "building ${repo} from the AUR" as_user timeout "$AUR_TIMEOUT" bash -c "$build" || status=$?
     if [ "$status" -eq 124 ]; then
         echo "building ${repo} from the AUR stopped after $((AUR_TIMEOUT / 60)) minutes" >&2
     fi
@@ -671,33 +628,13 @@ chroot_aur_install() {
     return "$status"
 }
 
-# The words running the rest as the user, each ended by NUL, since makepkg
-# refuses root. env -i hides passwords from every build script and drops root's
-# runtime directory, which the user cannot write.
-user_command() {
-    printf '%s\0' arch-chroot "$MNT" /usr/bin/runuser -u "$ARCH_OS_USERNAME" -- env -i \
+# Runs the command as the user, since makepkg refuses root. env -i hides
+# passwords from every build script and drops root's runtime directory, which
+# the user cannot write.
+as_user() {
+    arch-chroot "$MNT" /usr/bin/runuser -u "$ARCH_OS_USERNAME" -- env -i \
         HOME="/home/${ARCH_OS_USERNAME}" USER="$ARCH_OS_USERNAME" LOGNAME="$ARCH_OS_USERNAME" \
         PATH="$PATH" LANG=C.UTF-8 "$@"
-}
-
-# Shell text $1 as the user.
-as_user() {
-    local command
-    mapfile -d '' -t command < <(user_command bash -c "$1")
-    "${command[@]}"
-}
-
-# Accounts a package of the Installer's choices creates through sysusers.d,
-# beyond the live system's own. Kept by hand against an installed Desktop.
-PACKAGE_ACCOUNTS="_talkd avahi colord cups docker flatpak fwupd gamemode gdm geoclue git gnome-remote-desktop malcontent-timer-ext-agent malcontent-timerd malcontent-webd nm-openvpn openvpn passim pcscd polkitd rpc rpcuser rtkit saned spice-webdavd usbmux vboxsf"
-
-# A name the live system or a package claims: useradd fails on it after the
-# wipe, or the account shares the package's rights, such as docker's socket.
-reserved_name() {
-    if getent passwd "$1" >/dev/null || getent group "$1" >/dev/null; then
-        return 0
-    fi
-    [[ " ${PACKAGE_ACCOUNTS} " == *" $1 "* ]]
 }
 
 # Desktop entry of the chosen browser. Two differ from their package name.
@@ -709,6 +646,16 @@ browser_entry() {
     esac
 }
 
+# Skips service $1 offline instead of failing it.
+skip_offline() {
+    mkdir -p "${MNT}/etc/systemd/system/${1}.d"
+    cat >"${MNT}/etc/systemd/system/${1}.d/online.conf" <<'EOF'
+# Written by Arch OS. Skipped instead of failed while archlinux.org is unreachable.
+[Service]
+ExecCondition=/usr/bin/curl -sfI --proto =https --connect-timeout 10 --max-time 20 -o /dev/null https://archlinux.org
+EOF
+}
+
 # The user's home in the new system, seen from the live system.
 user_home() { printf '%s/home/%s' "$MNT" "$ARCH_OS_USERNAME"; }
 
@@ -716,10 +663,6 @@ user_home() { printf '%s/home/%s' "$MNT" "$ARCH_OS_USERNAME"; }
 own_home() {
     arch-chroot "$MNT" chown -R "${ARCH_OS_USERNAME}:${ARCH_OS_USERNAME}" "/home/${ARCH_OS_USERNAME}"
 }
-
-# Inside the new system: from outside, an absolute link in its /usr/bin
-# resolves into the live system.
-has_command() { arch-chroot "$MNT" test -x "/usr/bin/${1}"; }
 
 # ////////////////////////////////////////////////////////////////////////////
 # REPAIRING | Target system
@@ -931,6 +874,13 @@ options_wifi_networks() {
         | $ordered.data[0][] | $objects[.[0]]["\($iwd).Network"].Name.data // empty' | awk '!seen[$0]++'
 }
 
+# Loaded on answer, so the next input uses it: the Installer's or the
+# Recovery's, whichever asks.
+apply_keymap() {
+    dry_run && return 0
+    loadkeys "${ARCH_OS_VCONSOLE_KEYMAP:-$ARCH_OS_RECOVERY_KEYMAP}"
+}
+
 # The interface language's keymap.
 prefill_keymap() {
     local keymap
@@ -972,12 +922,6 @@ prefill_locale() {
         return 0
     fi
     printf 'en_US'
-}
-
-# Loaded on answer, so the next input uses it.
-apply_vconsole_keymap() {
-    dry_run && return 0
-    loadkeys "$ARCH_OS_VCONSOLE_KEYMAP"
 }
 
 # kbd's fonts, which every installation has, not the console font folder, which
@@ -1043,12 +987,6 @@ value_disk_encrypted() { [ "$(fstype "$(target_partition)")" = "crypto_LUKS" ] &
 check_disk_password() {
     dry_run && return 0
     unlocks "$ARCH_OS_RECOVERY_PASSWORD"
-}
-
-# Loaded on answer.
-apply_recovery_keymap() {
-    dry_run && return 0
-    loadkeys "$ARCH_OS_RECOVERY_KEYMAP"
 }
 
 # Rollback choices, newest first: path, tab, then number, date and description

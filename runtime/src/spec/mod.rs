@@ -1,7 +1,7 @@
 //! The declarations of the modules, read once. Nothing outside this module knows the yaml.
 //!
 //! `product.yaml` and `lib.sh` lie beside the modules, each a folder with a `module.yaml` and a
-//! `tasks/<task>/` folder per task.
+//! `tasks/<task>.sh` per task.
 
 pub mod condition;
 pub mod text;
@@ -176,8 +176,8 @@ impl Setting {
 pub struct Task {
     /// Key under `tasks`, referenced by `yes-after`.
     pub id: String,
-    /// Its folder in the product: `installer/tasks/partition`.
-    pub dir: String,
+    /// Its script in the product: `installer/tasks/partition.sh`.
+    pub script: String,
     pub title: String,
     pub when: Vec<Condition>,
     /// A setting asked mid-run, for a value known only after earlier work, never stored. An
@@ -196,7 +196,7 @@ pub struct Task {
 
 impl Task {
     pub fn script(&self) -> Shell {
-        Shell::File(format!("{}/task.sh", self.dir))
+        Shell::File(self.script.clone())
     }
 }
 
@@ -822,7 +822,7 @@ fn module(
     Ok(module)
 }
 
-/// Tasks under `tasks:` in file order, which is run order, each with a `tasks/<task>/task.sh`.
+/// Tasks under `tasks:` in file order, which is run order, each with a `tasks/<task>.sh`.
 fn tasks(
     files: &Files,
     dir: &str,
@@ -832,9 +832,9 @@ fn tasks(
     let mut out = Vec::new();
     for (id, f) in tasks.0 {
         let at = |e: String| format!("{dir}/{MODULE}: tasks: {id}: {e}");
-        let tdir = format!("{dir}/tasks/{id}");
-        if !files.has(&format!("{tdir}/task.sh")) {
-            return Err(format!("{tdir}: no task.sh"));
+        let script = format!("{dir}/tasks/{id}.sh");
+        if !files.has(&script) {
+            return Err(format!("{script}: no such file"));
         }
         let asks = match f.asks {
             Some(a) => Some(setting(a, "", functions).map_err(|e| at(format!("asks: {e}")))?),
@@ -843,7 +843,7 @@ fn tasks(
         let when = when(&f.when).map_err(at)?;
         out.push(Task {
             id,
-            dir: tdir,
+            script,
             title: text::reflow(&f.title),
             when,
             asks,

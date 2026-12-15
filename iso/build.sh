@@ -176,7 +176,7 @@ install_bootsplash() {
     grep -q 'plymouth' "$hooks" || { echo "Error: no HOOKS=(base ...) line in '${hooks}' to add plymouth to" && exit 1; }
 
     # The installed system's drop-in, so a reboot prints nothing over the splash either.
-    install -D -m 644 ../installer/tasks/bootloader/data/watchdog.conf "${profile}/airootfs/etc/systemd/system.conf.d/10-arch-os.conf"
+    install -D -m 644 ../installer/data/watchdog.conf "${profile}/airootfs/etc/systemd/system.conf.d/10-arch-os.conf"
 }
 
 mask_units() {

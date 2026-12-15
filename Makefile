@@ -50,11 +50,11 @@ MODULES := $(patsubst %/module.yaml,%,$(wildcard */module.yaml))
 LIBRARY        := lib.sh
 MODULE_SCRIPTS = $(LIBRARY) $(shell find $(MODULES) -name '*.sh')
 
-# Shell files a module ships into a home, found by file name.
-MODULE_SHELL = $(wildcard $(addsuffix /tasks/*/data/bashrc,$(MODULES)) $(addsuffix /tasks/*/data/aliases,$(MODULES)))
+# Shell files the Installer ships into a home.
+MODULE_SHELL := installer/data/bashrc installer/data/aliases
 
 # Listed by name, since it has no extension.
-MODULE_PROGRAMS := installer/tasks/housekeeping/data/smartd-notify
+MODULE_PROGRAMS := installer/data/smartd-notify
 
 # ////////////////////////////////////////////////////////////////////////////
 # THE PACKAGES | What the targets call, beyond git and make

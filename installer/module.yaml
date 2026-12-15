@@ -105,7 +105,7 @@ settings:
       options: options_keymaps()
       prefill: prefill_keymap()
       pattern: '^[A-Za-z0-9_.-]+$'
-      apply: apply_vconsole_keymap()
+      apply: apply_keymap()
 
     - name: ARCH_OS_VCONSOLE_FONT
       type: list

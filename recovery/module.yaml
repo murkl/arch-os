@@ -39,7 +39,7 @@ settings:
       options: options_keymaps()
       prefill: prefill_keymap()
       pattern: '^[A-Za-z0-9_.-]+$'
-      apply: apply_recovery_keymap()
+      apply: apply_keymap()
 
 # A LUKS header is readable without the password.
 derived:
