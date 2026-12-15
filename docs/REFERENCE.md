@@ -32,12 +32,7 @@ Each page names its keys in the footer.
 
 Every answer except the passwords is saved to `installer.conf` as soon as it is given. An interrupted run resumes with them, also a second run on the ISO.
 
-| Use | How |
-| --- | --- |
-| Same answers on another machine | Copy `installer.conf` from `/var/log/arch-os/` next to the Installer |
-| Unattended | `arch-os installer --unattended` with `installer.conf` next to it and each password in the environment, such as `ARCH_OS_PASSWORD`. **[➜ Runtime](../runtime/README.md#unattended)** |
-
-The answers and `installer.log` lie next to the Installer and in `/var/log/arch-os/` of the new system. Only root can read them.
+The answers and `installer.log` lie next to the Installer and in `/var/log/arch-os/` of the new system. Only root can read them. For the same answers on another machine, copy `installer.conf` next to the Installer there.
 
 ## Disk
 

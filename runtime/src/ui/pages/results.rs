@@ -33,10 +33,6 @@ impl Page for ResultsPage {
         t("Failed optional tasks")
     }
 
-    fn id(&self, _: &Ctx) -> String {
-        "results".into()
-    }
-
     fn draw(&mut self, area: Rect, buf: &mut Buffer, ctx: &mut Ctx) {
         self.list.draw(area, buf, ctx);
     }
@@ -52,7 +48,6 @@ impl Page for ResultsPage {
                 let acts = vec![Act::new(t("Back"), |_| Flow::Pop).does(Does::Back)];
                 // Untitled: the task stands among the fields, as on the page of a failed run.
                 Flow::Push(Box::new(super::result::ResultPage::new(
-                    format!("result {i}"),
                     String::new(),
                     &said.clone().unwrap_or_else(|| t("Failed")),
                     Some(f),

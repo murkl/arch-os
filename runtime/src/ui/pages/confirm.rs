@@ -27,19 +27,17 @@ pub enum Outcome {
 }
 
 pub struct YesNoPage {
-    id: String,
     detail: Detail,
     list: List<bool>,
     outcome: Outcome,
 }
 
 impl YesNoPage {
-    pub fn new(id: String, text: &str, yes: bool, outcome: Outcome) -> YesNoPage {
+    pub fn new(text: &str, yes: bool, outcome: Outcome) -> YesNoPage {
         let mut detail = Detail::default();
         detail.set(words(text), Vec::new());
         let list = List::new(vec![Row::new(false, t("No")), Row::new(true, t("Yes"))]);
         let mut page = YesNoPage {
-            id,
             detail,
             list,
             outcome,
@@ -50,22 +48,16 @@ impl YesNoPage {
 
     /// The module's question before its run.
     pub fn start(ctx: &Ctx, text: &str) -> YesNoPage {
-        YesNoPage::new(
-            "confirm".into(),
-            &ctx.expand(&t(text)),
-            false,
-            Outcome::Start,
-        )
+        YesNoPage::new(&ctx.expand(&t(text)), false, Outcome::Start)
     }
 
     /// Question of a page, answered through `ctx.answered`.
-    pub fn ask(id: String, text: &str, yes: bool) -> YesNoPage {
-        YesNoPage::new(id, text, yes, Outcome::Answer)
+    pub fn ask(text: &str, yes: bool) -> YesNoPage {
+        YesNoPage::new(text, yes, Outcome::Answer)
     }
 
     pub fn reset() -> YesNoPage {
         YesNoPage::new(
-            "confirm reset".into(),
             &format!(
                 "{}\n\n{}",
                 t("Reset all answers?"),
@@ -79,7 +71,6 @@ impl YesNoPage {
     /// Leaves a failed run for the dashboard, which does not show the failure.
     pub fn home() -> YesNoPage {
         YesNoPage::new(
-            "confirm home".into(),
             &format!(
                 "{}\n\n{}",
                 t("Back to the dashboard?"),
@@ -129,23 +120,9 @@ impl YesNoPage {
 }
 
 impl Page for YesNoPage {
-    /// Yes, since an unattended start consents to everything.
-    fn unattended(&mut self, ctx: &mut Ctx) -> Result<Flow, String> {
-        Ok(self.chosen(true, ctx))
-    }
-
     /// The headline asks, so the header path stays on the page that asked.
     fn title(&self) -> String {
         String::new()
-    }
-
-    fn id(&self, _: &Ctx) -> String {
-        self.id.clone()
-    }
-
-    fn focus(&self) -> Option<String> {
-        let yes = self.list.selected()?.id?;
-        Some(if yes { "yes" } else { "no" }.into())
     }
 
     fn draw(&mut self, area: Rect, buf: &mut Buffer, ctx: &mut Ctx) {

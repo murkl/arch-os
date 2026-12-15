@@ -37,10 +37,6 @@ pub struct Glyphs {
     pub separator: &'static str,
     /// A scrollbar's track, then its thumb.
     pub scroll: [&'static str; 2],
-    /// A box's corners: top left, top right, bottom left, bottom right. Its top and bottom are
-    /// `rule`.
-    pub corners: [&'static str; 4],
-    pub side: &'static str,
     /// Step marks: ran, failed, skipped.
     pub ok: &'static str,
     pub fail: &'static str,
@@ -55,35 +51,6 @@ pub struct Glyphs {
     pub spinner: &'static [&'static str],
 }
 
-impl Glyphs {
-    /// Every glyph, to check against the console font.
-    pub fn all(&self) -> Vec<&'static str> {
-        let mut v = vec![
-            self.cursor,
-            self.dot,
-            self.ring,
-            self.rule,
-            self.path,
-            self.ellipsis,
-            self.separator,
-            self.scroll[0],
-            self.scroll[1],
-            self.side,
-            self.ok,
-            self.fail,
-            self.skip,
-            self.up_down,
-            self.enter,
-            self.page_keys,
-            self.mask,
-        ];
-        v.extend(self.corners);
-        v.extend(self.focus);
-        v.extend(self.spinner);
-        v
-    }
-}
-
 pub static UNICODE: Glyphs = Glyphs {
     cursor: "▶",
     dot: "●",
@@ -93,8 +60,6 @@ pub static UNICODE: Glyphs = Glyphs {
     ellipsis: "…",
     separator: "·",
     scroll: ["│", "┃"],
-    corners: ["╭", "╮", "╰", "╯"],
-    side: "│",
     ok: "✓",
     fail: "✕",
     skip: "·",
@@ -107,7 +72,7 @@ pub static UNICODE: Glyphs = Glyphs {
 };
 
 /// Console: every glyph is in Terminus Bold, the font the launcher sets.
-/// Terminus lacks ● ○ ✓ ✕ ⏎ ⇞⇟, round corners and the spinner's quarter blocks.
+/// Terminus lacks ● ○ ✓ ✕ ⏎ ⇞⇟ and the spinner's quarter blocks.
 pub static CONSOLE: Glyphs = Glyphs {
     cursor: "▶",
     dot: "■",
@@ -117,8 +82,6 @@ pub static CONSOLE: Glyphs = Glyphs {
     ellipsis: "…",
     separator: "·",
     scroll: ["│", "█"],
-    corners: ["┌", "┐", "└", "┘"],
-    side: "│",
     ok: "√",
     fail: "×",
     skip: "·",

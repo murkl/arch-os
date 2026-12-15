@@ -5,16 +5,8 @@ use std::fs::{File, OpenOptions};
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, Ordering};
 
 static FILE: Mutex<Option<(File, PathBuf)>> = Mutex::new(None);
-
-/// Copies each line to stdout for an unattended run.
-static ECHO: AtomicBool = AtomicBool::new(false);
-
-pub fn echo(on: bool) {
-    ECHO.store(on, Ordering::Relaxed);
-}
 
 /// Opens `path` and keeps a log that holds a run as `.log.old`. One without a run is continued,
 /// so starting the program again, as a kiosk does, keeps the last run's log. Until it succeeds
@@ -57,13 +49,8 @@ pub fn write(level: &str, msg: &str) {
         return;
     };
     let now = now();
-    let echo = ECHO.load(Ordering::Relaxed);
     for line in msg.lines() {
         let _ = writeln!(file, "{now} {level:<5} {line}");
-        // A closed stdout must not end the run the log records.
-        if echo {
-            let _ = writeln!(std::io::stdout(), "{now} {level:<5} {line}");
-        }
     }
 }
 

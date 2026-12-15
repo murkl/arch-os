@@ -88,31 +88,8 @@ impl PasswordPage {
 }
 
 impl Page for PasswordPage {
-    /// Read from the environment under the setting's name, and checked like a typed one.
-    fn unattended(&mut self, ctx: &mut Ctx) -> Result<Flow, String> {
-        let name = self.setting.name.clone();
-        let value = std::env::var(&name).unwrap_or_default();
-        if value.is_empty() {
-            return Err(crate::i18n::tf(
-                "{{name}} is not set in the environment.",
-                &[("name", &name)],
-            ));
-        }
-        if let Some(check) = &self.setting.check {
-            let mut env = ctx.env();
-            env.push((name.clone(), value.clone()));
-            crate::script::run(check, &env).map_err(|e| format!("{name}: {e}"))?;
-        }
-        Ok(self.take(value, ctx))
-    }
-
     fn title(&self) -> String {
         t(&self.setting.title)
-    }
-
-    fn id(&self, _: &Ctx) -> String {
-        let repeat = if self.first.is_some() { " repeat" } else { "" };
-        format!("password {}{repeat}", self.setting.name)
     }
 
     fn draw(&mut self, area: Rect, buf: &mut Buffer, ctx: &mut Ctx) {

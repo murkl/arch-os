@@ -262,12 +262,6 @@ pub enum Tone {
 pub trait Page {
     /// Name in the header path. Empty adds no segment.
     fn title(&self) -> String;
-    /// Name in the trace, free of any text on screen.
-    fn id(&self, ctx: &Ctx) -> String;
-    /// Id of the row under the cursor, for the trace.
-    fn focus(&self) -> Option<String> {
-        None
-    }
     fn draw(
         &mut self,
         area: ratatui::layout::Rect,
@@ -322,17 +316,6 @@ pub trait Page {
     fn resumed(&mut self, _ctx: &mut Ctx) -> Flow {
         Flow::Stay
     }
-    /// Flow without a person at the keyboard, or why the page needs one.
-    fn unattended(&mut self, _ctx: &mut Ctx) -> Result<Flow, String> {
-        Err(crate::i18n::tf(
-            "{{page}} needs a person at the keyboard.",
-            &[("page", &self.title())],
-        ))
-    }
-    /// Outcome once done, in the text the page shows.
-    fn finished(&self, _ctx: &Ctx) -> Option<Result<String, String>> {
-        None
-    }
     /// Header right side in place of the status, such as the question counter of a run.
     fn note(&self, _ctx: &Ctx) -> Option<String> {
         None
@@ -381,7 +364,6 @@ pub struct Ctx {
     tx: Sender<Msg>,
     wake: Arc<dyn Fn() + Send + Sync>,
     page: PageId,
-    pub trace: crate::trace::Trace,
 }
 
 impl Ctx {
@@ -565,27 +547,6 @@ pub fn told(module: &Module, own: &BTreeMap<i32, String>, f: &Failure) -> Option
         return None;
     }
     module.told(own, f.code).map(crate::i18n::t)
-}
-
-/// Every non-ASCII character the UI can draw, in code point order.
-pub fn glyphs() -> String {
-    let mut chars: std::collections::BTreeSet<char> = std::collections::BTreeSet::new();
-    let mut add = |s: &str| chars.extend(s.chars().filter(|c| !c.is_ascii()));
-    for g in style::CONSOLE.all() {
-        add(g);
-    }
-    for line in &spec::loaded().product.logo {
-        add(line);
-    }
-    for word in crate::i18n::translations() {
-        add(word);
-    }
-    for text in spec::loaded().texts() {
-        add(&text);
-    }
-    add(pages::language::CHOOSE);
-    add(crate::store::DASH);
-    chars.into_iter().collect()
 }
 
 #[cfg(test)]

@@ -3,8 +3,7 @@
 The program behind Installer and Recovery: draws the pages, asks the questions, stores the answers, runs the scripts. Pages and work are declared in YAML with bash scripts beside it, all compiled into one binary. Another Arch distribution swaps YAML and scripts and keeps the runtime.
 
 ```
-arch-os <module> [--dry-run] [--kiosk] [--unattended] [--trace <file>]
-arch-os glyphs
+arch-os <module> [--dry-run] [--kiosk]
 arch-os --version
 ```
 
@@ -13,9 +12,6 @@ arch-os --version
 | `<module>` | A folder beside `runtime/` with a `module.yaml`: `installer` or `recovery` |
 | `--dry-run` | Shows the run without doing it. **[➜ Dry Run](#dry-run)** |
 | `--kiosk` | The machine's only program: leaving restarts it with every answer kept |
-| `--unattended` | Runs the work without interface. **[➜ Unattended](#unattended)** |
-| `--trace <file>` | Names each page and row on screen by id. **[➜ Trace](#trace)** |
-| `glyphs` | Every character the interface draws on a console |
 
 ```
 cargo build --release   # program with every module embedded
@@ -366,37 +362,6 @@ errors:
 ### Dry Run
 
 `--dry-run` shows a run without doing it. No task or action starts, and `requires` are skipped. Setting functions still run, with `DRY_RUN=true`.
-
-### Unattended
-
-`--unattended` runs the work without interface: language and answers from `<module>.conf` in the start directory, each password from the environment under its name, such as `ARCH_OS_PASSWORD`, every confirmation a yes. A task with `asks` takes its answer from the environment too and is skipped where it is unset. The log prints as written, then the report with duration and test tally, or the failure.
-
-Exit status 0 where the work finished, 1 where it failed or could not start: a requirement said no, the answer file, its language or an answer is missing or invalid, a password is unset. A wrong argument exits 64. Nothing restarts or shuts down afterwards.
-
-## Trace
-
-`--trace <file>` appends a line whenever the screen changes.
-
-| Line | When |
-| --- | --- |
-| `page <id>` | Another page is on screen |
-| `focus <id>` | The cursor is on another row |
-| `task <id>` | A task of the run starts |
-| `language <code>` | The interface language is set |
-
-| Page | Id |
-| --- | --- |
-| Splash, language, profiles, dashboard, leave, failed tasks | `splash`, `language`, `presets`, `dashboard`, `leave`, `results` |
-| Requirement | `gate <action>` |
-| Question | `question <setting>` |
-| Password | `password <setting>`, then `password <setting> repeat` |
-| Confirmation | `confirm` before the run, `confirm <task or action>`, `confirm reset`, `confirm home` |
-| Action at work | `action <action>` |
-| Report | `report <action>`, `stopped <action>` after a stop on purpose |
-| Failure | `failure <action>`, `result <n>` for a failed optional task |
-| Run | `run`, then `run done`, `run failed` or `run stopped` |
-
-A row is named by what choosing it picks: on the dashboard `start`, `reset`, `language`, a setting's name or an action's id, in a list its value or `own` for the custom entry, on a confirmation `yes` or `no`, on the leave page `back`, an action's id or `exit`, a profile by its position.
 
 ## Files
 
