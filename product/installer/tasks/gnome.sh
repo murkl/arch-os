@@ -37,8 +37,8 @@ mapfile -t desktop < <(arch-chroot "$MNT" pacman -Sgq gnome)
 }
 # Members never installed. A dependency of another member still arrives. The
 # browser and terminal tasks install the chosen ones, GNOME Web and Console
-# included.
-left_out=(epiphany gnome-console)
+# included. Resources replaces System Monitor.
+left_out=(epiphany gnome-console gnome-system-monitor)
 # Malcontent depends on Flatpak.
 [ "$ARCH_OS_FLATPAK_ENABLED" = "true" ] || left_out+=(malcontent)
 [ "$bazaar" = "true" ] && left_out+=(gnome-software)
@@ -58,6 +58,9 @@ packages+=("${desktop[@]}")
 
 # Outside the gnome group since GNOME 51.
 packages+=(gnome-extensions-app)
+
+# Shows GPUs and batteries, which System Monitor lacks.
+packages+=(resources)
 
 chroot_pacman_install "${packages[@]}"
 

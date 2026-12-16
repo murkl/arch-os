@@ -285,6 +285,7 @@ Packages are filtered before the installation, so what **Slim desktop** leaves o
 | Extensions | From **[extensions.gnome.org](https://extensions.gnome.org)** with **Desktop extras**, managed in **Extensions** |
 | File sharing | The home folder and a public folder for guests, announced under the hostname |
 | Firmware | `fwupd-refresh.timer` wherever `fwupd` is installed, with **Desktop extras** or GNOME Firmware. **[➜ Arch Wiki](https://wiki.archlinux.org/title/Fwupd)** |
+| System monitor | Resources instead of System Monitor, with GPUs and batteries. **[➜ Resources](https://apps.gnome.org/Resources/)** |
 | Terminal | Ptyxis or Console, pinned to the dock with **Desktop extras**. With Ptyxis and the AUR helper, `nautilus-open-any-terminal` opens a tab from Files. **[➜ Ptyxis](https://apps.gnome.org/Ptyxis/)** |
 
 The browser gets what its language and media support need.
