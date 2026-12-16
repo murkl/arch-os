@@ -357,7 +357,7 @@ unmount_target() {
 open_shell() {
     clear
     echo "Shell in ${MNT}."
-    echo "Leave with exit."
+    echo "Type exit to leave."
     echo
     HOME=/root arch-chroot "$MNT" || true
 }

@@ -15,7 +15,7 @@ fn help() -> String {
         .collect::<Vec<_>>()
         .join(", ");
     format!(
-        "{PROGRAM} <module> [--dry-run] [--kiosk]\n{PROGRAM} --version\n\n<module>   {modules}\n--dry-run  show the run, start nothing\n--kiosk    the machine's only program: leaving restarts it\n"
+        "{PROGRAM} <module> [--dry-run] [--kiosk]\n{PROGRAM} --version\n\n<module>   {modules}\n--dry-run  shows the run, starts nothing\n--kiosk    runs as the machine's only program, restarts on exit\n"
     )
 }
 

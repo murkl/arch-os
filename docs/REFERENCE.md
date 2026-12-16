@@ -12,9 +12,9 @@ The ISO is a hybrid image, so any USB writer works. It boots into the Installer 
 | `arch-os recovery` | Opens the Recovery |
 | `iwctl` | Connects to Wi-Fi |
 
-When the interface stops, tty1 returns to a root login and nothing restarts it. `journalctl -b -u arch-os` names the reason.
+When the interface stops, tty1 returns to a root login and nothing restarts it. `journalctl -b -u arch-os` shows the reason.
 
-On the ISO and in the Recovery a closed lid, the sleep keys and the power button do nothing. Holding the power button turns the machine off.
+On the ISO and in the Recovery a closed lid, the sleep keys and the power button do nothing. Hold the power button to turn the machine off.
 
 ### Keys
 
@@ -22,19 +22,19 @@ Each page names its keys in the footer.
 
 | Key | Does |
 | --- | --- |
-| `↑` `↓` | Choose, also `j` `k` |
-| `⏎` | Open, also `l` |
-| `esc` | Back, also `backspace` `h` |
-| `f` | Filter |
-| `tab` | Details of a run |
-| `r` | Check a requirement again |
-| `q` | Quit, also `ctrl+c` |
+| `↑` `↓` | Chooses, also `j` `k` |
+| `⏎` | Opens, also `l` |
+| `esc` | Goes back, also `backspace` `h` |
+| `f` | Filters |
+| `tab` | Shows the details of a run |
+| `r` | Checks a requirement again |
+| `q` | Quits, also `ctrl+c` |
 
 ### Answers
 
 Every answer except the passwords is saved to `installer.conf` as soon as it is given. An interrupted run resumes with them, also a second run on the ISO.
 
-The answers and `installer.log` lie next to the Installer and in `/var/log/arch-os/` of the new system. Only root can read them. For the same answers on another machine, copy `installer.conf` next to the Installer there.
+The answers and `installer.log` lie next to the Installer and in `/var/log/arch-os/` of the new system. Only root can read them. Copy `installer.conf` next to the Installer on another machine to reuse the answers there.
 
 ## Disk
 
@@ -86,7 +86,7 @@ systemd-boot starts the system, its fallback and the Recovery. With **Secure Boo
 | --- | --- |
 | Loader | First in the firmware boot order |
 | UKIs | `/boot/EFI/arch-os/` |
-| Menu | Hidden. Holding **Space** shows it, the Recovery is also in the firmware boot menu |
+| Menu | Hidden. Hold **Space** to show it. The Recovery is also in the firmware boot menu |
 | Order | System, fallback, Recovery |
 | Command line | `/etc/kernel/cmdline`, shared by images and entries |
 | Editor | Off, since an editable command line is a root shell. **[➜ Arch Wiki](https://wiki.archlinux.org/title/Systemd-boot#Loader_configuration)** |
@@ -152,7 +152,9 @@ After the first reboot, with **Secure Boot** among the answers:
 | `✓` | Restart, turn Secure Boot on in the firmware |
 | `✗` | Clear the keys in the firmware, enroll, then as with `✓` |
 
-Clearing the keys enters setup mode. Enrolling takes `-m` alone where `-f` fails.
+Clear the keys to enter setup mode.
+
+Enroll the keys, with `-m` alone where `-f` fails:
 
 ```
 sudo sbctl enroll-keys -m -f
@@ -162,7 +164,7 @@ sudo sbctl enroll-keys -m -f
 
 fwupd's updater is signed as `fwupdx64.efi.signed`. `DisableShimForSecureBoot` lets fwupd start it without shim, which Arch does not ship. **[➜ fwupd](https://github.com/fwupd/fwupd/blob/main/plugins/uefi-capsule/README.md)**
 
-For fwupd installed later:
+Sign the updater and turn shim off, for fwupd installed later:
 
 ```
 sudo sbctl sign -s -o /usr/lib/fwupd/efi/fwupdx64.efi.signed /usr/lib/fwupd/efi/fwupdx64.efi
@@ -209,7 +211,7 @@ The base is enough for a usable system and small enough to need no upkeep. Every
 | Chosen editor, `man-db`, `man-pages`, `openssh` | Not part of `base` |
 | `linux-firmware`, `sof-firmware`, `wireless-regdb` | Left out in a VM without a passed-through card |
 
-A Wi-Fi network joined in the Installer becomes a NetworkManager connection, so the first boot is online. An 802.1X network has to be joined again. The Wi-Fi regulatory domain in `/etc/conf.d/wireless-regdom` follows the time zone's country. **[➜ Arch Wiki](https://wiki.archlinux.org/title/Network_configuration/Wireless#Respecting_the_regulatory_domain)**
+A Wi-Fi network joined in the Installer becomes a NetworkManager connection, so the first boot is online. Join an 802.1X network again. The Wi-Fi regulatory domain in `/etc/conf.d/wireless-regdom` follows the time zone's country. **[➜ Arch Wiki](https://wiki.archlinux.org/title/Network_configuration/Wireless#Respecting_the_regulatory_domain)**
 
 Graphics drivers come with GNOME. Each card is detected in sysfs. Mesa, `mesa-utils` and `vulkan-tools` are always installed. **[➜ Arch Wiki](https://wiki.archlinux.org/title/Hardware_video_acceleration)**
 
@@ -251,7 +253,7 @@ The Installer creates one account in `wheel`, with `sudo`. Root keeps Arch's loc
 | Separate disk password | Unlocked with its own password | Login screen with every account |
 | No encryption | Open | Login screen |
 
-More accounts are added in **Settings ➜ System ➜ Users ➜ Add User**. **Parental Controls** there restricts an account through Flatpak. On the console, `sudo useradd -m <name>` and `sudo passwd <name>` do the same. **[➜ Arch Wiki](https://wiki.archlinux.org/title/GNOME/Keyring#PAM_step)**
+Add more accounts in **Settings ➜ System ➜ Users ➜ Add User**. **Parental Controls** there restricts an account through Flatpak. On the console, use `sudo useradd -m <name>` and `sudo passwd <name>`. **[➜ Arch Wiki](https://wiki.archlinux.org/title/GNOME/Keyring#PAM_step)**
 
 **Note:** _On a shared machine with one password, turn automatic login off in **Settings ➜ System ➜ Users**._
 
@@ -266,8 +268,8 @@ GNOME asks for the keyring password after login whenever it differs from the log
 | Turning automatic login on, with a separate disk password | Disk password |
 | Turning automatic login off, with two passwords | Account password |
 
-- The keyring password is changed in **Passwords and Keys** (`sudo pacman -S seahorse`) under **Login ➜ Change Password**
-- The disk password is changed with `sudo cryptsetup luksChangeKey /dev/<partition>`, on the partition `lsblk -f` lists as `crypto_LUKS`
+- Change the keyring password in **Passwords and Keys** (`sudo pacman -S seahorse`) under **Login ➜ Change Password**
+- Change the disk password with `sudo cryptsetup luksChangeKey /dev/<partition>`, on the partition `lsblk -f` lists as `crypto_LUKS`
 
 ## GNOME
 
@@ -317,7 +319,9 @@ Every account starts with the same defaults and can change them.
 | `public` | Every network not marked | `dhcpv6-client`, `mdns` with GNOME, `ssh` with the SSH server |
 | `home` | Networks marked as trusted | firewalld's default set, `1025-65535`, `samba` with file sharing |
 
-No machine can tell a café's Wi-Fi from a home network, so a network is trusted only once it is marked, or with **[`zone-home`](#shell)**:
+No machine can tell a café's Wi-Fi from a home network, so a network is trusted only once it is marked.
+
+Mark a network as trusted, also with **[`zone-home`](#shell)**:
 
 ```
 nmcli connection modify <name> connection.zone home
@@ -352,16 +356,16 @@ The SSH server takes keys only, set in `/etc/ssh/sshd_config.d/10-arch-os.conf`.
 
 | Command | Does |
 | --- | --- |
-| `paci`, `pacu`, `pacr`, `pacs` | Install, update, remove, search, through `paru` where installed |
-| `pacl`, `pacla`, `pacls`, `pacli` | Explicitly installed, foreign, installed search, package info |
+| `paci`, `pacu`, `pacr`, `pacs` | Installs, updates, removes, searches, through `paru` where installed |
+| `pacl`, `pacla`, `pacls`, `pacli` | Lists explicitly installed and foreign packages, searches installed ones, shows package info |
 | `pacrc` | Keeps three versions of installed packages, none of removed ones |
 | `pacnew` | Merges `.pacnew` files, in `meld` where installed |
-| `logs` | Failed units and errors of this boot |
+| `logs` | Shows failed units and errors of this boot |
 | `sv` | Edits a file as root through `sudoedit` |
 | `sm` | Opens the System Manager |
 | `zone-home`, `zone-public` | Marks the active networks as trusted or not, with the **[firewall](#firewall)** |
-| `ll`, `la`, `lt` | Long listing, with hidden files, as a tree |
-| `fetch`, `open`, `q`, `c`, `..`, `...` | `fastfetch`, `xdg-open`, `exit`, `clear`, one or two folders up |
+| `ll`, `la`, `lt` | Lists files in long format, with hidden files, as a tree |
+| `fetch`, `open`, `q`, `c`, `..`, `...` | Runs `fastfetch`, `xdg-open`, `exit`, `clear`, goes one or two folders up |
 
 ## Offline
 
