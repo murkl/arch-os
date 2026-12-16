@@ -249,7 +249,7 @@ The Installer creates one account in `wheel`, with `sudo`. Root keeps Arch's loc
 
 | Answers | Disk | Login |
 | --- | --- | --- |
-| One password | Unlocked with the account password | Automatic with GNOME, the disk password unlocks the keyring |
+| One password | Unlocked with the account password | Automatic with GNOME once the network is up, at most 15 s later, the disk password unlocks the keyring |
 | Separate disk password | Unlocked with its own password | Login screen with every account |
 | No encryption | Open | Login screen |
 

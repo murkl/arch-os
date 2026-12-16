@@ -84,6 +84,17 @@ if [ "$ARCH_OS_ENCRYPTION_ENABLED" = "true" ] && [ "$ARCH_OS_DISK_PASSWORD_ENABL
 AutomaticLoginEnable=True
 AutomaticLogin=${ARCH_OS_USERNAME}
 EOF
+    # Autologin starts the session before DHCP, so apps and extensions fail their first lookup and
+    # several never retry. The dash ignores the timeout, offline gdm starts as before.
+    mkdir -p "${MNT}/etc/systemd/system/gdm.service.d"
+    cat >"${MNT}/etc/systemd/system/gdm.service.d/network.conf" <<'EOF'
+# Written by Arch OS.
+[Unit]
+After=NetworkManager.service
+
+[Service]
+ExecStartPre=-/usr/bin/nm-online -s -q -t 15
+EOF
 fi
 
 # ─── Environment ───────────────────────────────────────────────────────────
