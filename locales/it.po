@@ -251,8 +251,8 @@ msgstr "Fino a 32 lettere minuscole, cifre, - o _, che inizi con una lettera o _
 msgid "Password"
 msgstr "Password"
 
-msgid "For the account. Never saved."
-msgstr "Per l'account. Mai salvata."
+msgid "The account password. Never saved."
+msgstr "La password dell'account. Mai salvata."
 
 msgid "Hostname"
 msgstr "Nome host"
@@ -374,8 +374,8 @@ msgstr "Docker usa un demone root tramite sudo. Podman funziona senza demone e a
 msgid "Firewall"
 msgstr "Firewall"
 
-msgid "Blocks incoming connections except the SSH server and, with GNOME, printer discovery. Networks marked home also allow ports from 1025 and file sharing: nmcli connection modify <name> connection.zone home"
-msgstr "Blocca le connessioni in entrata tranne il server SSH e, con GNOME, la ricerca delle stampanti. Le reti contrassegnate come home consentono anche le porte a partire dalla 1025 e la condivisione dei file: nmcli connection modify <name> connection.zone home"
+msgid "Blocks incoming connections except the SSH server and, with GNOME, printer discovery. Networks marked home also allow ports from 1025 and file sharing. Mark one as home: nmcli connection modify <name> connection.zone home"
+msgstr "Blocca le connessioni in entrata tranne il server SSH e, con GNOME, la ricerca delle stampanti. Le reti contrassegnate come home consentono anche le porte a partire dalla 1025 e la condivisione dei file. Contrassegnare una rete come home: nmcli connection modify <name> connection.zone home"
 
 msgid "SSH server"
 msgstr "Server SSH"

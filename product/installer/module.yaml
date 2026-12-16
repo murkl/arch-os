@@ -72,7 +72,7 @@ settings:
     - name: ARCH_OS_PASSWORD
       type: new-password
       title: Password
-      description: For the account. Never saved.
+      description: The account password. Never saved.
 
     - name: ARCH_OS_HOSTNAME
       type: text
@@ -226,7 +226,8 @@ settings:
       description: |
         Blocks incoming connections except the SSH server and, with GNOME,
         printer discovery. Networks marked home also allow ports from 1025 and
-        file sharing: nmcli connection modify <name> connection.zone home
+        file sharing. Mark one as home: nmcli connection modify <name>
+        connection.zone home
       default: true
 
     - name: ARCH_OS_SSH_SERVER_ENABLED

@@ -4,21 +4,25 @@
 
 ## Development
 
+Install the build tools:
+
 ```
 sudo pacman -S --needed git make
 ```
 
+Build, check and run with make:
+
 ```
-make deps                    # the packages of the targets below
-make test                    # cargo test: every module loaded, every catalog held to every text
-make lint                    # clippy and shellcheck
-make fmt                     # cargo fmt and shfmt
-make run                     # the Installer from source
-make run MODULE=recovery     # the Recovery from source
-make run ARGS=--dry-run      # without touching the machine
-make build                   # the program with product/ and locales/ embedded
-make iso                     # program, Recovery image and ISO
-make image                   # the images only, from the built program
+make deps                    # installs the packages of the targets below
+make test                    # runs cargo test: every module loaded, every catalog held to every text
+make lint                    # runs clippy and shellcheck
+make fmt                     # runs cargo fmt and shfmt
+make run                     # runs the Installer from source
+make run MODULE=recovery     # runs the Recovery from source
+make run ARGS=--dry-run      # runs without touching the machine
+make build                   # builds the program with product/ and locales/ embedded
+make iso                     # builds program, Recovery image and ISO
+make image                   # builds the images only, from the built program
 make clean                   # removes every build output
 ```
 
@@ -41,10 +45,10 @@ A folder with a `module.yaml` is a module: `arch-os installer` opens it and writ
 
 | Addition | How |
 | --- | --- |
-| Option | A row under `settings:`, its list or suggestion as a function in `lib.sh`. Dependent tasks get `when:` |
-| Task | An entry under `tasks:`, at its place in the run, and `tasks/<id>.sh`. **[➜ Scripts](#scripts)** |
-| Check or row | An entry under `actions:` with its `lib.sh` function, named under the module's `requires:` or `dashboard:`. An action of both modules stands in both |
-| Profile | An entry under `presets:` |
+| Option | Add a row under `settings:`, its list or suggestion as a function in `lib.sh`. Give dependent tasks `when:` |
+| Task | Add an entry under `tasks:`, at its place in the run, and `tasks/<id>.sh`. **[➜ Scripts](#scripts)** |
+| Check or row | Add an entry under `actions:` with its `lib.sh` function and name it under the module's `requires:` or `dashboard:`. Name an action of both modules in both |
+| Profile | Add an entry under `presets:` |
 | Language | **[➜ Adding a Language](#adding-a-language)** |
 
 ## Modules
@@ -138,7 +142,7 @@ Tasks and actions are bash with `lib.sh` loaded and an `ERR` trap: no shebang, n
 | `MODULE_VERSION` | Program version |
 | `DRY_RUN` | `true` on a dry run, unset otherwise |
 
-- Any non-zero status is a failure, also of the last line. A harmless one is allowed by name: `grep x file || allow 1`
+- Any non-zero status is a failure, also of the last line. Allow a harmless one by name: `grep x file || allow 1`
 - Inside `$(…)` a failure ends only the subshell. `x=$(cmd)` fails the script, `echo "$(cmd)"` does not
 - A command inverted with `!` never triggers the trap. An `if` that exits does
 - A shell builtin such as `command` cannot run through `arch-chroot`, `test -x` finds a program instead
@@ -177,6 +181,8 @@ A script stops on an expected problem with `exit` and a status worded under `err
 
 ### Adding a Language
 
+Copy an existing catalog:
+
 ```
 cp locales/de.po locales/fr.po
 ```
@@ -191,9 +197,9 @@ Translate every `msgstr` and open a pull request. The language appears on the fi
 
 | Path | Does |
 | --- | --- |
-| `images/build.sh <arch-os> <dist-dir>` | Recovery image, then the ISO |
-| `images/iso/` | Start of the program and `pacman.conf` for both images, ISO packages beyond the Recovery's |
-| `images/recovery/` | Recovery additions to baseline: packages and kiosk |
+| `images/build.sh <arch-os> <dist-dir>` | Builds the Recovery image, then the ISO |
+| `images/iso/` | Starts the program, holds `pacman.conf` for both images and the ISO packages beyond the Recovery's |
+| `images/recovery/` | Adds packages and kiosk to baseline for the Recovery |
 
 - The boot splash is **[plymouth-theme-arch-os](https://github.com/murkl/plymouth-theme-arch-os)** at `PLYMOUTH_THEME_REF` in `build.sh`. `PLYMOUTH_THEME_SRC=<folder>` builds with a local one
 - A patch of the stock profiles fails the build where it finds nothing to patch
@@ -255,7 +261,7 @@ The title is the one line `main` keeps and the release notes list. It follows **
 
 ## Release
 
-A version tag on an up-to-date `main` builds the images and attaches them to a draft release:
+Push a version tag on an up-to-date `main` to build the images and attach them to a draft release:
 
 ```
 git tag 2.1.0 && git push origin 2.1.0
