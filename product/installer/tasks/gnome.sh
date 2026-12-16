@@ -36,8 +36,9 @@ mapfile -t desktop < <(arch-chroot "$MNT" pacman -Sgq gnome)
     exit 1
 }
 # Members never installed. A dependency of another member still arrives. The
-# browser task installs the chosen browser, GNOME Web included.
-left_out=(epiphany)
+# browser and terminal tasks install the chosen ones, GNOME Web and Console
+# included.
+left_out=(epiphany gnome-console)
 # Malcontent depends on Flatpak.
 [ "$ARCH_OS_FLATPAK_ENABLED" = "true" ] || left_out+=(malcontent)
 [ "$bazaar" = "true" ] && left_out+=(gnome-software)
@@ -256,7 +257,10 @@ EOF
 if [ "$ARCH_OS_DESKTOP_EXTRAS_ENABLED" = "true" ]; then
     dock=()
     [ "$ARCH_OS_MANAGER_ENABLED" = "true" ] && dock+=(system-manager.desktop)
-    dock+=(org.gnome.Console.desktop)
+    case "$ARCH_OS_TERMINAL" in
+    ptyxis) dock+=(org.gnome.Ptyxis.desktop) ;;
+    gnome-console) dock+=(org.gnome.Console.desktop) ;;
+    esac
     [ "$ARCH_OS_BROWSER" != "none" ] && dock+=("$(browser_entry)")
     store=org.gnome.Software.desktop
     [ "$bazaar" = "true" ] && store=io.github.kolunmi.Bazaar.desktop

@@ -452,6 +452,12 @@ msgstr "Browser web"
 msgid "The default browser. Epiphany is GNOME Web. Vivaldi includes proprietary codecs."
 msgstr "Il browser predefinito. Epiphany è GNOME Web. Vivaldi include codec proprietari."
 
+msgid "Terminal"
+msgstr "Terminale"
+
+msgid "The terminal app. Ptyxis has profiles and containers, Console is minimal."
+msgstr "L'app del terminale. Ptyxis offre profili e container, Console è minimale."
+
 msgid "Backup"
 msgstr "Backup"
 
@@ -613,6 +619,9 @@ msgstr "Installare l'applicazione di backup"
 
 msgid "Install the web browser"
 msgstr "Installare il browser web"
+
+msgid "Install the terminal"
+msgstr "Installare il terminale"
 
 msgid "Install the desktop extras"
 msgstr "Installare gli extra del desktop"
