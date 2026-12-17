@@ -137,34 +137,19 @@ if [[ -f /usr/share/zsh/plugins/zsh-history-substring-search/zsh-history-substri
     ZSH_AUTOSUGGEST_CLEAR_WIDGETS+=(history-substring-search-up history-substring-search-down)
 fi
 
-# Nord in true color, the same with every terminal palette. Lower-case hex: zsh
-# stores it so, and zsh-autosuggestions finds its highlight by exact match.
-() {
-    local -A nord=(
-        red '#bf616a'
-        green '#a3be8c'
-        yellow '#ebcb8b'
-        blue '#88c0d0'
-        gray '#4c566a'
-    )
+# Color names, not hex, so the terminal palette decides. Green commands and
+# suggestions in color 8 are plugin defaults (zsh-syntax-highlighting 0.8.0,
+# zsh-autosuggestions 0.7.1).
+typeset -gA ZSH_HIGHLIGHT_STYLES
+ZSH_HIGHLIGHT_STYLES[precommand]='fg=green'
+ZSH_HIGHLIGHT_STYLES[unknown-token]='fg=red'
+ZSH_HIGHLIGHT_STYLES[single-hyphen-option]='fg=yellow'
+ZSH_HIGHLIGHT_STYLES[double-hyphen-option]='fg=yellow'
+ZSH_HIGHLIGHT_STYLES[path]='fg=cyan'
 
-    typeset -gA ZSH_HIGHLIGHT_STYLES
-    ZSH_HIGHLIGHT_STYLES[command]="fg=$nord[green]"
-    ZSH_HIGHLIGHT_STYLES[builtin]="fg=$nord[green]"
-    ZSH_HIGHLIGHT_STYLES[function]="fg=$nord[green]"
-    ZSH_HIGHLIGHT_STYLES[alias]="fg=$nord[green]"
-    ZSH_HIGHLIGHT_STYLES[precommand]="fg=$nord[green]"
-    ZSH_HIGHLIGHT_STYLES[unknown-token]="fg=$nord[red]"
-    ZSH_HIGHLIGHT_STYLES[single-hyphen-option]="fg=$nord[yellow]"
-    ZSH_HIGHLIGHT_STYLES[double-hyphen-option]="fg=$nord[yellow]"
-    ZSH_HIGHLIGHT_STYLES[path]="fg=$nord[blue]"
-
-    # Empty, so a recalled command keeps its syntax highlighting.
-    HISTORY_SUBSTRING_SEARCH_HIGHLIGHT_FOUND=''
-    HISTORY_SUBSTRING_SEARCH_HIGHLIGHT_NOT_FOUND="fg=$nord[red]"
-
-    ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE="fg=$nord[gray]"
-}
+# Empty, so a recalled command keeps its syntax highlighting.
+HISTORY_SUBSTRING_SEARCH_HIGHLIGHT_FOUND=''
+HISTORY_SUBSTRING_SEARCH_HIGHLIGHT_NOT_FOUND='fg=red'
 
 command -v zoxide &>/dev/null && eval "$(zoxide init zsh)"
 
