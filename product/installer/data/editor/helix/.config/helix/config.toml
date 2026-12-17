@@ -1,5 +1,5 @@
-# Written by Arch OS. Nord, as the console and the prompt.
-theme = "nord"
+# Written by Arch OS.
+theme = "base16_terminal"
 
 [editor]
 cursorline = true

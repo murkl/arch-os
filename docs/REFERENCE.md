@@ -233,15 +233,15 @@ With 32-bit support, each driver gets its `lib32-` counterpart.
 
 ### Text Editor
 
-The chosen editor gets a small configuration in the account's home and in root's, never in `/etc`. It uses built-in features only, so nothing but the package needs updates.
+The chosen editor gets a small configuration in the account's home and in root's, never in `/etc`. It uses built-in features only, so nothing but the package needs updates. Each editor takes its colors from the terminal palette.
 
 | Editor | File | Beyond its defaults |
 | --- | --- | --- |
 | `nano` | `~/.config/nano/nanorc` | Line numbers, minibar, mouse, auto-indent, tabs of 4, soft wrap, `nano-syntax-highlighting` |
-| `vim` | `~/.vim/vimrc` | `habamax`, `defaults.vim`, line numbers, 4 spaces, smart-case search |
-| `neovim` | `~/.config/nvim/init.lua` | Line numbers, 4 spaces, smart-case search, persistent undo |
-| `micro` | `~/.config/micro/settings.json` | `atom-dark`, 4 spaces, changes in the gutter, cursor and undo kept |
-| `helix` | `~/.config/helix/config.toml` | `nord`, mode colors, bar cursor, tabs, indent guides, soft wrap |
+| `vim` | `~/.vim/vimrc` | `defaults.vim`, line numbers, 4 spaces, smart-case search |
+| `neovim` | `~/.config/nvim/init.lua` | Terminal palette, line numbers, 4 spaces, smart-case search, persistent undo |
+| `micro` | `~/.config/micro/settings.json` | `simple`, 4 spaces, changes in the gutter, cursor and undo kept |
+| `helix` | `~/.config/helix/config.toml` | `base16_terminal`, mode colors, bar cursor, tabs, indent guides, soft wrap |
 
 ## Accounts
 
@@ -352,7 +352,7 @@ The SSH server takes keys only, set in `/etc/ssh/sshd_config.d/10-arch-os.conf`.
 
 ## Shell
 
-**Shell enhancement** gives the account zsh with completion, suggestions and a Git prompt. The aliases work in bash too, for root as well.
+**Shell enhancement** gives the account zsh with completion, suggestions and a Git prompt. The aliases work in bash too, for root as well. Prompt, highlighting, `bat`, `fzf` and `btop` use the colors of the terminal palette.
 
 | Command | Does |
 | --- | --- |

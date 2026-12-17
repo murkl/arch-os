@@ -7,6 +7,3 @@ set laststatus=2
 
 set expandtab shiftwidth=4 softtabstop=4
 set ignorecase smartcase hlsearch
-
-" Close to the Nord of the console and the prompt.
-colorscheme habamax
