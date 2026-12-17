@@ -241,7 +241,7 @@ The chosen editor gets a small configuration in the account's home and in root's
 | `vim` | `~/.vim/vimrc` | `defaults.vim`, line numbers, 4 spaces, smart-case search |
 | `neovim` | `~/.config/nvim/init.lua` | Terminal palette, line numbers, 4 spaces, smart-case search, persistent undo |
 | `micro` | `~/.config/micro/settings.json` | `simple`, 4 spaces, changes in the gutter, cursor and undo kept |
-| `helix` | `~/.config/helix/config.toml` | `base16_terminal`, mode colors, bar cursor, tabs, indent guides, soft wrap |
+| `helix` | `~/.config/helix/config.toml` | `base16_default`, mode colors, bar cursor, tabs, indent guides, soft wrap |
 
 ## Accounts
 

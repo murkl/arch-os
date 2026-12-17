@@ -108,7 +108,7 @@ autoload -Uz compinit
 }
 
 if command -v bat &>/dev/null; then
-    export MANPAGER="sh -c 'col -bx | bat -l man -p'"
+    export MANPAGER="bat -plman"
     export MANROFFOPT="-c"
     export BAT_THEME="ansi"
 fi
@@ -136,8 +136,6 @@ if [[ -f /usr/share/zsh/plugins/zsh-history-substring-search/zsh-history-substri
     bindkey '^[[B' history-substring-search-down
     [[ -n ${key[Up]} ]] && bindkey -- "${key[Up]}" history-substring-search-up
     [[ -n ${key[Down]} ]] && bindkey -- "${key[Down]}" history-substring-search-down
-    # Otherwise a stale suggestion stays on a recalled line.
-    ZSH_AUTOSUGGEST_CLEAR_WIDGETS+=(history-substring-search-up history-substring-search-down)
 fi
 
 # Color names, not hex, so the terminal palette decides. Green commands and
@@ -149,6 +147,7 @@ ZSH_HIGHLIGHT_STYLES[unknown-token]='fg=red'
 ZSH_HIGHLIGHT_STYLES[single-hyphen-option]='fg=yellow'
 ZSH_HIGHLIGHT_STYLES[double-hyphen-option]='fg=yellow'
 ZSH_HIGHLIGHT_STYLES[path]='fg=cyan'
+ZSH_HIGHLIGHT_STYLES[comment]='fg=8'
 
 # Empty, so a recalled command keeps its syntax highlighting.
 HISTORY_SUBSTRING_SEARCH_HIGHLIGHT_FOUND=''

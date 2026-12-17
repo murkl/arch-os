@@ -23,7 +23,7 @@ shopt -s expand_aliases
 bind "set completion-ignore-case on"
 
 if command -v bat &>/dev/null; then
-    export MANPAGER="sh -c 'col -bx | bat -l man -p'"
+    export MANPAGER="bat -plman"
     export MANROFFOPT="-c"
     export BAT_THEME="ansi"
 fi

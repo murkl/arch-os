@@ -1,5 +1,5 @@
 # Written by Arch OS.
-theme = "base16_terminal"
+theme = "base16_default"
 
 [editor]
 cursorline = true
