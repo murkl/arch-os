@@ -1,5 +1,5 @@
 {
-    "colorscheme": "atom-dark",
+    "colorscheme": "simple",
     "diffgutter": true,
     "mkparents": true,
     "savecursor": true,

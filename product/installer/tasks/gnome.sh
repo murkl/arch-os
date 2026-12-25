@@ -270,7 +270,6 @@ favorite-apps=[${favorites%, }]
 [org/gnome/desktop/interface]
 gtk-theme='adw-gtk3'
 accent-color='slate'
-font-antialiasing='rgba'
 
 [org/gnome/desktop/input-sources]
 show-all-sources=true
