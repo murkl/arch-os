@@ -1,0 +1,10 @@
+#!/bin/bash
+
+build() {
+    add_file /etc/arch-os-message
+    add_runscript
+}
+
+help() {
+    echo "Shows /etc/arch-os-message under the Plymouth spinner. Runs after the plymouth hook."
+}

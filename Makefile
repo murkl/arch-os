@@ -54,6 +54,11 @@ PRODUCT_SHELL := $(addprefix $(PRODUCT)/installer/data/,bashrc aliases)
 # Listed by name, since it has no extension.
 PRODUCT_PROGRAMS := $(PRODUCT)/installer/data/smartd-notify
 
+# The images' initramfs hook, without extension: mkinitcpio sources its build
+# part in bash, the initramfs runs its runtime part in busybox.
+IMAGE_HOOK_BUILD   := $(IMAGES)/bootsplash/install/arch-os-message
+IMAGE_HOOK_RUNTIME := $(IMAGES)/bootsplash/hooks/arch-os-message
+
 # ////////////////////////////////////////////////////////////////////////////
 # THE PACKAGES | What the targets call, beyond git and make
 # ////////////////////////////////////////////////////////////////////////////
@@ -97,7 +102,7 @@ iso: build .WAIT image
 
 fmt:
 	cd $(RUNTIME) && cargo fmt
-	shfmt -w $(IMAGE_SCRIPTS) $(PRODUCT_PROGRAMS) $(PRODUCT_SCRIPTS) $(PRODUCT_SHELL)
+	shfmt -w $(IMAGE_SCRIPTS) $(PRODUCT_PROGRAMS) $(PRODUCT_SCRIPTS) $(PRODUCT_SHELL) $(IMAGE_HOOK_BUILD) $(IMAGE_HOOK_RUNTIME)
 
 # Product scripts as the runtime runs them: bash, with lib.sh in scope.
 lint:
@@ -105,6 +110,8 @@ lint:
 	shellcheck -x -P SCRIPTDIR -S style $(IMAGE_SCRIPTS) $(PRODUCT_PROGRAMS)
 	shellcheck -x -S style $(PRODUCT_SCRIPTS)
 	shellcheck -s bash -S style -e SC1091 $(PRODUCT_SHELL)
+	shellcheck -s bash -S style $(IMAGE_HOOK_BUILD)
+	shellcheck -s busybox -S style $(IMAGE_HOOK_RUNTIME)
 
 # Loads the product as a run does and checks every catalog against every text.
 test:
