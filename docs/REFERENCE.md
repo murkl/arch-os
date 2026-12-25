@@ -346,10 +346,10 @@ The SSH server takes keys only, set in `/etc/ssh/sshd_config.d/10-arch-os.conf`.
 | Engine | Behavior |
 | --- | --- |
 | Docker | Runs through `sudo`, started on first use by `docker.socket` |
-| Podman | `docker` through `podman-docker`, a socket per account, short names from `docker.io` |
+| Podman | `docker` through `podman-docker`, a socket per account, short names from `docker.io`, other distributions through `distrobox` |
 
 - Docker has no `docker` group, since its members are root without a password
-- `/var/lib/docker` and `/var/lib/containerd` are subvolumes, so snapshots leave images and volumes out and a rollback keeps them
+- `/var/lib/docker`, `/var/lib/containerd` and `/var/lib/containers` are subvolumes, so snapshots leave images and volumes out and a rollback keeps them
 - Docker logs rotate, through the `local` log driver
 - Docker bypasses firewalld. With the firewall, its published ports bind to `127.0.0.1`, and `-p 0.0.0.0:8080:80` publishes one to the network. **[➜ Docker](https://docs.docker.com/engine/network/packet-filtering-firewalls/)**
 
