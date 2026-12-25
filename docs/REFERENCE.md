@@ -229,7 +229,7 @@ With 32-bit support, each driver gets its `lib32-` counterpart.
 
 ### AUR Builds
 
-`paru`, the boot splash theme and the System Manager come from the AUR. Each may fail without stopping the run, since the AUR can be down for days and nothing else depends on them. `paru` is built from source, as a `-bin` package breaks whenever Arch bumps `libalpm`.
+`paru`, the boot splash theme, the System Manager and, with Ptyxis, the terminal entry in Files come from the AUR. Each may fail without stopping the run, since the AUR can be down for days and nothing else depends on them. `paru` is built from source, as a `-bin` package breaks whenever Arch bumps `libalpm`.
 
 ### Text Editor
 
@@ -282,9 +282,12 @@ Packages are filtered before the installation, so what **Slim desktop** leaves o
 | Browser | Default for web links, in the system language, pinned to the dock with **Desktop extras**. **[➜ Arch Wiki](https://wiki.archlinux.org/title/Firefox)** |
 | `.local` names | `nss-mdns` before the resolver, so printers, shares and machines resolve by name. **[➜ Arch Wiki](https://wiki.archlinux.org/title/Avahi#Hostname_resolution)** |
 | GNOME Boxes | Works once installed: libvirt session, KVM for every account, disks in the home folder. **[➜ GNOME Boxes](https://apps.gnome.org/Boxes/)** |
+| Backup | Pika Backup, listed as Backups in the system language, or Déjà Dup. **[➜ Pika Backup](https://apps.gnome.org/PikaBackup/)** |
 | Extensions | From **[extensions.gnome.org](https://extensions.gnome.org)** with **Desktop extras**, managed in **Extensions** |
 | File sharing | The home folder and a public folder for guests, announced under the hostname |
 | Firmware | `fwupd-refresh.timer` wherever `fwupd` is installed, with **Desktop extras** or GNOME Firmware. **[➜ Arch Wiki](https://wiki.archlinux.org/title/Fwupd)** |
+| System monitor | Resources instead of System Monitor, with GPUs and batteries. **[➜ Resources](https://apps.gnome.org/Resources/)** |
+| Terminal | Ptyxis or Console, listed as Terminal in the system language and pinned to the dock with **Desktop extras**. With Ptyxis and the AUR helper, `nautilus-open-any-terminal` opens a tab from Files. **[➜ Ptyxis](https://apps.gnome.org/Ptyxis/)** |
 
 The browser gets what its language and media support need.
 
@@ -343,10 +346,10 @@ The SSH server takes keys only, set in `/etc/ssh/sshd_config.d/10-arch-os.conf`.
 | Engine | Behavior |
 | --- | --- |
 | Docker | Runs through `sudo`, started on first use by `docker.socket` |
-| Podman | `docker` through `podman-docker`, a socket per account, short names from `docker.io` |
+| Podman | `docker` through `podman-docker`, a socket per account, short names from `docker.io`, other distributions through `distrobox` |
 
 - Docker has no `docker` group, since its members are root without a password
-- `/var/lib/docker` and `/var/lib/containerd` are subvolumes, so snapshots leave images and volumes out and a rollback keeps them
+- `/var/lib/docker`, `/var/lib/containerd` and `/var/lib/containers` are subvolumes, so snapshots leave images and volumes out and a rollback keeps them
 - Docker logs rotate, through the `local` log driver
 - Docker bypasses firewalld. With the firewall, its published ports bind to `127.0.0.1`, and `-p 0.0.0.0:8080:80` publishes one to the network. **[➜ Docker](https://docs.docker.com/engine/network/packet-filtering-firewalls/)**
 

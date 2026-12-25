@@ -28,6 +28,7 @@ presets:
       ARCH_OS_DESKTOP_EXTRAS_ENABLED: true
       ARCH_OS_DESKTOP_SLIM_ENABLED: true
       ARCH_OS_BROWSER: firefox
+      ARCH_OS_TERMINAL: ptyxis
       ARCH_OS_BACKUP: pika-backup
       ARCH_OS_FLATPAK_ENABLED: true
       ARCH_OS_BAZAAR_ENABLED: false
@@ -330,6 +331,16 @@ settings:
       options: [epiphany, firefox, chromium, vivaldi, none]
       default: firefox
 
+    - name: ARCH_OS_TERMINAL
+      type: list
+      title: Terminal
+      description: |
+        The terminal app. Ptyxis has profiles and containers, Console is
+        minimal.
+      when: ARCH_OS_DESKTOP != none
+      options: [ptyxis, gnome-console]
+      default: ptyxis
+
     - name: ARCH_OS_BACKUP
       type: list
       title: Backup
@@ -510,6 +521,11 @@ tasks:
   browser:
     title: Install the web browser
     when: ARCH_OS_BROWSER != none
+    allow-failure: true
+
+  terminal:
+    title: Install the terminal
+    when: ARCH_OS_DESKTOP == gnome
     allow-failure: true
 
   extras:

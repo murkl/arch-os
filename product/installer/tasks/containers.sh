@@ -37,9 +37,11 @@ EOF
     ;;
 
 podman)
+    # For containers run through sudo, nested like Docker's above.
+    btrfs subvolume create "${MNT}/var/lib/containers" >/dev/null
     # podman-docker provides `docker` and points DOCKER_HOST at the socket
     # below. `podman compose` prefers docker-compose.
-    chroot_pacman_install podman podman-docker docker-compose
+    chroot_pacman_install podman podman-docker docker-compose distrobox
 
     # --global: no session exists yet, and the socket is per account.
     arch-chroot "$MNT" systemctl --global enable podman.socket
