@@ -25,7 +25,7 @@ fetch_url() {
 # THE ERRORS
 # ////////////////////////////////////////////////////////////////////////////
 
-# Shared exit codes, described under errors: in each module.yaml. Task and action codes start at 10.
+# Shared exit codes, described under errors: of each module. Task and action codes start at 10.
 export EXIT_OFFLINE=3
 export EXIT_UNREACHABLE=4 # online, GitHub unreachable
 export EXIT_AUR=5         # online, AUR unreachable

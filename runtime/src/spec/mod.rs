@@ -1,7 +1,7 @@
 //! The declarations of the modules, read once. Nothing outside this module knows the yaml.
 //!
-//! `lib.sh` lies beside the modules, each a folder with a `module.yaml` and a `tasks/<task>.sh`
-//! per task.
+//! `lib.sh` lies beside the modules, each a `<name>.yaml` with a `<name>/tasks/<task>.sh` per
+//! task.
 
 mod condition;
 pub mod text;
@@ -18,7 +18,7 @@ use serde::{Deserialize, Deserializer};
 use text::Text;
 
 pub const LIB: &str = "lib.sh";
-const MODULE: &str = "module.yaml";
+const MODULE: &str = ".yaml";
 
 /// The variables the runtime sets.
 pub const DRY_RUN: &str = "DRY_RUN";
@@ -63,7 +63,7 @@ impl TryFrom<String> for Shell {
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Module {
-    /// The folder name: command line argument and name of the answer file and log.
+    /// The name of its yaml: command line argument and name of the answer file and log.
     #[serde(skip)]
     pub id: String,
     pub title: Text,
@@ -446,7 +446,7 @@ pub fn load(files: &Files) -> Result<Loaded, String> {
     let functions = functions(read(files, LIB)?);
     let mut modules = Vec::new();
     for (path, _) in files {
-        let Some((id, MODULE)) = path.split_once('/') else {
+        let Some(id) = path.strip_suffix(MODULE).filter(|id| !id.contains('/')) else {
             continue;
         };
         let mut module: Module = yaml(files, path)?;
@@ -461,6 +461,13 @@ pub fn load(files: &Files) -> Result<Loaded, String> {
         }
         check(&module, &functions).map_err(|e| format!("{path}: {e}"))?;
         modules.push(module);
+    }
+    // Tasks without their yaml are a module that never opens.
+    for (path, _) in files {
+        match path.split_once("/tasks/") {
+            Some((id, _)) if !id.contains('/') => read(files, &format!("{id}{MODULE}"))?,
+            _ => continue,
+        };
     }
     Ok(Loaded {
         modules,
@@ -540,4 +547,47 @@ fn is_name(s: &str) -> bool {
         .next()
         .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
         && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const LIB_SH: (&str, &[u8]) = (LIB, b"check_online() {\n    true\n}\n");
+    const SCRIPT: (&str, &[u8]) = ("one/tasks/work.sh", b"");
+    const BARE: &str = "title: One
+start: Start
+dashboard: [start]
+actions:
+  restart: {run: check_online(), title: Restart}
+  shutdown: {run: check_online(), title: Shut down}
+  chroot: {run: check_online(), title: Shell}
+";
+
+    /// Every module found, with its task scripts.
+    fn found(files: &Files) -> Result<Vec<(String, Vec<Shell>)>, String> {
+        let scripts = |m: Module| m.tasks.into_iter().map(|t| t.script).collect();
+        let modules = load(files)?.modules.into_iter();
+        Ok(modules.map(|m| (m.id.clone(), scripts(m))).collect())
+    }
+
+    #[test]
+    fn a_module_is_a_yaml_beside_lib_sh_with_its_tasks_in_the_folder_of_its_name() {
+        let working = format!("{BARE}tasks:\n  work:\n    title: Work\n");
+        let (bare, yaml) = (BARE.as_bytes(), working.as_bytes());
+        let (bare, yaml) = (("one.yaml", bare), ("one.yaml", yaml));
+        let nested: (&str, &[u8]) = ("one/data/two.yaml", b"");
+        let module = |scripts: &[&str]| {
+            let scripts = scripts.iter().map(|s| Shell::File(s.to_string()));
+            Ok(vec![("one".to_string(), scripts.collect())])
+        };
+        for (files, expected) in [
+            (&[LIB_SH, yaml, SCRIPT, nested][..], module(&[SCRIPT.0])),
+            (&[LIB_SH, bare], module(&[])),
+            (&[LIB_SH, yaml], Err(format!("{}: no such file", SCRIPT.0))),
+            (&[LIB_SH, SCRIPT], Err("one.yaml: no such file".into())),
+        ] {
+            assert_eq!(found(files), expected);
+        }
+    }
 }
