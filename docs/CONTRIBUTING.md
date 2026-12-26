@@ -32,14 +32,14 @@ make clean                   # removes every build output
 
 | Path | Holds |
 | --- | --- |
-| **[product/installer](../product/installer)** | Packages, tasks, questions |
-| **[product/recovery](../product/recovery)** | Repair |
+| **[product/installer.yaml](../product/installer.yaml)**, **[product/installer](../product/installer)** | Packages, tasks, questions |
+| **[product/recovery.yaml](../product/recovery.yaml)**, **[product/recovery](../product/recovery)** | Repair |
 | **[product/lib.sh](../product/lib.sh)** | Functions for YAML and scripts |
 | **[locales](../locales)** | Translations |
 | **[runtime](../runtime)** | The interface in Rust, with `product/` and `locales/` embedded |
 | **[images](../images)** | ISO and Recovery image. **[➜ Images](#images)** |
 
-A folder with a `module.yaml` is a module: `arch-os installer` opens it and writes `installer.conf` and `installer.log` in the start directory. Its work is one script `tasks/<id>.sh` per task, and `data/` holds the longer files they copy.
+A `<name>.yaml` with the folder `<name>` beside it is a module: `arch-os installer` opens it and writes `installer.conf` and `installer.log` in the start directory. Its work is one script `tasks/<id>.sh` per task in that folder, and `data/` holds the longer files they copy.
 
 ### Extending
 
@@ -53,7 +53,7 @@ A folder with a `module.yaml` is a module: `arch-os installer` opens it and writ
 
 ## Modules
 
-`module.yaml` declares the pages and the order of the work. A key that runs shell code names a `lib.sh` function as `name()`. A missing function, task script, action or variable is refused at startup.
+`<name>.yaml` declares the pages and the order of the work. A key that runs shell code names a `lib.sh` function as `name()`. A missing function, task script, action or variable is refused at startup, and so are tasks without their `<name>.yaml`.
 
 | Key | Description |
 | --- | --- |
