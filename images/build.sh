@@ -42,7 +42,7 @@ WORK_DIR="$(realpath -m "${WORK_DIR:-/var/tmp/arch-os-iso-work}")"
 
 # Pinned, so local and release builds match. Raised by hand.
 PLYMOUTH_THEME_REPO="https://github.com/murkl/plymouth-theme-arch-os"
-PLYMOUTH_THEME_REF="b1b784e55b74535afb61f66b85f4c0e916497e4d"
+PLYMOUTH_THEME_REF="9a39e469f5a10a8e32bd3fa871ff87498d2930b7"
 
 # Console palette by slot: docs/CONTRIBUTING.md#console. LIVE_ARGS go on every
 # entry that starts Linux:
