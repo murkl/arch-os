@@ -9,6 +9,14 @@ body:
       description: What was done, what happened, what was expected.
     validations:
       required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: In the name of the ISO, such as `arch-os-2.4.0-x86_64.iso`.
+      placeholder: 2.4.0
+    validations:
+      required: true
   - type: textarea
     id: log
     attributes:
