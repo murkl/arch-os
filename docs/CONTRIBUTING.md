@@ -182,7 +182,9 @@ A script stops on an expected problem with `exit` and a status worded under `err
 
 ### Adding a Language
 
-Copy the template:
+Request it on **[➜ Weblate](https://hosted.weblate.org/engage/arch-os/)** and translate there. Weblate opens the pull request.
+
+To work without Weblate, copy the template:
 
 ```
 cp po/arch-os.pot po/fr.po

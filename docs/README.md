@@ -17,6 +17,7 @@
 
 <p>
   <a href="https://github.com/murkl/arch-os/releases/latest"><img src="https://img.shields.io/github/v/release/murkl/arch-os?style=flat-square&label=release&color=5e81ac" alt="Latest release"></a>
+  <a href="https://hosted.weblate.org/engage/arch-os/"><img src="https://img.shields.io/weblate/progress/arch-os?style=flat-square&label=weblate&color=5e81ac" alt="Translated on Weblate"></a>
   <a href="../LICENSE"><img src="https://img.shields.io/github/license/murkl/arch-os?style=flat-square&color=5e81ac" alt="License"></a>
 </p>
 
@@ -43,7 +44,7 @@
 - Works offline until the next update
 - Resumable installation
 - Keyboard and time zone follow the language
-- English, German and Italian, [Adding a Language](CONTRIBUTING.md#adding-a-language)
+- English, German and Italian, translated on [Weblate](https://hosted.weblate.org/engage/arch-os/)
 
 ## Installation
 
