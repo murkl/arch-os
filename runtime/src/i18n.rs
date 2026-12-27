@@ -1,4 +1,4 @@
-//! English source strings, other languages from `locales/<code>.po`. The English text is the
+//! English source strings, other languages from `po/<code>.po`. The English text is the
 //! msgid, so a missing translation shows English.
 
 use std::collections::HashMap;
@@ -34,7 +34,7 @@ fn catalogs() -> &'static [Catalog] {
         let mut found: Vec<Catalog> = crate::embedded::FILES
             .iter()
             .filter_map(|(path, bytes)| {
-                let code = path.strip_prefix("locales/")?.strip_suffix(".po")?;
+                let code = path.strip_prefix("po/")?.strip_suffix(".po")?;
                 let messages: HashMap<String, &'static str> =
                     parse_po(std::str::from_utf8(bytes).ok()?)
                         .into_iter()
@@ -85,19 +85,22 @@ pub fn current() -> &'static Lang {
 /// The catalog for a locale such as `de_DE.UTF-8` or `de`: exact code first, then the part
 /// before the underscore.
 pub fn matched(locale: &str) -> Option<&'static str> {
+    matched_in(locale, catalogs().iter().map(|c| c.lang.code.as_str()))
+}
+
+fn matched_in<'a>(locale: &str, codes: impl Iterator<Item = &'a str> + Clone) -> Option<&'a str> {
     let locale = locale.trim().to_lowercase();
     let locale = locale
         .split(['.', '@'])
         .next()
         .unwrap_or_default()
-        .replace('_', "-");
+        .replace('-', "_");
     if locale.is_empty() || locale == "c" || locale == "posix" {
         return None;
     }
-    let codes = catalogs().iter().map(|c| c.lang.code.as_str());
     let exact = codes.clone().find(|c| c.eq_ignore_ascii_case(&locale));
-    let base = locale.split('-').next().unwrap_or_default();
-    exact.or_else(|| codes.into_iter().find(|c| c.eq_ignore_ascii_case(base)))
+    let base = locale.split('_').next().unwrap_or_default();
+    exact.or_else(|| codes.clone().find(|c| c.eq_ignore_ascii_case(base)))
 }
 
 /// The message language from the environment, in gettext's order.
@@ -131,37 +134,36 @@ pub fn tf(msgid: &str, args: &[(&str, &dyn Display)]) -> String {
     out
 }
 
-/// msgid → msgstr, without the header and untranslated entries.
+/// msgid → msgstr, without the header and without what is untranslated or marked as fuzzy, which
+/// nobody has confirmed.
 pub fn parse_po(src: &str) -> HashMap<String, String> {
     let mut map = HashMap::new();
-    let (mut id, mut text) = (String::new(), String::new());
-    let mut target: Option<bool> = None; // Some(false) msgid, Some(true) msgstr
-    let mut flush = |id: &mut String, text: &mut String| {
-        if !id.is_empty() && !text.is_empty() {
-            map.insert(std::mem::take(id), std::mem::take(text));
-        }
-        id.clear();
-        text.clear();
-    };
-    for line in src.lines().map(str::trim) {
-        if let Some(rest) = line.strip_prefix("msgid ") {
-            flush(&mut id, &mut text);
-            id = unquote(rest);
-            target = Some(false);
-        } else if let Some(rest) = line.strip_prefix("msgstr ") {
-            text = unquote(rest);
-            target = Some(true);
-        } else if line.starts_with('"') {
-            match target {
-                Some(false) => id += &unquote(line),
-                Some(true) => text += &unquote(line),
-                None => {}
+    let (mut id, mut text) = (None::<String>, None::<String>);
+    let mut fuzzy = false;
+    for line in src.lines().map(str::trim).chain([""]) {
+        let begins = line.starts_with('#') || line.starts_with("msgid ");
+        if line.is_empty() || begins && text.is_some() {
+            if let (Some(id), Some(text)) = (id.take(), text.take())
+                && !fuzzy
+                && !id.is_empty()
+                && !text.is_empty()
+            {
+                map.insert(id, text);
             }
-        } else if line.is_empty() || line.starts_with('#') {
-            target = None;
+            fuzzy = false;
+        }
+        if let Some(flags) = line.strip_prefix("#,") {
+            fuzzy |= flags.split(',').any(|flag| flag.trim() == "fuzzy");
+        } else if let Some(rest) = line.strip_prefix("msgid ") {
+            id = Some(unquote(rest));
+        } else if let Some(rest) = line.strip_prefix("msgstr ") {
+            text = Some(unquote(rest));
+        } else if line.starts_with('"')
+            && let Some(open) = text.as_mut().or(id.as_mut())
+        {
+            *open += &unquote(line);
         }
     }
-    flush(&mut id, &mut text);
     map
 }
 
@@ -232,11 +234,90 @@ msgstr ""
     }
 
     #[test]
+    fn what_nobody_translated_or_confirmed_stays_english() {
+        // As msgmerge and Weblate write it.
+        let po = r#"# Translators:
+# Jane Doe <jane@example.org>, 2026.
+msgid ""
+msgstr ""
+"Last-Translator: Jane Doe <jane@example.org>\n"
+"Plural-Forms: nplurals=2; plural=n > 1;\n"
+"X-Generator: Weblate 2026.12.2\n"
+
+#. The language's own name.
+msgid "English"
+msgstr "Français"
+
+msgid "Open"
+msgstr ""
+
+#, fuzzy
+#| msgid "Close {{NAME}}"
+msgid "Close {{NAME}}?"
+msgstr "Fermer {{NAME}}"
+# Checked by a person.
+msgid "Close"
+msgstr "Fermer"
+
+#, no-wrap, fuzzy
+msgid "Wrapped"
+msgstr ""
+"Coupé"
+
+msgid ""
+"First line.\n"
+"\n"
+"A paragraph that is "
+"wrapped."
+msgstr ""
+"Première ligne.\n"
+"\n"
+"Un paragraphe "
+"coupé."
+
+#, fuzzy
+#~ msgid "Gone"
+#~ msgstr "Parti"
+
+#~ msgid "Gone too"
+#~ msgstr "Parti aussi"
+
+msgid "Last"
+msgstr "Dernier"
+"#;
+        let mut entries: Vec<_> = parse_po(po).into_iter().collect();
+        entries.sort();
+        let expected = [
+            ("Close", "Fermer"),
+            ("English", "Français"),
+            (
+                "First line.\n\nA paragraph that is wrapped.",
+                "Première ligne.\n\nUn paragraphe coupé.",
+            ),
+            ("Last", "Dernier"),
+        ];
+        assert_eq!(entries, expected.map(|(id, text)| (id.into(), text.into())));
+    }
+
+    #[test]
     fn matches_a_locale_to_a_catalog() {
-        assert_eq!(matched("en_US.UTF-8"), Some("en"));
-        assert_eq!(matched("C"), None);
-        assert_eq!(matched(""), None);
-        assert_eq!(matched("fr_FR"), None);
+        let codes = ["en", "de", "pt_BR"];
+        for (locale, code) in [
+            ("en_US.UTF-8", Some("en")),
+            ("de_AT@euro", Some("de")),
+            ("pt_BR.UTF-8", Some("pt_BR")),
+            ("pt-br", Some("pt_BR")),
+            ("fr_FR", None),
+            ("C", None),
+            ("", None),
+        ] {
+            assert_eq!(matched_in(locale, codes.into_iter()), code, "{locale}");
+        }
+    }
+
+    #[test]
+    fn finds_the_embedded_catalogs() {
+        assert_eq!(matched("de_DE.UTF-8"), Some("de"));
     }
 
     #[test]
@@ -269,17 +350,22 @@ fn literal_at(src: &str) -> (String, &str) {
     (text, "")
 }
 
-/// Every msgid in use: literals given to `t` and `tf`, "English", and the product texts.
+/// Every msgid in use, each once: "English", the literals given to `t` and `tf` in the order of
+/// the code, and the product texts.
 #[cfg(test)]
-pub fn used() -> std::collections::BTreeSet<String> {
-    let mut ids = std::collections::BTreeSet::new();
+fn used() -> Vec<String> {
+    let mut ids = vec![String::from("English")];
     let mut stack = vec![std::path::PathBuf::from(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/src"
     ))];
     while let Some(path) = stack.pop() {
         if path.is_dir() {
-            stack.extend(std::fs::read_dir(&path).unwrap().map(|e| e.unwrap().path()));
+            let entries = std::fs::read_dir(&path).unwrap();
+            let mut paths: Vec<_> = entries.map(|e| e.unwrap().path()).collect();
+            // The last one is taken first.
+            paths.sort_by(|a, b| b.cmp(a));
+            stack.extend(paths);
             continue;
         }
         let src = std::fs::read_to_string(&path).unwrap();
@@ -289,27 +375,68 @@ pub fn used() -> std::collections::BTreeSet<String> {
             .filter_map(|m| src.find(m))
             .min()
             .map_or(src.as_str(), |at| &src[..at]);
-        for call in ["t(", "tf("] {
-            for (i, _) in src.match_indices(call) {
-                let before = src[..i].chars().last().unwrap_or(' ');
-                if before.is_alphanumeric() || before == '_' {
-                    continue;
-                }
-                // rustfmt may put the literal on the next line.
-                if let Some(literal) = src[i + call.len()..].trim_start().strip_prefix('"') {
-                    ids.insert(literal_at(literal).0);
-                }
+        for (i, _) in src.match_indices('t') {
+            let before = src[..i].chars().last().unwrap_or(' ');
+            if before.is_alphanumeric() || before == '_' {
+                continue;
+            }
+            let call = &src[i..];
+            let Some(text) = call.strip_prefix("t(").or(call.strip_prefix("tf(")) else {
+                continue;
+            };
+            // rustfmt may put the literal on the next line.
+            if let Some(literal) = text.trim_start().strip_prefix('"') {
+                ids.push(literal_at(literal).0);
             }
         }
     }
-    ids.insert("English".into());
     ids.extend(crate::spec::loaded().texts());
+    let mut seen = std::collections::HashSet::new();
+    ids.retain(|id| seen.insert(id.clone()));
     ids
 }
 
 #[cfg(test)]
 mod catalog {
     use super::*;
+
+    const TEMPLATE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../po/arch-os.pot");
+
+    /// A string the way gettext writes it, a line of its own for each line of the text.
+    fn quoted(text: &str) -> String {
+        let lines: Vec<String> = text
+            .split_inclusive('\n')
+            .map(|line| line.replace('\\', "\\\\").replace('"', "\\\""))
+            .map(|line| format!("\"{}\"\n", line.replace('\n', "\\n")))
+            .collect();
+        match &lines[..] {
+            [line] => line.clone(),
+            _ => format!("\"\"\n{}", lines.concat()),
+        }
+    }
+
+    fn template() -> String {
+        let mut pot = String::from(
+            r#"# Texts of Arch OS, written by `make pot`.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: arch-os\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"#,
+        );
+        for id in used() {
+            pot += "\n";
+            if id == "English" {
+                pot += "#. The language's own name, such as Deutsch or Français.\n";
+            }
+            pot += &format!("msgid {}msgstr \"\"\n", quoted(&id));
+        }
+        pot
+    }
 
     fn placeholders(s: &str) -> Vec<String> {
         let mut v = crate::spec::text::names(s);
@@ -318,36 +445,29 @@ mod catalog {
     }
 
     #[test]
-    fn every_catalog_covers_every_text_exactly_and_keeps_its_placeholders() {
-        let used = used();
+    fn the_template_holds_every_text() {
+        let template = template();
+        if std::env::var_os("UPDATE_POT").is_some() {
+            std::fs::write(TEMPLATE, &template).unwrap();
+        }
+        let file = std::fs::read_to_string(TEMPLATE).unwrap_or_default();
+        assert!(
+            file == template,
+            "po/arch-os.pot is out of date, run `make pot`"
+        );
+    }
+
+    #[test]
+    fn a_translation_keeps_the_placeholders() {
         for (path, bytes) in crate::embedded::FILES {
-            let Some(code) = path
-                .strip_prefix("locales/")
-                .and_then(|p| p.strip_suffix(".po"))
-            else {
+            if !path.starts_with("po/") {
                 continue;
-            };
-            let po = parse_po(std::str::from_utf8(bytes).unwrap());
-            let missing: Vec<&String> = used.iter().filter(|id| !po.contains_key(*id)).collect();
-            assert!(
-                missing.is_empty(),
-                "not in locales/{code}.po:\n{}",
-                missing
-                    .iter()
-                    .map(|m| format!("{m:?}"))
-                    .collect::<Vec<_>>()
-                    .join("\n")
-            );
-            let unused: Vec<&String> = po.keys().filter(|id| !used.contains(*id)).collect();
-            assert!(
-                unused.is_empty(),
-                "in locales/{code}.po but used nowhere: {unused:?}"
-            );
-            for (id, text) in &po {
+            }
+            for (id, text) in parse_po(std::str::from_utf8(bytes).unwrap()) {
                 assert_eq!(
-                    placeholders(id),
-                    placeholders(text),
-                    "placeholders differ: {id:?}"
+                    placeholders(&id),
+                    placeholders(&text),
+                    "placeholders in {path}: {id:?}"
                 );
             }
         }

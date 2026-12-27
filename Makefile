@@ -1,6 +1,6 @@
 # The only task runner. The release runs the same targets.
 #
-#   runtime/target/release/arch-os             build: the runtime with product/ and locales/ embedded
+#   runtime/target/release/arch-os             build: the runtime with product/ and po/ embedded
 #   dist/arch-os-$VERSION-recovery/            image: recovery.efi, recovery.img
 #   dist/arch-os-$VERSION-recovery-x86_64.tar  image: the Recovery folder as one file
 #   dist/arch-os-$VERSION-x86_64.iso           image: the ISO
@@ -63,7 +63,7 @@ IMAGE_HOOK_RUNTIME := $(IMAGES)/bootsplash/hooks/arch-os-message
 # THE PACKAGES | What the targets call, beyond git and make
 # ////////////////////////////////////////////////////////////////////////////
 
-PACKAGES := rust archiso systemd-ukify diffutils shellcheck shfmt
+PACKAGES := rust archiso systemd-ukify diffutils gettext shellcheck shfmt
 
 # ////////////////////////////////////////////////////////////////////////////
 # HOUSEKEEPING
@@ -72,7 +72,7 @@ PACKAGES := rust archiso systemd-ukify diffutils shellcheck shfmt
 # Empty as root, as in the release.
 SUDO := $(shell [ "$$(id -u)" -eq 0 ] || echo sudo)
 
-.PHONY: all deps build run image iso fmt lint test clean
+.PHONY: all deps build run image iso pot fmt lint test clean
 
 all: build
 
@@ -112,8 +112,13 @@ lint:
 	shellcheck -s bash -S style -e SC1091 $(PRODUCT_SHELL)
 	shellcheck -s bash -S style $(IMAGE_HOOK_BUILD)
 	shellcheck -s busybox -S style $(IMAGE_HOOK_RUNTIME)
+	for po in po/*.po; do msgfmt -o /dev/null "$$po" || exit 1; done
 
-# Loads the product as a run does and checks every catalog against every text.
+# Collects every text for the translators. Run after changing one.
+pot:
+	cd $(RUNTIME) && UPDATE_POT=1 cargo test --locked the_template_holds_every_text
+
+# Loads the product as a run does and checks the catalogs and their template.
 test:
 	cd $(RUNTIME) && cargo test --locked
 
