@@ -8,6 +8,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 pub const SOURCE: &str = "en";
 
+/// Percentage of its texts a catalog has to translate before its language exists.
+const THRESHOLD: usize = 80;
+
 /// `name` is the endonym, the catalog's translation of "English".
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Lang {
@@ -18,6 +21,29 @@ pub struct Lang {
 struct Catalog {
     lang: Lang,
     messages: HashMap<String, &'static str>,
+}
+
+/// None below the threshold, where the language counts as missing everywhere.
+fn catalog(code: &str, src: &str) -> Option<Catalog> {
+    let (translated, total) = parse_po(src);
+    if translated.is_empty() || translated.len() * 100 < total * THRESHOLD {
+        return None;
+    }
+    let messages: HashMap<String, &'static str> = translated
+        .into_iter()
+        .map(|(k, v)| (k, &*Box::leak(v.into_boxed_str())))
+        .collect();
+    let name = messages
+        .get("English")
+        .map(|n| n.to_string())
+        .unwrap_or_else(|| code.to_uppercase());
+    Some(Catalog {
+        lang: Lang {
+            code: code.to_string(),
+            name,
+        },
+        messages,
+    })
 }
 
 /// The source language first, then the embedded catalogs by endonym.
@@ -35,22 +61,7 @@ fn catalogs() -> &'static [Catalog] {
             .iter()
             .filter_map(|(path, bytes)| {
                 let code = path.strip_prefix("po/")?.strip_suffix(".po")?;
-                let messages: HashMap<String, &'static str> =
-                    parse_po(std::str::from_utf8(bytes).ok()?)
-                        .into_iter()
-                        .map(|(k, v)| (k, &*Box::leak(v.into_boxed_str())))
-                        .collect();
-                let name = messages
-                    .get("English")
-                    .map(|n| n.to_string())
-                    .unwrap_or_else(|| code.to_uppercase());
-                Some(Catalog {
-                    lang: Lang {
-                        code: code.to_string(),
-                        name,
-                    },
-                    messages,
-                })
+                catalog(code, std::str::from_utf8(bytes).ok()?)
             })
             .collect();
         found.sort_by(|a, b| a.lang.name.cmp(&b.lang.name));
@@ -135,20 +146,22 @@ pub fn tf(msgid: &str, args: &[(&str, &dyn Display)]) -> String {
 }
 
 /// msgid → msgstr, without the header and without what is untranslated or marked as fuzzy, which
-/// nobody has confirmed.
-pub fn parse_po(src: &str) -> HashMap<String, String> {
+/// nobody has confirmed. With the number of all entries but the header.
+fn parse_po(src: &str) -> (HashMap<String, String>, usize) {
     let mut map = HashMap::new();
+    let mut total = 0;
     let (mut id, mut text) = (None::<String>, None::<String>);
     let mut fuzzy = false;
     for line in src.lines().map(str::trim).chain([""]) {
         let begins = line.starts_with('#') || line.starts_with("msgid ");
         if line.is_empty() || begins && text.is_some() {
             if let (Some(id), Some(text)) = (id.take(), text.take())
-                && !fuzzy
                 && !id.is_empty()
-                && !text.is_empty()
             {
-                map.insert(id, text);
+                total += 1;
+                if !fuzzy && !text.is_empty() {
+                    map.insert(id, text);
+                }
             }
             fuzzy = false;
         }
@@ -164,7 +177,7 @@ pub fn parse_po(src: &str) -> HashMap<String, String> {
             *open += &unquote(line);
         }
     }
-    map
+    (map, total)
 }
 
 /// One quote off each end, a quote before the closing one is text.
@@ -215,7 +228,7 @@ msgstr "Sag \"hallo\""
 msgid "Open"
 msgstr ""
 "#;
-        let map = parse_po(po);
+        let (map, _) = parse_po(po);
         assert_eq!(
             map.get("Say \"hi\"").map(String::as_str),
             Some("Sag \"hallo\""),
@@ -285,7 +298,9 @@ msgstr ""
 msgid "Last"
 msgstr "Dernier"
 "#;
-        let mut entries: Vec<_> = parse_po(po).into_iter().collect();
+        let (translated, total) = parse_po(po);
+        assert_eq!(total, 7, "every entry but the header and the obsolete ones");
+        let mut entries: Vec<_> = translated.into_iter().collect();
         entries.sort();
         let expected = [
             ("Close", "Fermer"),
@@ -297,6 +312,31 @@ msgstr "Dernier"
             ("Last", "Dernier"),
         ];
         assert_eq!(entries, expected.map(|(id, text)| (id.into(), text.into())));
+    }
+
+    /// A catalog of 100 texts, the first `translated` of them with a translation.
+    fn po(translated: usize) -> String {
+        let mut po = String::from("msgid \"\"\nmsgstr \"Language: et\\n\"\n");
+        for n in 0..100 {
+            let text = if n < translated { "Tekst" } else { "" };
+            po += &format!("\nmsgid \"Text {n}\"\nmsgstr \"{text}\"\n");
+        }
+        po
+    }
+
+    #[test]
+    fn a_language_appears_from_the_threshold_on() {
+        let fuzzy = po(THRESHOLD).replacen("\nmsgid \"Text 0\"", "\n#, fuzzy\nmsgid \"Text 0\"", 1);
+        for (case, src, offered) in [
+            ("no entry", String::new(), false),
+            ("nothing translated", po(0), false),
+            ("one text short", po(THRESHOLD - 1), false),
+            ("one text unconfirmed", fuzzy, false),
+            ("at the threshold", po(THRESHOLD), true),
+            ("complete", po(100), true),
+        ] {
+            assert_eq!(catalog("et", &src).is_some(), offered, "{case}");
+        }
     }
 
     #[test]
@@ -463,7 +503,7 @@ msgstr ""
             if !path.starts_with("po/") {
                 continue;
             }
-            for (id, text) in parse_po(std::str::from_utf8(bytes).unwrap()) {
+            for (id, text) in parse_po(std::str::from_utf8(bytes).unwrap()).0 {
                 assert_eq!(
                     placeholders(&id),
                     placeholders(&text),

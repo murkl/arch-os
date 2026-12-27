@@ -170,7 +170,7 @@ A script stops on an expected problem with `exit` and a status worded under `err
 
 ## Translating
 
-**The English sentence is the key.** `po/arch-os.pot` holds every text on screen, and each language has one catalog, `po/<code>.po`. A text without a translation or marked as `fuzzy` shows in English, so a catalog works from its first entry.
+**The English sentence is the key.** `po/arch-os.pot` holds every text on screen, and each language has one catalog, `po/<code>.po`. A text without a translation or marked as `fuzzy` shows in English. A language appears once 80% of its texts are translated, so an unfinished catalog can be merged.
 
 - `make test` fails until `make pot` has collected every text. A reworded text shows in English until the catalog follows
 - A placeholder such as `{{ARCH_OS_DISK}}` stays as it is. Blank lines between paragraphs stay too
@@ -186,7 +186,7 @@ To work without Weblate, copy the template:
 cp po/arch-os.pot po/fr.po
 ```
 
-Enter the code under `Language`, translate every `msgstr` and open a pull request. The language appears on the first page once its catalog exists. `msgid "English"` gets the language's own name, such as `Français`.
+Enter the code under `Language`, translate every `msgstr` and open a pull request. `msgid "English"` gets the language's own name, such as `Français`.
 
 **Note:** _The console draws only Latin with accents, Greek and Cyrillic. Open an issue before starting on another script. **[➜ Console Glyphs](#console-glyphs)**_
 
