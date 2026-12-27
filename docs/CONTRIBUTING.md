@@ -14,13 +14,14 @@ Build, check and run with make:
 
 ```
 make deps                    # installs the packages of the targets below
-make test                    # runs cargo test: every module loaded, every catalog held to every text
-make lint                    # runs clippy and shellcheck
+make test                    # runs cargo test: every module loaded, every catalog checked
+make lint                    # runs clippy, shellcheck and msgfmt
 make fmt                     # runs cargo fmt and shfmt
+make pot                     # collects the texts for the translators in po/arch-os.pot
 make run                     # runs the Installer from source
 make run MODULE=recovery     # runs the Recovery from source
 make run ARGS=--dry-run      # runs without touching the machine
-make build                   # builds the program with product/ and locales/ embedded
+make build                   # builds the program with product/ and po/ embedded
 make iso                     # builds program, Recovery image and ISO
 make image                   # builds the images only, from the built program
 make clean                   # removes every build output
@@ -35,8 +36,8 @@ make clean                   # removes every build output
 | **[product/installer](../product/installer)** | Packages, tasks, questions |
 | **[product/recovery](../product/recovery)** | Repair |
 | **[product/lib.sh](../product/lib.sh)** | Functions for YAML and scripts |
-| **[locales](../locales)** | Translations |
-| **[runtime](../runtime)** | The interface in Rust, with `product/` and `locales/` embedded |
+| **[po](../po)** | Texts for the translators and the translations |
+| **[runtime](../runtime)** | The interface in Rust, with `product/` and `po/` embedded |
 | **[images](../images)** | ISO and Recovery image. **[➜ Images](#images)** |
 
 A folder with a `module.yaml` is a module: `arch-os installer` opens it and writes `installer.conf` and `installer.log` in the start directory. Its work is one script `tasks/<id>.sh` per task, and `data/` holds the longer files they copy.
@@ -173,21 +174,21 @@ A script stops on an expected problem with `exit` and a status worded under `err
 
 ## Translating
 
-**The English sentence is the key.** Each language has one catalog, `locales/<code>.po`, with every text on screen. A missing translation shows English, so a catalog works from its first entry.
+**The English sentence is the key.** `po/arch-os.pot` holds every text on screen, and each language has one catalog, `po/<code>.po`. A text without a translation or marked as `fuzzy` shows in English, so a catalog works from its first entry.
 
-- `make test` compares every catalog with every text. A reworded text and an unused entry fail until the catalog follows
+- `make test` fails until `make pot` has collected every text. A reworded text shows in English until the catalog follows
 - A placeholder such as `{{ARCH_OS_DISK}}` stays as it is. Blank lines between paragraphs stay too
 - A text of several paragraphs is one entry: `msgid ""`, then one line per paragraph, with `\n` as in the file
 
 ### Adding a Language
 
-Copy an existing catalog:
+Copy the template:
 
 ```
-cp locales/de.po locales/fr.po
+cp po/arch-os.pot po/fr.po
 ```
 
-Translate every `msgstr` and open a pull request. The language appears on the first page once its catalog exists. `msgid "English"` gets the language's own name, such as `Français`.
+Enter the code under `Language`, translate every `msgstr` and open a pull request. The language appears on the first page once its catalog exists. `msgid "English"` gets the language's own name, such as `Français`.
 
 **Note:** _The console draws only Latin with accents, Greek and Cyrillic. Open an issue before starting on another script. **[➜ Console Glyphs](#console-glyphs)**_
 
