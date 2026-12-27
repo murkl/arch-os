@@ -44,7 +44,7 @@
 - Works offline until the next update
 - Resumable installation
 - Keyboard and time zone follow the language
-- English, German and Italian, translated on [Weblate](https://hosted.weblate.org/engage/arch-os/)
+- Several languages, translated on [Weblate](https://hosted.weblate.org/engage/arch-os/)
 
 ## Installation
 
