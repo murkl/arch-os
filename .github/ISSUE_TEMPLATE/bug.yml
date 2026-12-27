@@ -1,0 +1,21 @@
+name: Bug
+description: Something fails or behaves wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: bug
+    attributes:
+      label: What happens
+      description: What was done, what happened, what was expected.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        Drop the log here. Issues are public, so read it first. It holds every answer, such as account, hostname and SSH key, and names Wi-Fi networks. Passwords are excluded.
+
+        - **ISO:** Log in as `root` on a second console (Ctrl+Alt+F2) and copy `/opt/arch-os/installer.log` or `/opt/arch-os/recovery.log` to a USB stick before restarting the machine. If Arch OS was started again since, take the file ending in `.log.old` and rename it to end in `.log`.
+        - **Installed system:** Copy the log to the home folder with `sudo install -m 644 /var/log/arch-os/installer.log ~`.
+        - **Recovery partition:** Open **Log** after the failure and take a photo.

@@ -4,30 +4,26 @@
 
 ## Development
 
-Install the build tools:
+Install git and make:
 
 ```
 sudo pacman -S --needed git make
 ```
 
-Build, check and run with make:
+| Command | Does |
+| --- | --- |
+| `make deps` | Installs the packages of the targets below |
+| `make run` | Runs the Installer from source |
+| `make run MODULE=recovery` | Runs the Recovery from source |
+| `make run ARGS=--dry-run` | Runs without touching the machine |
+| `make lint` | Checks formatting, clippy, shellcheck and msgfmt |
+| `make pot` | Collects the texts for the translators in `po/arch-os.pot` |
+| `make test` | Checks the program, the modules and the translations |
+| `make build` | Builds the program with `product/` and `po/` embedded |
+| `make package` | Builds the program, then the Recovery image and the ISO in `dist/` |
+| `make clean` | Removes every build output |
 
-```
-make deps                    # installs the packages of the targets below
-make test                    # runs cargo test: every module loaded, every catalog checked
-make lint                    # runs clippy, shellcheck and msgfmt
-make fmt                     # runs cargo fmt and shfmt
-make pot                     # collects the texts for the translators in po/arch-os.pot
-make run                     # runs the Installer from source
-make run MODULE=recovery     # runs the Recovery from source
-make run ARGS=--dry-run      # runs without touching the machine
-make build                   # builds the program with product/ and po/ embedded
-make iso                     # builds program, Recovery image and ISO
-make image                   # builds the images only, from the built program
-make clean                   # removes every build output
-```
-
-**Note:** _Nothing is tested automatically. Build the ISO and install it in a virtual machine with UEFI before a merge._
+**Note:** _Pull requests run `make lint` and `make test`. Build the ISO and install it in a virtual machine with UEFI before a merge._
 
 ### Layout
 
@@ -264,7 +260,7 @@ The title is the one line `main` keeps and the release notes list. It follows **
 
 ## Release
 
-Push a version tag on an up-to-date `main` to build the images and attach them to a draft release:
+Run the last CI run on `main` again, since a newer clippy may fail it. Then push a version tag on an up-to-date `main` to build the images and attach them to a draft release:
 
 ```
 git tag 2.1.0 && git push origin 2.1.0
@@ -272,5 +268,5 @@ git tag 2.1.0 && git push origin 2.1.0
 
 - The draft carries `arch-os-2.1.0-x86_64.iso` and `arch-os-2.1.0-recovery-x86_64.tar`, each with its sha256. An installed Recovery updates itself from the `.tar`
 - Boot and install the draft's ISO, then publish: `gh release edit 2.1.0 --draft=false --latest`
-- Every other build carries a pre-release of the next patch, such as `2.0.1-dev`. `make build VERSION=2.1.0` stamps any version
+- Every other build carries a pre-release of the next patch, such as `2.0.1-dev`. `make package VERSION=2.1.0` stamps any version
 - After a failed run, run it again. Tags never move, so a fix after a release is a new version
