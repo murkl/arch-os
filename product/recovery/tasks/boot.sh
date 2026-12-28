@@ -47,6 +47,9 @@ for dir in "${MNT}/usr/lib/modules/"*/; do
     sync "${image}.new"
     mv -f "${image}.new" "$image"
     [ "$image" = "${MNT}/boot/vmlinuz-${pkgbase}" ] || rm -f "${MNT}/boot/vmlinuz-${pkgbase}"
+    # An interrupted update leaves this to a hook that never ran, and the images
+    # and the system would load no module.
+    arch-chroot "$MNT" depmod "$version"
     echo "restored vmlinuz-${pkgbase} from the modules of ${version}"
 done
 
