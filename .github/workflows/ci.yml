@@ -1,4 +1,4 @@
-# Pull requests and main pass the checks of a release.
+# Pull requests and main pass the linters and tests.
 
 name: CI
 

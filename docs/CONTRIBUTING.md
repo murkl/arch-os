@@ -260,7 +260,7 @@ The title is the one line `main` keeps and the release notes list. It follows **
 
 ## Release
 
-Run the last CI run on `main` again, since a newer clippy may fail it. Then push a version tag on an up-to-date `main` to build the images and attach them to a draft release:
+Push a version tag on an up-to-date `main` to build the images and attach them to a draft release:
 
 ```
 git tag 2.1.0 && git push origin 2.1.0
