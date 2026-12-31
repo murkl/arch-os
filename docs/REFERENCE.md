@@ -229,7 +229,7 @@ With 32-bit support, each driver gets its `lib32-` counterpart.
 
 ### AUR Builds
 
-`paru`, the boot splash theme and the System Manager come from the AUR. Each may fail without stopping the run, since the AUR can be down for days and nothing else depends on them. `paru` is built from source, as a `-bin` package breaks whenever Arch bumps `libalpm`.
+`paru`, the boot splash theme, the System Manager and the Ptyxis entry in Files come from the AUR. Each may fail without stopping the run, since the AUR can be down for days and nothing else depends on them. `paru` is built from source, as a `-bin` package breaks whenever Arch bumps `libalpm`.
 
 ### Text Editor
 
@@ -285,6 +285,8 @@ Packages are filtered before the installation, so what **Slim desktop** leaves o
 | Extensions | From **[extensions.gnome.org](https://extensions.gnome.org)** with **Desktop extras**, managed in **Extensions** |
 | File sharing | The home folder and a public folder for guests, announced under the hostname |
 | Firmware | `fwupd-refresh.timer` wherever `fwupd` is installed, with **Desktop extras** or GNOME Firmware. **[➜ Arch Wiki](https://wiki.archlinux.org/title/Fwupd)** |
+| System monitor | Resources instead of System Monitor, with GPUs and batteries. **[➜ Resources](https://apps.gnome.org/Resources/)** |
+| Terminal | Ptyxis or Console, pinned to the dock with **Desktop extras**. With the AUR helper, Files opens a folder in Ptyxis. **[➜ Ptyxis](https://gitlab.gnome.org/chergert/ptyxis)** |
 
 The browser gets what its language and media support need.
 
@@ -305,7 +307,7 @@ Every account starts with the same defaults and can change them.
 
 | What | Where |
 | --- | --- |
-| Keyboard, dock, theme, keys, terminal font | dconf keyfiles in `/etc/dconf/db/local.d/`. **[➜ GNOME](https://help.gnome.org/admin/system-admin-guide/stable/dconf-custom-defaults.html)** |
+| Keyboard, dock, theme, keys, terminal font, Ptyxis in Files | dconf keyfiles in `/etc/dconf/db/local.d/`. **[➜ GNOME](https://help.gnome.org/admin/system-admin-guide/stable/dconf-custom-defaults.html)** |
 | Apps installed as a dependency | Hidden by `Hidden=true` entries in `/usr/local/share/applications/` |
 | `~/.local/bin` in `PATH` | `/etc/environment.d/60-arch-os.conf` |
 | Git passwords in the keyring | `credential.helper` in `/etc/gitconfig` |
@@ -346,7 +348,7 @@ The SSH server takes keys only, set in `/etc/ssh/sshd_config.d/10-arch-os.conf`.
 | Podman | `docker` through `podman-docker`, a socket per account, short names from `docker.io` |
 
 - Docker has no `docker` group, since its members are root without a password
-- `/var/lib/docker` and `/var/lib/containerd` are subvolumes, so snapshots leave images and volumes out and a rollback keeps them
+- `/var/lib/docker`, `/var/lib/containerd` and `/var/lib/containers` are subvolumes, so snapshots leave images and volumes out and a rollback keeps them
 - Docker logs rotate, through the `local` log driver
 - Docker bypasses firewalld. With the firewall, its published ports bind to `127.0.0.1`, and `-p 0.0.0.0:8080:80` publishes one to the network. **[➜ Docker](https://docs.docker.com/engine/network/packet-filtering-firewalls/)**
 

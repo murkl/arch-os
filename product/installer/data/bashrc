@@ -43,7 +43,7 @@ export FZF_DEFAULT_OPTS="--color=base16"
 [ -f /usr/share/fzf/key-bindings.bash ] && source /usr/share/fzf/key-bindings.bash
 [ -f /usr/share/fzf/completion.bash ] && source /usr/share/fzf/completion.bash
 
-# GNOME Console opens a new tab in the current folder.
+# Ptyxis and Console open a new tab in the current folder.
 [ -f /etc/profile.d/vte.sh ] && source /etc/profile.d/vte.sh
 
 # The console (TERM=linux) lacks the prompt's glyphs. TERM, unlike the

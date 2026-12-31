@@ -35,7 +35,7 @@
 - Automatic fallback: fallback image, then Recovery
 - Drivers and VM guest tools detected
 - Flatpak with GNOME Software or Bazaar
-- Browser, backup app and text editor of choice
+- Browser, terminal, backup app and text editor of choice
 - AUR helper, 32-bit support, containers, firewall, SSH
 - File sharing with Windows and macOS
 - [Boot splash](https://github.com/murkl/plymouth-theme-arch-os), [System Manager](https://github.com/murkl/arch-os-manager), [Shell enhancement](https://github.com/murkl/starship-theme-arch-os)

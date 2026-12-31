@@ -570,6 +570,12 @@ msgstr "Webbläsare"
 msgid "The default browser. Epiphany is GNOME Web. Vivaldi includes proprietary codecs."
 msgstr "Standardwebbläsaren. Epiphany är GNOME Web. Vivaldi innehåller proprietära kodekar."
 
+msgid "Terminal"
+msgstr "Terminal"
+
+msgid "The terminal app. Ptyxis supports profiles and containers, Console is minimal."
+msgstr "Terminalappen. Ptyxis stöder profiler och behållare, Console är minimal."
+
 msgid "Backup"
 msgstr "Säkerhetskopiering"
 
@@ -662,6 +668,9 @@ msgstr "Installera säkerhetskopieringsappen"
 
 msgid "Install the web browser"
 msgstr "Installera webbläsaren"
+
+msgid "Add the terminal to Files"
+msgstr "Lägg till terminalen i Filer"
 
 msgid "Install the desktop extras"
 msgstr "Installera extra skrivbordsprogram"
