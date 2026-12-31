@@ -7,6 +7,8 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"PO-Revision-Date: 2026-12-28 23:06+0000\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
 
 #. The language's own name, such as Deutsch or Français.
 msgid "English"
@@ -199,7 +201,7 @@ msgid "Back to the dashboard?"
 msgstr "Tornare alla dashboard?"
 
 msgid "The error is dismissed. The log is kept."
-msgstr "L'errore viene chiuso. Il registro resta conservato."
+msgstr "L'errore viene chiuso. Il registro viene conservato."
 
 msgid "Duration"
 msgstr "Durata"
@@ -511,7 +513,7 @@ msgid "Housekeeping"
 msgstr "Manutenzione del sistema"
 
 msgid "Ranks mirrors weekly and monitors disk health."
-msgstr "Classifica i mirror ogni settimana e monitora la salute dei dischi."
+msgstr "Classifica i mirror ogni settimana e monitora lo stato di salute dei dischi."
 
 msgid "Text editor"
 msgstr "Editor di testo"
@@ -877,7 +879,7 @@ msgid "Replaces the current system."
 msgstr "Sostituisce il sistema attuale."
 
 msgid "Unlock and mount the system"
-msgstr "Sbloccare e montare il sistema"
+msgstr "Sblocca e monta il sistema"
 
 msgid "Roll back to a snapshot"
 msgstr "Ripristina uno snapshot"
