@@ -3,11 +3,11 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: arch-os\n"
+"Language-Team: none\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Language-Team: none\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
 
 #. The language's own name, such as Deutsch or Français.
