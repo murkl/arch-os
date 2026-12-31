@@ -1,0 +1,834 @@
+# Texts of Arch OS, written by `make pot`.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: arch-os\n"
+"Language: sk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language-Team: none\n"
+"Plural-Forms: nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;\n"
+
+#. The language's own name, such as Deutsch or Français.
+msgid "English"
+msgstr ""
+
+msgid "No terminal available."
+msgstr ""
+
+msgid "Action"
+msgstr ""
+
+msgid "Task"
+msgstr ""
+
+msgid "Script"
+msgstr ""
+
+msgid "Function"
+msgstr ""
+
+msgid "Command"
+msgstr ""
+
+msgid "Exit code"
+msgstr ""
+
+msgid "Module"
+msgstr ""
+
+msgid "Answers, editable by hand."
+msgstr ""
+
+msgid "Interface language"
+msgstr ""
+
+msgid "Invalid format."
+msgstr ""
+
+msgid "An answer is required."
+msgstr ""
+
+msgid "Yes"
+msgstr ""
+
+msgid "No"
+msgstr ""
+
+msgid "None"
+msgstr ""
+
+msgid "Online"
+msgstr ""
+
+msgid "Offline"
+msgstr ""
+
+msgid "Filter"
+msgstr ""
+
+msgid "No matches"
+msgstr ""
+
+msgid "choose"
+msgstr ""
+
+msgid "scroll"
+msgstr ""
+
+msgid "open"
+msgstr ""
+
+msgid "run"
+msgstr ""
+
+msgid "answer"
+msgstr ""
+
+msgid "use"
+msgstr ""
+
+msgid "details"
+msgstr ""
+
+msgid "compact"
+msgstr ""
+
+msgid "filter"
+msgstr ""
+
+msgid "close filter"
+msgstr ""
+
+msgid "reload"
+msgstr ""
+
+msgid "continue"
+msgstr ""
+
+msgid "back"
+msgstr ""
+
+msgid "dashboard"
+msgstr ""
+
+msgid "stop"
+msgstr ""
+
+msgid "quit"
+msgstr ""
+
+msgid "Continue"
+msgstr ""
+
+msgid "Back"
+msgstr ""
+
+msgid "Failed"
+msgstr ""
+
+msgid "Reset all answers"
+msgstr ""
+
+msgid "Reset all answers?"
+msgstr ""
+
+msgid "Deletes all answers and their file, then starts at the first question."
+msgstr ""
+
+msgid "Changes the language on screen and nothing else."
+msgstr ""
+
+msgid "Leave"
+msgstr ""
+
+msgid "The run continues in the background. Any choice here stops it."
+msgstr ""
+
+msgid "Restarts this program. All answers are kept."
+msgstr ""
+
+msgid "Closes this program. The machine keeps running."
+msgstr ""
+
+msgid "Back to the run"
+msgstr ""
+
+msgid "Start over"
+msgstr ""
+
+msgid "Exit"
+msgstr ""
+
+msgid "Result"
+msgstr ""
+
+msgid "Failed optional tasks"
+msgstr ""
+
+msgid "Log"
+msgstr ""
+
+msgid "{{at}} of {{of}}"
+msgstr ""
+
+msgid "The two entries do not match."
+msgstr ""
+
+msgid "Repeat"
+msgstr ""
+
+msgid "Checking"
+msgstr ""
+
+msgid "This password was not accepted."
+msgstr ""
+
+msgid "Profile"
+msgstr ""
+
+msgid "Prefills every answer. Each one can be changed on the dashboard."
+msgstr ""
+
+msgid "Custom entry"
+msgstr ""
+
+msgid "Back to the dashboard"
+msgstr ""
+
+msgid "Back to the dashboard?"
+msgstr ""
+
+msgid "The error is dismissed. The log is kept."
+msgstr ""
+
+msgid "Duration"
+msgstr ""
+
+msgid "Done"
+msgstr ""
+
+msgid "Running · {{time}}"
+msgstr ""
+
+msgid "Stopped"
+msgstr ""
+
+msgid "Installer"
+msgstr ""
+
+msgid "Install now"
+msgstr ""
+
+msgid ""
+"Install Arch OS on {{ARCH_OS_DISK}}?\n"
+"\n"
+"All data on the disk is erased. An internet connection is required throughout."
+msgstr ""
+
+msgid "Arch OS installed"
+msgstr ""
+
+msgid ""
+"Internet connection lost\n"
+"\n"
+"Reconnect and choose Install now to start over."
+msgstr ""
+
+msgid ""
+"AUR unreachable\n"
+"\n"
+"Step skipped. Install the package later."
+msgstr ""
+
+msgid ""
+"Clock not set\n"
+"\n"
+"Check the connection and choose Install now again."
+msgstr ""
+
+msgid ""
+"{{ARCH_OS_DISK}} not available\n"
+"\n"
+"Choose another disk on the dashboard."
+msgstr ""
+
+msgid ""
+"{{ARCH_OS_DISK}} in use\n"
+"\n"
+"Unmount it, then choose Install now again."
+msgstr ""
+
+msgid ""
+"{{ARCH_OS_DISK}} too small\n"
+"\n"
+"Arch OS needs at least 16 GiB, or 32 GiB with GNOME. Choose another disk on the dashboard."
+msgstr ""
+
+msgid ""
+"{{ARCH_OS_USERNAME}} reserved\n"
+"\n"
+"Choose another username on the dashboard."
+msgstr ""
+
+msgid ""
+"SSH key not added\n"
+"\n"
+"Add one to ~/.ssh/authorized_keys after the first boot."
+msgstr ""
+
+msgid ""
+"Secure Boot keys not enrolled\n"
+"\n"
+"Clear the keys in the firmware settings, then run sudo sbctl enroll-keys -m -f."
+msgstr ""
+
+msgid "No internet connection. Plug in a cable to continue."
+msgstr ""
+
+msgid "Arch Linux live system required. Boot from the Arch OS ISO."
+msgstr ""
+
+msgid "Root privileges required. Log in as root and start again."
+msgstr ""
+
+msgid "Secure Boot enabled. Disable it in the firmware settings and start again."
+msgstr ""
+
+msgid "UEFI required. Switch the firmware to UEFI mode and start again."
+msgstr ""
+
+msgid ""
+"Connection to {{ARCH_OS_WIFI_SSID}} failed\n"
+"\n"
+"Check the password."
+msgstr ""
+
+msgid "Desktop"
+msgstr ""
+
+msgid "Core with GNOME, drivers, codecs and everyday apps."
+msgstr ""
+
+msgid "Core"
+msgstr ""
+
+msgid "Minimal Arch Linux on the console."
+msgstr ""
+
+msgid "Username"
+msgstr ""
+
+msgid "The account to log in with."
+msgstr ""
+
+msgid "Identity"
+msgstr ""
+
+msgid "Up to 32 lowercase letters, digits, - or _, starting with a letter or _."
+msgstr ""
+
+msgid "Password"
+msgstr ""
+
+msgid "The account password. Never saved."
+msgstr ""
+
+msgid "Hostname"
+msgstr ""
+
+msgid "The name on the network."
+msgstr ""
+
+msgid "Up to 63 lowercase letters, digits or -, not starting or ending with -."
+msgstr ""
+
+msgid "Language and region"
+msgstr ""
+
+msgid "The system language and regional formats, such as de_DE. Font and time zone default to it."
+msgstr ""
+
+msgid "Region"
+msgstr ""
+
+msgid "Console keyboard"
+msgstr ""
+
+msgid "The keyboard layout for this session and the console."
+msgstr ""
+
+msgid "Console font"
+msgstr ""
+
+msgid "The console font. Auto follows the language. Larger sizes suit HiDPI screens."
+msgstr ""
+
+msgid "Time zone"
+msgstr ""
+
+msgid "Sets the system clock to local time."
+msgstr ""
+
+msgid "Mirror country"
+msgstr ""
+
+msgid "The country of the package mirrors. None uses the fastest worldwide."
+msgstr ""
+
+msgid "Disk"
+msgstr ""
+
+msgid "The target disk. All data on it is erased."
+msgstr ""
+
+msgid "Storage"
+msgstr ""
+
+msgid "Disk not found."
+msgstr ""
+
+msgid "Disk encryption"
+msgstr ""
+
+msgid "Encrypts the system with LUKS."
+msgstr ""
+
+msgid "Separate disk password"
+msgstr ""
+
+msgid "Asks for a disk password at boot, before the login. For shared machines."
+msgstr ""
+
+msgid "Disk password"
+msgstr ""
+
+msgid "Unlocks the disk at every boot. Never saved."
+msgstr ""
+
+msgid "Secure Boot"
+msgstr ""
+
+msgid "Signs kernel and boot loader with own keys. Enable Secure Boot after the installation."
+msgstr ""
+
+msgid "Boot"
+msgstr ""
+
+msgid "Recovery"
+msgstr ""
+
+msgid "Repairs a system that no longer boots, from the boot menu."
+msgstr ""
+
+msgid "Boot splash"
+msgstr ""
+
+msgid "Shows a logo instead of boot messages."
+msgstr ""
+
+msgid "Kernel parameters"
+msgstr ""
+
+msgid "Additional kernel parameters, separated by spaces."
+msgstr ""
+
+msgid "32-bit support"
+msgstr ""
+
+msgid "32-bit libraries for Steam and Wine."
+msgstr ""
+
+msgid "System"
+msgstr ""
+
+msgid "AUR helper"
+msgstr ""
+
+msgid "Paru as AUR helper. The build takes about 15 minutes."
+msgstr ""
+
+msgid "Container engine"
+msgstr ""
+
+msgid "Docker uses a root daemon via sudo. Podman is daemonless and accepts docker commands. Both include Compose."
+msgstr ""
+
+msgid "Firewall"
+msgstr ""
+
+msgid "Blocks incoming connections except the SSH server and, with GNOME, printer discovery. Networks marked home also allow ports from 1025 and file sharing. Mark one as home: nmcli connection modify <name> connection.zone home"
+msgstr ""
+
+msgid "SSH server"
+msgstr ""
+
+msgid "Remote login with the account, by key only."
+msgstr ""
+
+msgid "SSH key"
+msgstr ""
+
+msgid "The public key, or a URL serving keys, such as https://github.com/<user>.keys"
+msgstr ""
+
+msgid "A public key such as ssh-ed25519 AAAA, or an https URL."
+msgstr ""
+
+msgid "Housekeeping"
+msgstr ""
+
+msgid "Ranks mirrors weekly and monitors disk health."
+msgstr ""
+
+msgid "Text editor"
+msgstr ""
+
+msgid "The default editor for sudoedit, git and systemctl edit."
+msgstr ""
+
+msgid "Shell enhancement"
+msgstr ""
+
+msgid "Zsh with completion, suggestions, Git prompt, colored listings, fuzzy search and aliases."
+msgstr ""
+
+msgid "System Manager"
+msgstr ""
+
+msgid "Updates, maintains and repairs Arch Linux, in the terminal or on the desktop."
+msgstr ""
+
+msgid "Environment"
+msgstr ""
+
+msgid "GNOME, or None for the console only."
+msgstr ""
+
+msgid "Desktop keyboard"
+msgstr ""
+
+msgid "The desktop keyboard layout. Auto follows the console."
+msgstr ""
+
+msgid "Keyboard variant"
+msgstr ""
+
+msgid "A layout variant, such as dead keys. Auto follows the console."
+msgstr ""
+
+msgid "Desktop extras"
+msgstr ""
+
+msgid "Codecs, fonts, printing, network protocols, development tools and everyday apps."
+msgstr ""
+
+msgid "Slim desktop"
+msgstr ""
+
+msgid "Leaves out rarely used GNOME apps."
+msgstr ""
+
+msgid "Web browser"
+msgstr ""
+
+msgid "The default browser. Epiphany is GNOME Web. Vivaldi includes proprietary codecs."
+msgstr ""
+
+msgid "Terminal"
+msgstr ""
+
+msgid "The terminal app. Ptyxis supports profiles and containers, Console is minimal."
+msgstr ""
+
+msgid "Backup"
+msgstr ""
+
+msgid "Scheduled backups of the home folder to a drive or server."
+msgstr ""
+
+msgid "Flatpak"
+msgstr ""
+
+msgid "Apps from Flathub. Required for Parental Controls."
+msgstr ""
+
+msgid "Bazaar"
+msgstr ""
+
+msgid "Bazaar as Flatpak store instead of GNOME Software, plus GNOME Firmware."
+msgstr ""
+
+msgid "File sharing"
+msgstr ""
+
+msgid "Shares the home folder and a public folder via SMB, on home networks or, without the firewall, on all networks. Anyone there can try the account password."
+msgstr ""
+
+msgid "Network"
+msgstr ""
+
+msgid "Rank the mirrors and refresh the keyring"
+msgstr ""
+
+msgid "Partition and format the disk"
+msgstr ""
+
+msgid "Install the base system"
+msgstr ""
+
+msgid "Configure the system"
+msgstr ""
+
+msgid "Set up the hostname and network"
+msgstr ""
+
+msgid "Install the boot loader"
+msgstr ""
+
+msgid "Install the Recovery"
+msgstr ""
+
+msgid "Create the user account"
+msgstr ""
+
+msgid "Install the container engine"
+msgstr ""
+
+msgid "Set up the text editor"
+msgstr ""
+
+msgid "Set up the firewall"
+msgstr ""
+
+msgid "Set up housekeeping"
+msgstr ""
+
+msgid "Disk at risk"
+msgstr ""
+
+msgid "Enable 32-bit support"
+msgstr ""
+
+msgid "Install the AUR helper"
+msgstr ""
+
+msgid "Install the boot splash"
+msgstr ""
+
+msgid "Set up the shell enhancement"
+msgstr ""
+
+msgid "Enable the SSH server"
+msgstr ""
+
+msgid "Install the VM guest tools"
+msgstr ""
+
+msgid "Install GNOME"
+msgstr ""
+
+msgid "Install the backup app"
+msgstr ""
+
+msgid "Install the web browser"
+msgstr ""
+
+msgid "Add the terminal to Files"
+msgstr ""
+
+msgid "Install the desktop extras"
+msgstr ""
+
+msgid "Set up Flatpak"
+msgstr ""
+
+msgid "Install the graphics drivers"
+msgstr ""
+
+msgid "Install the System Manager"
+msgstr ""
+
+msgid "Add the Recovery to the apps"
+msgstr ""
+
+msgid "Set up file sharing"
+msgstr ""
+
+msgid "Remove orphaned packages"
+msgstr ""
+
+msgid "Set up snapshots"
+msgstr ""
+
+msgid "Set up Secure Boot"
+msgstr ""
+
+msgid "Copy the answers and the log into the system"
+msgstr ""
+
+msgid "Open a shell"
+msgstr ""
+
+msgid "Opens a shell in the system on the disk. Type exit to leave."
+msgstr ""
+
+msgid "Internet"
+msgstr ""
+
+msgid "An Arch Linux live system"
+msgstr ""
+
+msgid "Restart"
+msgstr ""
+
+msgid "Restarts this machine."
+msgstr ""
+
+msgid "Running as root"
+msgstr ""
+
+msgid "Secure Boot off"
+msgstr ""
+
+msgid "Shut down"
+msgstr ""
+
+msgid "Turns this machine off."
+msgstr ""
+
+msgid "Booted in UEFI mode"
+msgstr ""
+
+msgid "Connect to Wi-Fi"
+msgstr ""
+
+msgid "Connects to a Wi-Fi network."
+msgstr ""
+
+msgid "Configuration"
+msgstr ""
+
+msgid "Repair now"
+msgstr ""
+
+msgid ""
+"No internet connection\n"
+"\n"
+"Connect to Wi-Fi on the dashboard or plug in a cable."
+msgstr ""
+
+msgid ""
+"GitHub unreachable\n"
+"\n"
+"Try again later."
+msgstr ""
+
+msgid ""
+"No Arch OS on {{ARCH_OS_RECOVERY_DISK}}\n"
+"\n"
+"Choose another disk on the dashboard."
+msgstr ""
+
+msgid ""
+"Unsupported layout\n"
+"\n"
+"Use the Recovery of the release this system was installed with."
+msgstr ""
+
+msgid ""
+"Roll back to {{ARCH_OS_RECOVERY_SNAPSHOT}}?\n"
+"\n"
+"The current system is kept as a snapshot. /home stays unchanged."
+msgstr ""
+
+msgid ""
+"Rebuild kernel images, initramfs and boot entries?\n"
+"\n"
+"Required after a rollback past a kernel update."
+msgstr ""
+
+msgid ""
+"Kernel image missing\n"
+"\n"
+"Roll back to another snapshot."
+msgstr ""
+
+msgid "No internet connection. Connect to Wi-Fi on the dashboard or plug in a cable."
+msgstr ""
+
+msgid "Recovery is up to date"
+msgstr ""
+
+msgid "Installation failed. The Recovery may not start until an update succeeds."
+msgstr ""
+
+msgid ""
+"Install the newest Recovery?\n"
+"\n"
+"It replaces the current one. Active after a restart."
+msgstr ""
+
+msgid ""
+"Recovery updated\n"
+"\n"
+"Active after a restart."
+msgstr ""
+
+msgid ""
+"Download interrupted\n"
+"\n"
+"Try again."
+msgstr ""
+
+msgid ""
+"Checksum mismatch\n"
+"\n"
+"Try again."
+msgstr ""
+
+msgid "Recovery too large for its partition"
+msgstr ""
+
+msgid ""
+"Write verification failed\n"
+"\n"
+"The Recovery does not start until an update succeeds. Try again."
+msgstr ""
+
+msgid "The disk with the installation to repair."
+msgstr ""
+
+msgid "Encryption password"
+msgstr ""
+
+msgid "Unlocks the disk. Never saved."
+msgstr ""
+
+msgid "Wrong password."
+msgstr ""
+
+msgid "The keyboard layout for this session."
+msgstr ""
+
+msgid "Snapshot"
+msgstr ""
+
+msgid "Replaces the current system."
+msgstr ""
+
+msgid "Unlock and mount the system"
+msgstr ""
+
+msgid "Roll back to a snapshot"
+msgstr ""
+
+msgid "Rebuild the boot files"
+msgstr ""
+
+msgid "Update"
+msgstr ""
+
+msgid "Checks for a Recovery update."
+msgstr ""

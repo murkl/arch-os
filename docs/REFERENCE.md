@@ -229,19 +229,19 @@ With 32-bit support, each driver gets its `lib32-` counterpart.
 
 ### AUR Builds
 
-`paru`, the boot splash theme, the System Manager and, with Ptyxis, the terminal entry in Files come from the AUR. Each may fail without stopping the run, since the AUR can be down for days and nothing else depends on them. `paru` is built from source, as a `-bin` package breaks whenever Arch bumps `libalpm`.
+`paru`, the boot splash theme, the System Manager and the Ptyxis entry in Files come from the AUR. Each may fail without stopping the run, since the AUR can be down for days and nothing else depends on them. `paru` is built from source, as a `-bin` package breaks whenever Arch bumps `libalpm`.
 
 ### Text Editor
 
-The chosen editor gets a small configuration in the account's home and in root's, never in `/etc`. It uses built-in features only, so nothing but the package needs updates.
+The chosen editor gets a small configuration in the account's home and in root's, never in `/etc`. It uses built-in features only, so nothing but the package needs updates. Each editor takes its colors from the terminal palette.
 
 | Editor | File | Beyond its defaults |
 | --- | --- | --- |
 | `nano` | `~/.config/nano/nanorc` | Line numbers, minibar, mouse, auto-indent, tabs of 4, soft wrap, `nano-syntax-highlighting` |
-| `vim` | `~/.vim/vimrc` | `habamax`, `defaults.vim`, line numbers, 4 spaces, smart-case search |
-| `neovim` | `~/.config/nvim/init.lua` | Line numbers, 4 spaces, smart-case search, persistent undo |
-| `micro` | `~/.config/micro/settings.json` | `atom-dark`, 4 spaces, changes in the gutter, cursor and undo kept |
-| `helix` | `~/.config/helix/config.toml` | `nord`, mode colors, bar cursor, tabs, indent guides, soft wrap |
+| `vim` | `~/.vim/vimrc` | `defaults.vim`, line numbers, 4 spaces, smart-case search |
+| `neovim` | `~/.config/nvim/init.lua` | Terminal palette, line numbers, 4 spaces, smart-case search, persistent undo |
+| `micro` | `~/.config/micro/settings.json` | `simple`, 4 spaces, changes in the gutter, cursor and undo kept |
+| `helix` | `~/.config/helix/config.toml` | `base16_default`, mode colors, bar cursor, tabs, indent guides, soft wrap |
 
 ## Accounts
 
@@ -249,7 +249,7 @@ The Installer creates one account in `wheel`, with `sudo`. Root keeps Arch's loc
 
 | Answers | Disk | Login |
 | --- | --- | --- |
-| One password | Unlocked with the account password | Automatic with GNOME once the network is up, at most 15 s later, the disk password unlocks the keyring |
+| One password | Unlocked with the account password | Automatic with GNOME, the disk password unlocks the keyring |
 | Separate disk password | Unlocked with its own password | Login screen with every account |
 | No encryption | Open | Login screen |
 
@@ -282,12 +282,11 @@ Packages are filtered before the installation, so what **Slim desktop** leaves o
 | Browser | Default for web links, in the system language, pinned to the dock with **Desktop extras**. **[➜ Arch Wiki](https://wiki.archlinux.org/title/Firefox)** |
 | `.local` names | `nss-mdns` before the resolver, so printers, shares and machines resolve by name. **[➜ Arch Wiki](https://wiki.archlinux.org/title/Avahi#Hostname_resolution)** |
 | GNOME Boxes | Works once installed: libvirt session, KVM for every account, disks in the home folder. **[➜ GNOME Boxes](https://apps.gnome.org/Boxes/)** |
-| Backup | Pika Backup, listed as Backups in the system language, or Déjà Dup. **[➜ Pika Backup](https://apps.gnome.org/PikaBackup/)** |
 | Extensions | From **[extensions.gnome.org](https://extensions.gnome.org)** with **Desktop extras**, managed in **Extensions** |
 | File sharing | The home folder and a public folder for guests, announced under the hostname |
 | Firmware | `fwupd-refresh.timer` wherever `fwupd` is installed, with **Desktop extras** or GNOME Firmware. **[➜ Arch Wiki](https://wiki.archlinux.org/title/Fwupd)** |
 | System monitor | Resources instead of System Monitor, with GPUs and batteries. **[➜ Resources](https://apps.gnome.org/Resources/)** |
-| Terminal | Ptyxis or Console, listed as Terminal in the system language and pinned to the dock with **Desktop extras**. With Ptyxis and the AUR helper, `nautilus-open-any-terminal` opens a tab from Files. **[➜ Ptyxis](https://apps.gnome.org/Ptyxis/)** |
+| Terminal | Ptyxis or Console, pinned to the dock with **Desktop extras**. With the AUR helper, Files opens a folder in Ptyxis. **[➜ Ptyxis](https://gitlab.gnome.org/chergert/ptyxis)** |
 
 The browser gets what its language and media support need.
 
@@ -308,7 +307,7 @@ Every account starts with the same defaults and can change them.
 
 | What | Where |
 | --- | --- |
-| Keyboard, dock, theme, keys, terminal font | dconf keyfiles in `/etc/dconf/db/local.d/`. **[➜ GNOME](https://help.gnome.org/admin/system-admin-guide/stable/dconf-custom-defaults.html)** |
+| Keyboard, dock, theme, keys, terminal font, Ptyxis in Files | dconf keyfiles in `/etc/dconf/db/local.d/`. **[➜ GNOME](https://help.gnome.org/admin/system-admin-guide/stable/dconf-custom-defaults.html)** |
 | Apps installed as a dependency | Hidden by `Hidden=true` entries in `/usr/local/share/applications/` |
 | `~/.local/bin` in `PATH` | `/etc/environment.d/60-arch-os.conf` |
 | Git passwords in the keyring | `credential.helper` in `/etc/gitconfig` |
@@ -346,7 +345,7 @@ The SSH server takes keys only, set in `/etc/ssh/sshd_config.d/10-arch-os.conf`.
 | Engine | Behavior |
 | --- | --- |
 | Docker | Runs through `sudo`, started on first use by `docker.socket` |
-| Podman | `docker` through `podman-docker`, a socket per account, short names from `docker.io`, other distributions through `distrobox` |
+| Podman | `docker` through `podman-docker`, a socket per account, short names from `docker.io` |
 
 - Docker has no `docker` group, since its members are root without a password
 - `/var/lib/docker`, `/var/lib/containerd` and `/var/lib/containers` are subvolumes, so snapshots leave images and volumes out and a rollback keeps them
@@ -355,7 +354,7 @@ The SSH server takes keys only, set in `/etc/ssh/sshd_config.d/10-arch-os.conf`.
 
 ## Shell
 
-**Shell enhancement** gives the account zsh with completion, suggestions and a Git prompt. The aliases work in bash too, for root as well.
+**Shell enhancement** gives the account zsh with completion, suggestions and a Git prompt. The aliases work in bash too, for root as well. Prompt, highlighting, `bat`, `fzf` and `btop` use the colors of the terminal palette.
 
 | Command | Does |
 | --- | --- |

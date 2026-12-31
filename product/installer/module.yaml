@@ -335,7 +335,7 @@ settings:
       type: list
       title: Terminal
       description: |
-        The terminal app. Ptyxis has profiles and containers, Console is
+        The terminal app. Ptyxis supports profiles and containers, Console is
         minimal.
       when: ARCH_OS_DESKTOP != none
       options: [ptyxis, gnome-console]
@@ -523,9 +523,11 @@ tasks:
     when: ARCH_OS_BROWSER != none
     allow-failure: true
 
+  # Files itself opens only Console. The extension comes from the AUR, and the
+  # AUR helper keeps it updated.
   terminal:
-    title: Install the terminal
-    when: ARCH_OS_DESKTOP == gnome
+    title: Add the terminal to Files
+    when: ARCH_OS_TERMINAL == ptyxis and ARCH_OS_AUR_HELPER_ENABLED == true
     allow-failure: true
 
   extras:

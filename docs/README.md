@@ -17,6 +17,7 @@
 
 <p>
   <a href="https://github.com/murkl/arch-os/releases/latest"><img src="https://img.shields.io/github/v/release/murkl/arch-os?style=flat-square&label=release&color=5e81ac" alt="Latest release"></a>
+  <a href="https://hosted.weblate.org/engage/arch-os/"><img src="https://img.shields.io/weblate/progress/arch-os?style=flat-square&label=weblate&color=5e81ac" alt="Translated on Weblate"></a>
   <a href="../LICENSE"><img src="https://img.shields.io/github/license/murkl/arch-os?style=flat-square&color=5e81ac" alt="License"></a>
 </p>
 
@@ -34,7 +35,7 @@
 - Automatic fallback: fallback image, then Recovery
 - Drivers and VM guest tools detected
 - Flatpak with GNOME Software or Bazaar
-- Browser, backup app and text editor of choice
+- Browser, terminal, backup app and text editor of choice
 - AUR helper, 32-bit support, containers, firewall, SSH
 - File sharing with Windows and macOS
 - [Boot splash](https://github.com/murkl/plymouth-theme-arch-os), [System Manager](https://github.com/murkl/arch-os-manager), [Shell enhancement](https://github.com/murkl/starship-theme-arch-os)
@@ -43,7 +44,7 @@
 - Works offline until the next update
 - Resumable installation
 - Keyboard and time zone follow the language
-- English, German and Italian, [Adding a Language](CONTRIBUTING.md#adding-a-language)
+- Several languages, translated on [Weblate](https://hosted.weblate.org/engage/arch-os/)
 
 ## Installation
 

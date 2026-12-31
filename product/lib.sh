@@ -603,9 +603,12 @@ chroot_aur_install() {
     build="${build} && echo 'MAKEFLAGS=\"-j${jobs}\"' >${dir}/.config/pacman/makepkg.conf"
     build="${build} && XDG_CONFIG_HOME=${dir}/.config CARGO_BUILD_JOBS=${jobs}"
     build="${build} CARGO_HOME=${dir}/.cargo XDG_CACHE_HOME=${dir}/.cache"
-    build="${build} makepkg -si --noconfirm --needed"
+    build="${build} makepkg -s --noconfirm --needed"
+    # Not makepkg -i, which installs every package of a split one, and these can
+    # conflict.
+    build="${build} && sudo pacman -U --noconfirm --needed ./${repo}-[0-9]*.pkg.tar.zst"
 
-    # makepkg -si needs root only for pacman. The rule expires after the longest
+    # The build needs root only for pacman. The rule expires after the longest
     # possible run, so an aborted run leaves no passwordless sudo.
     local until
     until="$(date -u -d "+$((AUR_RETRIES * (AUR_TIMEOUT + RETRY_WAIT))) seconds" +%Y%m%d%H%M%SZ)"

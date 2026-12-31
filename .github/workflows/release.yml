@@ -35,7 +35,9 @@ jobs:
 
       - run: make deps
 
-      - run: make iso VERSION="$VERSION"
+      - run: make test
+
+      - run: make package VERSION="$VERSION"
 
       # An installed Recovery never sees a draft. A run started again picks the
       # draft up.

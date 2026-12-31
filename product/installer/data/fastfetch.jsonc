@@ -9,7 +9,7 @@
   "display": {
     "key": { "width": 20 },
     "separator": "  →  ",
-    "color": { "keys": "default", "separator": "magenta" }
+    "color": { "keys": "default", "separator": "90" }
   },
   "modules": [
     "break",
@@ -32,7 +32,7 @@
     "break",
     {
       "type": "custom",
-      "format": "{#red}●    {#green}●    {#yellow}●    {#blue}●    {#magenta}●    {#cyan}●    {#white}●    {#default}●"
+      "format": "{#90}●    {#red}●    {#green}●    {#yellow}●    {#blue}●    {#magenta}●    {#cyan}●    {#white}●"
     },
     "break"
   ]

@@ -1,4 +1,4 @@
-// Embeds product/ and locales/, so the binary is the whole program. Sets the version.
+// Embeds product/ and po/, so the binary is the whole program. Sets the version.
 use std::path::{Path, PathBuf};
 use std::{env, fs, process::Command};
 
@@ -23,10 +23,12 @@ fn files(dir: &Path, prefix: &str, out: &mut Vec<String>) {
 
 fn main() {
     let mut code = String::from("pub static FILES: &[(&str, &[u8])] = &[\n");
-    for (dir, prefix) in [("../product", ""), ("../locales", "locales/")] {
+    for (dir, prefix) in [("../product", ""), ("../po", "po/")] {
         println!("cargo::rerun-if-changed={dir}");
         let mut found = Vec::new();
         files(Path::new(dir), "", &mut found);
+        // The template is for the translators.
+        found.retain(|f| !f.ends_with(".pot"));
         for f in found {
             code += &format!(
                 "    (\"{prefix}{f}\", include_bytes!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/{dir}/{f}\"))),\n"

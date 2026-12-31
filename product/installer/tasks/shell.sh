@@ -21,6 +21,7 @@ cp "${MNT}/etc/skel/.bash_profile" "${MNT}/root/.bash_profile"
 install -m 644 "${data}/zshrc" "${home}/.zshrc"
 for dir in "${MNT}/root" "$home"; do
     install -D -m 644 "${data}/fastfetch.jsonc" "${dir}/.config/fastfetch/config.jsonc"
+    install -D -m 644 "${data}/btop.conf" "${dir}/.config/btop/btop.conf"
 done
 arch-chroot "$MNT" chsh -s /usr/bin/zsh "$ARCH_OS_USERNAME"
 

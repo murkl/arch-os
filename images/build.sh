@@ -42,7 +42,7 @@ WORK_DIR="$(realpath -m "${WORK_DIR:-/var/tmp/arch-os-iso-work}")"
 
 # Pinned, so local and release builds match. Raised by hand.
 PLYMOUTH_THEME_REPO="https://github.com/murkl/plymouth-theme-arch-os"
-PLYMOUTH_THEME_REF="b1b784e55b74535afb61f66b85f4c0e916497e4d"
+PLYMOUTH_THEME_REF="0a139c0e2267a92a93bec960860dce0ea6182403"
 
 # Console palette by slot: docs/CONTRIBUTING.md#console. LIVE_ARGS go on every
 # entry that starts Linux:
@@ -148,7 +148,7 @@ fetch_theme() {
         git -C "$theme" fetch -q --depth 1 "$PLYMOUTH_THEME_REPO" "$PLYMOUTH_THEME_REF"
         git -C "$theme" checkout -q --detach FETCH_HEAD
     fi
-    PLYMOUTH_THEME_SRC="${theme}/src"
+    PLYMOUTH_THEME_SRC="${theme}/src/theme"
 }
 
 install_bootsplash() {
@@ -157,14 +157,12 @@ install_bootsplash() {
     mkdir -p "${profile}/airootfs/usr/share/plymouth/themes"
     cp -RT "${PLYMOUTH_THEME_SRC}" "$theme"
 
-    # A line under the spinner names what boots. two-step draws SubTitle at
-    # TitleVerticalAlignment, otherwise used only by the hidden progress bar.
-    sed -i -e 's/^TitleVerticalAlignment=.*/TitleVerticalAlignment=.8/' \
-        -e "/^\[boot-up\]$/a SubTitle=$2" "${theme}/arch-os.plymouth"
-    if ! grep -qxF "SubTitle=$2" "${theme}/arch-os.plymouth" || ! grep -qxF "TitleVerticalAlignment=.8" "${theme}/arch-os.plymouth"; then
-        echo "Error: the theme's arch-os.plymouth has no [boot-up] or TitleVerticalAlignment" >&2
-        exit 1
-    fi
+    # A line under the spinner names what boots. The theme draws a Plymouth
+    # message at a fixed gap below the spinner on every screen, a title only at
+    # a share of the screen height.
+    install -D -m 644 -t "${profile}/airootfs/etc/initcpio/install" bootsplash/install/arch-os-message
+    install -D -m 644 -t "${profile}/airootfs/etc/initcpio/hooks" bootsplash/hooks/arch-os-message
+    printf '%s\n' "$2" >"${profile}/airootfs/etc/arch-os-message"
 
     # By hand, since plymouth-set-default-theme would theme the build host. It
     # only writes this config and adds the hook.
@@ -175,6 +173,9 @@ install_bootsplash() {
     [ -f "$hooks" ] || { echo "Error: archiso mkinitcpio config not found at '${hooks}'" && exit 1; }
     grep -q 'plymouth' "$hooks" || sed -i 's/^HOOKS=(\(base [a-z]*\)/HOOKS=(\1 plymouth/' "$hooks"
     grep -q 'plymouth' "$hooks" || { echo "Error: no HOOKS=(base ...) line in '${hooks}' to add plymouth to" && exit 1; }
+    # Right after, since the message needs the running splash.
+    grep -q 'arch-os-message' "$hooks" || sed -i 's/ plymouth / plymouth arch-os-message /' "$hooks"
+    grep -q 'plymouth arch-os-message' "$hooks" || { echo "Error: no plymouth hook in '${hooks}' to add arch-os-message after" && exit 1; }
 
     # The installed system's drop-in, so a reboot prints nothing over the splash either.
     install -D -m 644 ../product/installer/data/watchdog.conf "${profile}/airootfs/etc/systemd/system.conf.d/10-arch-os.conf"
@@ -266,7 +267,7 @@ tries="$(. ../product/lib.sh && printf '%s' "$BOOT_TRIES")"
 mkdir -p "${RECOVERY_PROFILE}/airootfs/etc/systemd/system/arch-os-seed.service.d"
 printf '[Service]\nEnvironment=BOOT_TRIES=%s\n' "$tries" >"${RECOVERY_PROFILE}/airootfs/etc/systemd/system/arch-os-seed.service.d/tries.conf"
 make_executable "$RECOVERY_PROFILE"
-install_bootsplash "$RECOVERY_PROFILE" "Booting Recovery..."
+install_bootsplash "$RECOVERY_PROFILE" "Booting Arch OS Recovery..."
 mask_units "$RECOVERY_PROFILE" "$RECOVERY_MASKED_UNITS"
 start_on_tty1 "$RECOVERY_PROFILE"
 name_image "$RECOVERY_PROFILE" arch-os-recovery
@@ -450,7 +451,7 @@ install_arch_os "$ISO_PROFILE"
 recovery_image="$(. ../product/lib.sh && printf '%s' "$RECOVERY_IMAGE")"
 install -D -m 644 -t "${airootfs}${recovery_image}" "${RECOVERY_DIR}/recovery.img" "${RECOVERY_DIR}/recovery.efi"
 make_executable "$ISO_PROFILE"
-install_bootsplash "$ISO_PROFILE" "Booting Installer..."
+install_bootsplash "$ISO_PROFILE" "Booting Arch OS Installer..."
 mask_units "$ISO_PROFILE" "$MASKED_UNITS"
 start_on_tty1 "$ISO_PROFILE"
 

@@ -7,93 +7,126 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"PO-Revision-Date: 2026-12-28 23:06+0000\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
 
+#. The language's own name, such as Deutsch or Français.
 msgid "English"
 msgstr "Italiano"
+
+msgid "No terminal available."
+msgstr "Nessun terminale disponibile."
 
 msgid "Action"
 msgstr "Azione"
 
-msgid "An answer is required."
-msgstr "È richiesta una risposta."
+msgid "Task"
+msgstr "Task"
 
-msgid "Custom entry"
-msgstr "Voce personalizzata"
-
-msgid "Answers, editable by hand."
-msgstr "Risposte, modificabili a mano."
-
-msgid "Back"
-msgstr "Indietro"
-
-msgid "Back to the dashboard"
-msgstr "Torna alla dashboard"
-
-msgid "Back to the dashboard?"
-msgstr "Tornare alla dashboard?"
-
-msgid "Back to the run"
-msgstr "Torna all'esecuzione"
-
-msgid "Checking"
-msgstr "Verifica in corso"
-
-msgid "Closes this program. The machine keeps running."
-msgstr "Chiude questo programma. Il computer resta acceso."
-
-msgid "Command"
-msgstr "Comando"
-
-msgid "Continue"
-msgstr "Continua"
-
-msgid "Deletes all answers and their file, then starts at the first question."
-msgstr "Elimina tutte le risposte e il loro file, poi ricomincia dalla prima domanda."
-
-msgid "Done"
-msgstr "Fatto"
-
-msgid "Exit"
-msgstr "Esci"
-
-msgid "Exit code"
-msgstr "Codice di uscita"
-
-msgid "Failed"
-msgstr "Non riuscito"
-
-msgid "Filter"
-msgstr "Filtra"
+msgid "Script"
+msgstr "Script"
 
 msgid "Function"
 msgstr "Funzione"
 
-msgid "Duration"
-msgstr "Durata"
+msgid "Command"
+msgstr "Comando"
 
-msgid "Interface language"
-msgstr "Lingua dell'interfaccia"
-
-msgid "Stopped"
-msgstr "Interrotto"
-
-msgid "Leave"
-msgstr "Abbandona"
+msgid "Exit code"
+msgstr "Codice di uscita"
 
 msgid "Module"
 msgstr "Modulo"
 
+msgid "Answers, editable by hand."
+msgstr "Risposte, modificabili a mano."
+
+msgid "Interface language"
+msgstr "Lingua dell'interfaccia"
+
+msgid "Invalid format."
+msgstr "Formato non valido."
+
+msgid "An answer is required."
+msgstr "È richiesta una risposta."
+
+msgid "Yes"
+msgstr "Sì"
+
 msgid "No"
 msgstr "No"
-
-msgid "No matches"
-msgstr "Nessuna corrispondenza"
 
 msgid "None"
 msgstr "Nessuno"
 
-msgid "Repeat"
-msgstr "Ripeti"
+msgid "Online"
+msgstr "Online"
+
+msgid "Offline"
+msgstr "Offline"
+
+msgid "Filter"
+msgstr "Filtra"
+
+msgid "No matches"
+msgstr "Nessuna corrispondenza"
+
+msgid "choose"
+msgstr "scegli"
+
+msgid "scroll"
+msgstr "scorri"
+
+msgid "open"
+msgstr "apri"
+
+msgid "run"
+msgstr "esegui"
+
+msgid "answer"
+msgstr "rispondi"
+
+msgid "use"
+msgstr "usa"
+
+msgid "details"
+msgstr "dettagli"
+
+msgid "compact"
+msgstr "compatto"
+
+msgid "filter"
+msgstr "filtra"
+
+msgid "close filter"
+msgstr "chiudi filtro"
+
+msgid "reload"
+msgstr "ricarica"
+
+msgid "continue"
+msgstr "continua"
+
+msgid "back"
+msgstr "indietro"
+
+msgid "dashboard"
+msgstr "dashboard"
+
+msgid "stop"
+msgstr "interrompi"
+
+msgid "quit"
+msgstr "esci"
+
+msgid "Continue"
+msgstr "Continua"
+
+msgid "Back"
+msgstr "Indietro"
+
+msgid "Failed"
+msgstr "Non riuscito"
 
 msgid "Reset all answers"
 msgstr "Azzera tutte le risposte"
@@ -101,11 +134,56 @@ msgstr "Azzera tutte le risposte"
 msgid "Reset all answers?"
 msgstr "Azzerare tutte le risposte?"
 
-msgid "Script"
-msgstr "Script"
+msgid "Deletes all answers and their file, then starts at the first question."
+msgstr "Elimina tutte le risposte e il loro file, poi ricomincia dalla prima domanda."
+
+msgid "Changes the language on screen and nothing else."
+msgstr "Cambia la lingua a schermo e nient'altro."
+
+msgid "Leave"
+msgstr "Abbandona"
+
+msgid "The run continues in the background. Any choice here stops it."
+msgstr "L'esecuzione continua in background. Qualsiasi scelta qui la interrompe."
+
+msgid "Restarts this program. All answers are kept."
+msgstr "Riavvia questo programma. Tutte le risposte vengono conservate."
+
+msgid "Closes this program. The machine keeps running."
+msgstr "Chiude questo programma. Il computer resta acceso."
+
+msgid "Back to the run"
+msgstr "Torna all'esecuzione"
 
 msgid "Start over"
 msgstr "Ricomincia"
+
+msgid "Exit"
+msgstr "Esci"
+
+msgid "Result"
+msgstr "Risultato"
+
+msgid "Failed optional tasks"
+msgstr "Task facoltativi non riusciti"
+
+msgid "Log"
+msgstr "Registro"
+
+msgid "{{at}} of {{of}}"
+msgstr "{{at}} di {{of}}"
+
+msgid "The two entries do not match."
+msgstr "Le due voci non corrispondono."
+
+msgid "Repeat"
+msgstr "Ripeti"
+
+msgid "Checking"
+msgstr "Verifica in corso"
+
+msgid "This password was not accepted."
+msgstr "Questa password non è stata accettata."
 
 msgid "Profile"
 msgstr "Profilo"
@@ -113,104 +191,29 @@ msgstr "Profilo"
 msgid "Prefills every answer. Each one can be changed on the dashboard."
 msgstr "Precompila ogni risposta. Ciascuna si può cambiare nella dashboard."
 
-msgid "Restarts this program. All answers are kept."
-msgstr "Riavvia questo programma. Tutte le risposte vengono conservate."
+msgid "Custom entry"
+msgstr "Voce personalizzata"
 
-msgid "Task"
-msgstr "Task"
+msgid "Back to the dashboard"
+msgstr "Torna alla dashboard"
 
-msgid "Failed optional tasks"
-msgstr "Task facoltativi non riusciti"
+msgid "Back to the dashboard?"
+msgstr "Tornare alla dashboard?"
 
 msgid "The error is dismissed. The log is kept."
-msgstr "L'errore viene chiuso. Il registro resta conservato."
+msgstr "L'errore viene chiuso. Il registro viene conservato."
 
-msgid "Log"
-msgstr "Registro"
+msgid "Duration"
+msgstr "Durata"
 
-msgid "Changes the language on screen and nothing else."
-msgstr "Cambia la lingua a schermo e nient'altro."
-
-msgid "The run continues in the background. Any choice here stops it."
-msgstr "L'esecuzione continua in background. Qualsiasi scelta qui la interrompe."
-
-msgid "The two entries do not match."
-msgstr "Le due voci non corrispondono."
-
-msgid "No terminal available."
-msgstr "Nessun terminale disponibile."
-
-msgid "Invalid format."
-msgstr "Formato non valido."
-
-msgid "This password was not accepted."
-msgstr "Questa password non è stata accettata."
+msgid "Done"
+msgstr "Fatto"
 
 msgid "Running · {{time}}"
 msgstr "In esecuzione · {{time}}"
 
-msgid "Yes"
-msgstr "Sì"
-
-msgid "answer"
-msgstr "rispondi"
-
-msgid "back"
-msgstr "indietro"
-
-msgid "choose"
-msgstr "scegli"
-
-msgid "close filter"
-msgstr "chiudi filtro"
-
-msgid "compact"
-msgstr "compatto"
-
-msgid "continue"
-msgstr "continua"
-
-msgid "dashboard"
-msgstr "dashboard"
-
-msgid "details"
-msgstr "dettagli"
-
-msgid "filter"
-msgstr "filtra"
-
-msgid "open"
-msgstr "apri"
-
-msgid "quit"
-msgstr "esci"
-
-msgid "reload"
-msgstr "ricarica"
-
-msgid "run"
-msgstr "esegui"
-
-msgid "scroll"
-msgstr "scorri"
-
-msgid "stop"
-msgstr "interrompi"
-
-msgid "use"
-msgstr "usa"
-
-msgid "{{at}} of {{of}}"
-msgstr "{{at}} di {{of}}"
-
-msgid "Result"
-msgstr "Risultato"
-
-msgid "Online"
-msgstr "Online"
-
-msgid "Offline"
-msgstr "Offline"
+msgid "Stopped"
+msgstr "Interrotto"
 
 msgid "Installer"
 msgstr "Installer"
@@ -227,6 +230,114 @@ msgstr ""
 "\n"
 "Tutti i dati sul disco verranno cancellati. È richiesta una connessione a Internet per tutto il tempo."
 
+msgid "Arch OS installed"
+msgstr "Arch OS installato"
+
+msgid ""
+"Internet connection lost\n"
+"\n"
+"Reconnect and choose Install now to start over."
+msgstr ""
+"Connessione a Internet persa\n"
+"\n"
+"Riconnettersi e scegliere Installa ora per ricominciare."
+
+msgid ""
+"AUR unreachable\n"
+"\n"
+"Step skipped. Install the package later."
+msgstr ""
+"AUR non raggiungibile\n"
+"\n"
+"Passaggio saltato. Installare il pacchetto più tardi."
+
+msgid ""
+"Clock not set\n"
+"\n"
+"Check the connection and choose Install now again."
+msgstr ""
+"Orologio non impostato\n"
+"\n"
+"Controllare la connessione e scegliere di nuovo Installa ora."
+
+msgid ""
+"{{ARCH_OS_DISK}} not available\n"
+"\n"
+"Choose another disk on the dashboard."
+msgstr ""
+"{{ARCH_OS_DISK}} non disponibile\n"
+"\n"
+"Scegliere un altro disco nella dashboard."
+
+msgid ""
+"{{ARCH_OS_DISK}} in use\n"
+"\n"
+"Unmount it, then choose Install now again."
+msgstr ""
+"{{ARCH_OS_DISK}} in uso\n"
+"\n"
+"Smontare il disco, poi scegliere di nuovo Installa ora."
+
+msgid ""
+"{{ARCH_OS_DISK}} too small\n"
+"\n"
+"Arch OS needs at least 16 GiB, or 32 GiB with GNOME. Choose another disk on the dashboard."
+msgstr ""
+"{{ARCH_OS_DISK}} troppo piccolo\n"
+"\n"
+"Arch OS richiede almeno 16 GiB, oppure 32 GiB con GNOME. Scegliere un altro disco nella dashboard."
+
+msgid ""
+"{{ARCH_OS_USERNAME}} reserved\n"
+"\n"
+"Choose another username on the dashboard."
+msgstr ""
+"{{ARCH_OS_USERNAME}} riservato\n"
+"\n"
+"Scegliere un altro nome utente nella dashboard."
+
+msgid ""
+"SSH key not added\n"
+"\n"
+"Add one to ~/.ssh/authorized_keys after the first boot."
+msgstr ""
+"Chiave SSH non aggiunta\n"
+"\n"
+"Aggiungerne una in ~/.ssh/authorized_keys dopo il primo avvio."
+
+msgid ""
+"Secure Boot keys not enrolled\n"
+"\n"
+"Clear the keys in the firmware settings, then run sudo sbctl enroll-keys -m -f."
+msgstr ""
+"Chiavi di Secure Boot non registrate\n"
+"\n"
+"Cancellare le chiavi nelle impostazioni del firmware, poi eseguire sudo sbctl enroll-keys -m -f."
+
+msgid "No internet connection. Plug in a cable to continue."
+msgstr "Nessuna connessione a Internet. Collegare un cavo per continuare."
+
+msgid "Arch Linux live system required. Boot from the Arch OS ISO."
+msgstr "È richiesto un sistema live di Arch Linux. Avviare dalla ISO di Arch OS."
+
+msgid "Root privileges required. Log in as root and start again."
+msgstr "Sono richiesti i privilegi di root. Accedere come root e ricominciare."
+
+msgid "Secure Boot enabled. Disable it in the firmware settings and start again."
+msgstr "Secure Boot è attivo. Disattivarlo nelle impostazioni del firmware e ricominciare."
+
+msgid "UEFI required. Switch the firmware to UEFI mode and start again."
+msgstr "È richiesto UEFI. Impostare il firmware sulla modalità UEFI e ricominciare."
+
+msgid ""
+"Connection to {{ARCH_OS_WIFI_SSID}} failed\n"
+"\n"
+"Check the password."
+msgstr ""
+"Connessione a {{ARCH_OS_WIFI_SSID}} non riuscita\n"
+"\n"
+"Controllare la password."
+
 msgid "Desktop"
 msgstr "Desktop"
 
@@ -241,6 +352,9 @@ msgstr "Arch Linux minimale sulla console."
 
 msgid "Username"
 msgstr "Nome utente"
+
+msgid "The account to log in with."
+msgstr "L'account con cui accedere."
 
 msgid "Identity"
 msgstr "Identità"
@@ -305,6 +419,9 @@ msgstr "Il disco di destinazione. Tutti i dati presenti verranno cancellati."
 msgid "Storage"
 msgstr "Archiviazione"
 
+msgid "Disk not found."
+msgstr "Disco non trovato."
+
 msgid "Disk encryption"
 msgstr "Cifratura del disco"
 
@@ -350,14 +467,14 @@ msgstr "Parametri del kernel"
 msgid "Additional kernel parameters, separated by spaces."
 msgstr "Parametri del kernel aggiuntivi, separati da spazi."
 
-msgid "System"
-msgstr "Sistema"
-
 msgid "32-bit support"
 msgstr "Supporto a 32 bit"
 
 msgid "32-bit libraries for Steam and Wine."
 msgstr "Librerie a 32 bit per Steam e Wine."
+
+msgid "System"
+msgstr "Sistema"
 
 msgid "AUR helper"
 msgstr "Helper AUR"
@@ -396,7 +513,7 @@ msgid "Housekeeping"
 msgstr "Manutenzione del sistema"
 
 msgid "Ranks mirrors weekly and monitors disk health."
-msgstr "Classifica i mirror ogni settimana e monitora la salute dei dischi."
+msgstr "Classifica i mirror ogni settimana e monitora lo stato di salute dei dischi."
 
 msgid "Text editor"
 msgstr "Editor di testo"
@@ -455,8 +572,8 @@ msgstr "Il browser predefinito. Epiphany è GNOME Web. Vivaldi include codec pro
 msgid "Terminal"
 msgstr "Terminale"
 
-msgid "The terminal app. Ptyxis has profiles and containers, Console is minimal."
-msgstr "L'app del terminale. Ptyxis offre profili e container, Console è minimale."
+msgid "The terminal app. Ptyxis supports profiles and containers, Console is minimal."
+msgstr "L'applicazione del terminale. Ptyxis supporta profili e container, Console è minimale."
 
 msgid "Backup"
 msgstr "Backup"
@@ -482,74 +599,14 @@ msgstr "Condivisione dei file"
 msgid "Shares the home folder and a public folder via SMB, on home networks or, without the firewall, on all networks. Anyone there can try the account password."
 msgstr "Condivide la cartella home e una cartella pubblica tramite SMB, nelle reti home o, senza firewall, in tutte le reti. Chiunque si trovi in quelle reti può provare la password dell'account."
 
-msgid ""
-"Internet connection lost\n"
-"\n"
-"Reconnect and choose Install now to start over."
-msgstr ""
-"Connessione a Internet persa\n"
-"\n"
-"Riconnettersi e scegliere Installa ora per ricominciare."
-
-msgid ""
-"AUR unreachable\n"
-"\n"
-"Step skipped. Install the package later."
-msgstr ""
-"AUR non raggiungibile\n"
-"\n"
-"Passaggio saltato. Installare il pacchetto più tardi."
+msgid "Network"
+msgstr "Rete"
 
 msgid "Rank the mirrors and refresh the keyring"
 msgstr "Classificare i mirror e aggiornare il portachiavi"
 
-msgid ""
-"Clock not set\n"
-"\n"
-"Check the connection and choose Install now again."
-msgstr ""
-"Orologio non impostato\n"
-"\n"
-"Controllare la connessione e scegliere di nuovo Installa ora."
-
 msgid "Partition and format the disk"
 msgstr "Partizionare e formattare il disco"
-
-msgid ""
-"{{ARCH_OS_DISK}} not available\n"
-"\n"
-"Choose another disk on the dashboard."
-msgstr ""
-"{{ARCH_OS_DISK}} non disponibile\n"
-"\n"
-"Scegliere un altro disco nella dashboard."
-
-msgid ""
-"{{ARCH_OS_DISK}} in use\n"
-"\n"
-"Unmount it, then choose Install now again."
-msgstr ""
-"{{ARCH_OS_DISK}} in uso\n"
-"\n"
-"Smontare il disco, poi scegliere di nuovo Installa ora."
-
-msgid ""
-"{{ARCH_OS_DISK}} too small\n"
-"\n"
-"Arch OS needs at least 16 GiB, or 32 GiB with GNOME. Choose another disk on the dashboard."
-msgstr ""
-"{{ARCH_OS_DISK}} troppo piccolo\n"
-"\n"
-"Arch OS richiede almeno 16 GiB, oppure 32 GiB con GNOME. Scegliere un altro disco nella dashboard."
-
-msgid ""
-"{{ARCH_OS_USERNAME}} reserved\n"
-"\n"
-"Choose another username on the dashboard."
-msgstr ""
-"{{ARCH_OS_USERNAME}} riservato\n"
-"\n"
-"Scegliere un altro nome utente nella dashboard."
 
 msgid "Install the base system"
 msgstr "Installare il sistema di base"
@@ -599,15 +656,6 @@ msgstr "Impostare i miglioramenti della shell"
 msgid "Enable the SSH server"
 msgstr "Abilitare il server SSH"
 
-msgid ""
-"SSH key not added\n"
-"\n"
-"Add one to ~/.ssh/authorized_keys after the first boot."
-msgstr ""
-"Chiave SSH non aggiunta\n"
-"\n"
-"Aggiungerne una in ~/.ssh/authorized_keys dopo il primo avvio."
-
 msgid "Install the VM guest tools"
 msgstr "Installare gli strumenti guest della VM"
 
@@ -620,8 +668,8 @@ msgstr "Installare l'applicazione di backup"
 msgid "Install the web browser"
 msgstr "Installare il browser web"
 
-msgid "Install the terminal"
-msgstr "Installare il terminale"
+msgid "Add the terminal to Files"
+msgstr "Aggiungere il terminale a File"
 
 msgid "Install the desktop extras"
 msgstr "Installare gli extra del desktop"
@@ -650,20 +698,8 @@ msgstr "Impostare gli snapshot"
 msgid "Set up Secure Boot"
 msgstr "Impostare Secure Boot"
 
-msgid ""
-"Secure Boot keys not enrolled\n"
-"\n"
-"Clear the keys in the firmware settings, then run sudo sbctl enroll-keys -m -f."
-msgstr ""
-"Chiavi di Secure Boot non registrate\n"
-"\n"
-"Cancellare le chiavi nelle impostazioni del firmware, poi eseguire sudo sbctl enroll-keys -m -f."
-
 msgid "Copy the answers and the log into the system"
 msgstr "Copiare le risposte e il registro nel sistema"
-
-msgid "Arch OS installed"
-msgstr "Arch OS installato"
 
 msgid "Open a shell"
 msgstr "Apri una shell"
@@ -671,44 +707,32 @@ msgstr "Apri una shell"
 msgid "Opens a shell in the system on the disk. Type exit to leave."
 msgstr "Apre una shell nel sistema sul disco. Digitare exit per uscire."
 
-msgid "Configuration"
-msgstr "Configurazione"
-
 msgid "Internet"
 msgstr "Internet"
-
-msgid "No internet connection. Plug in a cable to continue."
-msgstr "Nessuna connessione a Internet. Collegare un cavo per continuare."
 
 msgid "An Arch Linux live system"
 msgstr "Un sistema live di Arch Linux"
 
-msgid "Arch Linux live system required. Boot from the Arch OS ISO."
-msgstr "È richiesto un sistema live di Arch Linux. Avviare dalla ISO di Arch OS."
-
 msgid "Restart"
 msgstr "Riavvia"
+
+msgid "Restarts this machine."
+msgstr "Riavvia il computer."
 
 msgid "Running as root"
 msgstr "In esecuzione come root"
 
-msgid "Root privileges required. Log in as root and start again."
-msgstr "Sono richiesti i privilegi di root. Accedere come root e ricominciare."
-
 msgid "Secure Boot off"
 msgstr "Secure Boot disattivato"
-
-msgid "Secure Boot enabled. Disable it in the firmware settings and start again."
-msgstr "Secure Boot è attivo. Disattivarlo nelle impostazioni del firmware e ricominciare."
 
 msgid "Shut down"
 msgstr "Arresta"
 
+msgid "Turns this machine off."
+msgstr "Spegne il computer."
+
 msgid "Booted in UEFI mode"
 msgstr "Avviato in modalità UEFI"
-
-msgid "UEFI required. Switch the firmware to UEFI mode and start again."
-msgstr "È richiesto UEFI. Impostare il firmware sulla modalità UEFI e ricominciare."
 
 msgid "Connect to Wi-Fi"
 msgstr "Connettiti al Wi-Fi"
@@ -716,38 +740,11 @@ msgstr "Connettiti al Wi-Fi"
 msgid "Connects to a Wi-Fi network."
 msgstr "Si collega a una rete Wi-Fi."
 
-msgid "Network"
-msgstr "Rete"
-
-msgid ""
-"Connection to {{ARCH_OS_WIFI_SSID}} failed\n"
-"\n"
-"Check the password."
-msgstr ""
-"Connessione a {{ARCH_OS_WIFI_SSID}} non riuscita\n"
-"\n"
-"Controllare la password."
+msgid "Configuration"
+msgstr "Configurazione"
 
 msgid "Repair now"
 msgstr "Ripara ora"
-
-msgid "The keyboard layout for this session."
-msgstr "Il layout della tastiera per questa sessione."
-
-msgid "The disk with the installation to repair."
-msgstr "Il disco con l'installazione da riparare."
-
-msgid "Disk not found."
-msgstr "Disco non trovato."
-
-msgid "Encryption password"
-msgstr "Password di cifratura"
-
-msgid "Unlocks the disk. Never saved."
-msgstr "Sblocca il disco. Mai salvata."
-
-msgid "Wrong password."
-msgstr "Password errata."
 
 msgid ""
 "No internet connection\n"
@@ -767,9 +764,6 @@ msgstr ""
 "\n"
 "Riprovare più tardi."
 
-msgid "Unlock and mount the system"
-msgstr "Sbloccare e montare il sistema"
-
 msgid ""
 "No Arch OS on {{ARCH_OS_RECOVERY_DISK}}\n"
 "\n"
@@ -788,15 +782,6 @@ msgstr ""
 "\n"
 "Usare la Recovery del rilascio con cui questo sistema è stato installato."
 
-msgid "Roll back to a snapshot"
-msgstr "Ripristina uno snapshot"
-
-msgid "Snapshot"
-msgstr "Snapshot"
-
-msgid "Replaces the current system."
-msgstr "Sostituisce il sistema attuale."
-
 msgid ""
 "Roll back to {{ARCH_OS_RECOVERY_SNAPSHOT}}?\n"
 "\n"
@@ -805,9 +790,6 @@ msgstr ""
 "Ripristinare {{ARCH_OS_RECOVERY_SNAPSHOT}}?\n"
 "\n"
 "Il sistema attuale viene conservato come snapshot. /home resta invariato."
-
-msgid "Rebuild the boot files"
-msgstr "Ricostruisci i file di avvio"
 
 msgid ""
 "Rebuild kernel images, initramfs and boot entries?\n"
@@ -827,12 +809,6 @@ msgstr ""
 "\n"
 "Ripristinare un altro snapshot."
 
-msgid "Update"
-msgstr "Aggiorna"
-
-msgid "Checks for a Recovery update."
-msgstr "Cerca aggiornamenti della Recovery."
-
 msgid "No internet connection. Connect to Wi-Fi on the dashboard or plug in a cable."
 msgstr "Nessuna connessione a Internet. Connettersi al Wi-Fi nella dashboard oppure collegare un cavo."
 
@@ -850,6 +826,15 @@ msgstr ""
 "Installare la Recovery più recente?\n"
 "\n"
 "Sostituisce quella attuale. Attiva dopo un riavvio."
+
+msgid ""
+"Recovery updated\n"
+"\n"
+"Active after a restart."
+msgstr ""
+"Recovery aggiornata\n"
+"\n"
+"Attiva dopo un riavvio."
 
 msgid ""
 "Download interrupted\n"
@@ -881,20 +866,38 @@ msgstr ""
 "\n"
 "La Recovery non si avvia finché un aggiornamento non va a buon fine. Riprovare."
 
-msgid ""
-"Recovery updated\n"
-"\n"
-"Active after a restart."
-msgstr ""
-"Recovery aggiornata\n"
-"\n"
-"Attiva dopo un riavvio."
+msgid "The disk with the installation to repair."
+msgstr "Il disco con l'installazione da riparare."
 
-msgid "The account to log in with."
-msgstr "L'account con cui accedere."
+msgid "Encryption password"
+msgstr "Password di cifratura"
 
-msgid "Restarts this machine."
-msgstr "Riavvia il computer."
+msgid "Unlocks the disk. Never saved."
+msgstr "Sblocca il disco. Mai salvata."
 
-msgid "Turns this machine off."
-msgstr "Spegne il computer."
+msgid "Wrong password."
+msgstr "Password errata."
+
+msgid "The keyboard layout for this session."
+msgstr "Il layout della tastiera per questa sessione."
+
+msgid "Snapshot"
+msgstr "Snapshot"
+
+msgid "Replaces the current system."
+msgstr "Sostituisce il sistema attuale."
+
+msgid "Unlock and mount the system"
+msgstr "Sblocca e monta il sistema"
+
+msgid "Roll back to a snapshot"
+msgstr "Ripristina uno snapshot"
+
+msgid "Rebuild the boot files"
+msgstr "Ricostruisci i file di avvio"
+
+msgid "Update"
+msgstr "Aggiorna"
+
+msgid "Checks for a Recovery update."
+msgstr "Cerca aggiornamenti della Recovery."
