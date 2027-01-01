@@ -26,7 +26,7 @@ Each page names its keys in the footer.
 | `↑` `↓` | Chooses, also `j` `k` |
 | `⏎` | Opens, also `l` |
 | `esc` | Goes back, also `backspace` `h` |
-| `f` | Filters |
+| `f` | Filters, on the dashboard and **More settings** across both |
 | `tab` | Shows the details of a run |
 | `r` | Checks a requirement again |
 | `q` | Quits, also `ctrl+c` |
