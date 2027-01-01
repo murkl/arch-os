@@ -578,9 +578,6 @@ msgstr ""
 msgid "Install the desktop extras"
 msgstr ""
 
-msgid "Set up Flatpak"
-msgstr ""
-
 msgid "Install the graphics drivers"
 msgstr ""
 

@@ -85,9 +85,6 @@ tasks() {
             optional terminal "Add the terminal to Files"
         fi
         optional extras "Install the desktop extras"
-        if [ "$ARCH_OS_FLATPAK" != none ]; then
-            optional flatpak "Set up Flatpak"
-        fi
         task graphics "Install the graphics drivers"
     fi
     # From the AUR, after the desktop its menu entry goes into. Its first start

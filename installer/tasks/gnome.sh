@@ -49,10 +49,15 @@ mapfile -t desktop < <(printf '%s\n' "${desktop[@]}" | grep -vxF -f <(printf '%s
 # https://wiki.archlinux.org/title/Pacman/Tips_and_tricks#Graphical
 packages+=("${desktop[@]}")
 
+# The package ships the Flathub remote. GNOME Software only recommends it.
+# https://wiki.archlinux.org/title/Flatpak
+[ "$ARCH_OS_FLATPAK" = "none" ] || packages+=(flatpak)
+[ "$ARCH_OS_FLATPAK" = "bazaar" ] && packages+=(bazaar)
+
 # GNOME Firmware takes over the firmware updates where GNOME Software is left
 # out, since Bazaar installs Flatpaks only.
+packages+=(fwupd)
 [ "$ARCH_OS_FLATPAK" = "gnome-software" ] || packages+=(gnome-firmware)
-[ "$ARCH_OS_FLATPAK" = "bazaar" ] && packages+=(bazaar)
 
 # Outside the gnome group since GNOME 51.
 packages+=(gnome-extensions-app)
@@ -163,13 +168,9 @@ if [ "$ARCH_OS_FIREWALL_ENABLED" = "true" ]; then
     arch-chroot "$MNT" firewall-offline-cmd --zone=public --add-service=mdns
 fi
 
-# fwupd ships its refresh timer off, which leaves its metadata stale. Here where
-# GNOME Firmware brings it, the extras task enables it for its own.
-# Tested inside the new system: from outside, an absolute link in its /usr/bin
-# resolves into the live system. https://wiki.archlinux.org/title/Fwupd
-if arch-chroot "$MNT" test -x /usr/bin/fwupdmgr; then
-    arch-chroot "$MNT" systemctl enable fwupd-refresh.timer
-fi
+# fwupd ships its refresh timer off, which leaves its metadata stale.
+# https://wiki.archlinux.org/title/Fwupd
+arch-chroot "$MNT" systemctl enable fwupd-refresh.timer
 
 # Out of memory, one app ends instead of the desktop freezing, since GNOME runs
 # each app in its own scope. Placed as systemd-oomd(8) recommends, with Fedora's
@@ -259,6 +260,7 @@ bazaar) dock+=(io.github.kolunmi.Bazaar.desktop) ;;
 esac
 dock+=(org.gnome.Settings.desktop)
 favorites="$(printf "'%s', " "${dock[@]}")"
+# The monospace font has the glyphs of the shell enhancement's prompt.
 cat >"${defaults}/20-arch-os-extras" <<EOF
 # Written by Arch OS.
 [org/gnome/shell]
@@ -267,6 +269,7 @@ favorite-apps=[${favorites%, }]
 [org/gnome/desktop/interface]
 gtk-theme='adw-gtk3'
 accent-color='slate'
+monospace-font-name='FiraCode Nerd Font 11'
 
 [org/gnome/desktop/input-sources]
 show-all-sources=true
@@ -278,13 +281,6 @@ sort-directories-first=true
 close=['<Super>q']
 show-desktop=['<Super>d']
 toggle-fullscreen=['<Super>F11']
-EOF
-
-# A font with the glyphs of the shell enhancement's prompt.
-cat >"${defaults}/30-arch-os-shell" <<'EOF'
-# Written by Arch OS. A Nerd Font for the prompt's glyphs.
-[org/gnome/desktop/interface]
-monospace-font-name='FiraCode Nerd Font 11'
 EOF
 
 arch-chroot "$MNT" dconf update

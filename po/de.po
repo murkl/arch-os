@@ -606,9 +606,6 @@ msgstr "Terminal zu Dateien hinzufügen"
 msgid "Install the desktop extras"
 msgstr "Desktop-Extras installieren"
 
-msgid "Set up Flatpak"
-msgstr "Flatpak einrichten"
-
 msgid "Install the graphics drivers"
 msgstr "Grafiktreiber installieren"
 

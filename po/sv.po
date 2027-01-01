@@ -609,9 +609,6 @@ msgstr "Lägg till terminalen i Filer"
 msgid "Install the desktop extras"
 msgstr "Installera extra skrivbordsprogram"
 
-msgid "Set up Flatpak"
-msgstr "Konfigurera Flatpak"
-
 msgid "Install the graphics drivers"
 msgstr "Installera grafikdrivrutinerna"
 

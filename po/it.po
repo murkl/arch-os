@@ -608,9 +608,6 @@ msgstr "Aggiungere il terminale a File"
 msgid "Install the desktop extras"
 msgstr "Installare gli extra del desktop"
 
-msgid "Set up Flatpak"
-msgstr "Impostare Flatpak"
-
 msgid "Install the graphics drivers"
 msgstr "Installare i driver grafici"
 

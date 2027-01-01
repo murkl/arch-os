@@ -9,8 +9,8 @@ packages+=(xdg-utils)
 # NetworkManager handles WireGuard itself. OpenVPN needs the plug-in.
 packages+=(rsync networkmanager-openvpn)
 
-# AUR builds, firmware updates, common file systems and archives.
-packages+=(base-devel fwupd bash-completion inetutils
+# AUR builds, common file systems and archives.
+packages+=(base-devel inetutils
     ntfsprogs exfatprogs nfs-utils
     7zip zip unzip unrar wget jq)
 
@@ -22,9 +22,8 @@ packages+=(ffmpeg gstreamer gst-libav gst-plugin-va
 packages+=(gamemode)
 [ "$ARCH_OS_MULTILIB_ENABLED" = "true" ] && packages+=(lib32-gamemode)
 
-# All scripts, emoji, metric-compatible families and the terminal font.
-packages+=(noto-fonts noto-fonts-cjk noto-fonts-emoji ttf-liberation ttf-dejavu
-    ttf-firacode-nerd)
+# All scripts and emoji.
+packages+=(noto-fonts noto-fonts-cjk noto-fonts-emoji ttf-dejavu)
 
 # The GTK 3 theme the gnome task's defaults name.
 packages+=(adw-gtk-theme)
@@ -37,7 +36,3 @@ chroot_pacman_install "${packages[@]}"
 arch-chroot "$MNT" gpasswd -a "$ARCH_OS_USERNAME" gamemode
 
 arch-chroot "$MNT" systemctl enable cups.socket
-
-# fwupd ships its refresh timer off, which leaves its metadata stale.
-# https://wiki.archlinux.org/title/Fwupd
-arch-chroot "$MNT" systemctl enable fwupd-refresh.timer
