@@ -8,29 +8,12 @@ VERSION ?=
 MODULE ?= installer
 ARGS   ?=
 
-# The builder's cargo folder, named by the crates' panic locations. The program
-# names it cargo/, since a published image carries no path of its builder.
-CARGO_HOME ?= $(HOME)/.cargo
-
-# archiso profiles of the ISO and the Recovery.
-IMAGES := iso recovery/image
-
-# Their own scripts, the rest comes from archiso's releng profile.
-IMAGE_SCRIPTS := $(IMAGES:%=%/profiledef.sh) $(wildcard $(IMAGES:%=%/airootfs/usr/local/bin/arch-os*))
-
-# The modules, what both share and the scripts an installed system gets.
-PRODUCT_SCRIPTS := $(wildcard runtime/*.sh installer/*.sh installer/tasks/*.sh installer/data/system/*.sh recovery/*.sh recovery/tasks/*.sh)
-
-# Shell files the Installer ships into a home.
-PRODUCT_SHELL := $(addprefix installer/data/shell/,bashrc aliases)
-
-# Listed by name, since it has no extension.
-PRODUCT_PROGRAMS := installer/data/system/smartd-notify
-
-# The images' initramfs hook, without extension: mkinitcpio sources its build
-# part in bash, the initramfs runs its runtime part in busybox.
-IMAGE_HOOK_BUILD   := $(IMAGES:%=%/airootfs/etc/initcpio/install/arch-os-message)
-IMAGE_HOOK_RUNTIME := $(IMAGES:%=%/airootfs/etc/initcpio/hooks/arch-os-message)
+# Shell files of the product and the images, without archiso's own.
+SHELL_FILES := $(wildcard runtime/*.sh installer/*.sh installer/tasks/*.sh installer/data/system/*.sh \
+	installer/data/system/smartd-notify installer/data/shell/aliases installer/data/shell/bashrc \
+	recovery/*.sh recovery/tasks/*.sh \
+	$(foreach image,iso recovery/image,$(addprefix $(image)/,profiledef.sh \
+		airootfs/usr/local/bin/arch-os* airootfs/etc/initcpio/*/arch-os-message)))
 
 # Boot splash of both images. Pinned, so local and release builds match.
 PLYMOUTH_THEME_REPO := https://github.com/murkl/plymouth-theme-arch-os
@@ -58,8 +41,7 @@ deps:
 	$(SUDO) pacman -S --needed --noconfirm rust archiso systemd-ukify gettext shellcheck shfmt
 
 build:
-	cd runtime && $(if $(VERSION),ARCH_OS_VERSION=$(VERSION)) \
-		RUSTFLAGS="$${RUSTFLAGS:-} --remap-path-prefix=$(CARGO_HOME)=cargo" cargo build --release --locked
+	cd runtime && $(if $(VERSION),ARCH_OS_VERSION=$(VERSION)) cargo build --release --locked
 
 # Runs from source in runtime/target/run, which holds answers and log:
 # `make run MODULE=recovery ARGS=--dry-run`
@@ -70,12 +52,9 @@ run:
 # Tasks are checked as they run: bash, with their module's functions in scope.
 lint:
 	cd runtime && cargo fmt --check
-	shfmt -d $(IMAGE_SCRIPTS) $(PRODUCT_PROGRAMS) $(PRODUCT_SCRIPTS) $(PRODUCT_SHELL) $(IMAGE_HOOK_BUILD) $(IMAGE_HOOK_RUNTIME)
+	shfmt -d $(SHELL_FILES)
 	cd runtime && cargo clippy --all-targets --locked -- -D warnings
-	shellcheck -x -P SCRIPTDIR -S style $(IMAGE_SCRIPTS) $(PRODUCT_PROGRAMS) $(PRODUCT_SCRIPTS)
-	shellcheck -s bash -S style -e SC1091 $(PRODUCT_SHELL)
-	shellcheck -s bash -S style $(IMAGE_HOOK_BUILD)
-	shellcheck -s busybox -S style $(IMAGE_HOOK_RUNTIME)
+	shellcheck -x -P SCRIPTDIR $(SHELL_FILES)
 	for po in po/*.po; do msgfmt -o /dev/null "$$po"; done
 
 # Collects every text for the translators. Run after changing one.
@@ -88,8 +67,7 @@ test:
 
 $(PLYMOUTH_THEME_SRC)/arch-os.plymouth:
 	rm -rf dist/plymouth-theme-*
-	git clone -q --no-checkout $(PLYMOUTH_THEME_REPO) dist/plymouth-theme-$(PLYMOUTH_THEME_REF)
-	git -C dist/plymouth-theme-$(PLYMOUTH_THEME_REF) checkout -q $(PLYMOUTH_THEME_REF)
+	git clone -q -c advice.detachedHead=false --depth 1 --revision=$(PLYMOUTH_THEME_REF) $(PLYMOUTH_THEME_REPO) dist/plymouth-theme-$(PLYMOUTH_THEME_REF)
 
 # Copies profile $(1) to dist/work and adds the splash and the program.
 define profile

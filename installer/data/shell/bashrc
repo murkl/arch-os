@@ -10,6 +10,7 @@ if [[ ${SHLVL} == 1 && ${XDG_SESSION_TYPE} == tty ]]; then
     set +a
 fi
 
+# shellcheck source=/dev/null
 source "${HOME}/.aliases"
 
 shopt -s autocd
