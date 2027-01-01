@@ -1,0 +1,200 @@
+# What the Recovery asks and offers. A name() is a function in recovery.sh, which
+# also holds the run: docs/CONTRIBUTING.md#modules
+
+title: Recovery
+start: Repair now
+
+# ─── The Questions ───────────────────────────────────────────────────────────
+
+# Answered beforehand on its own partition, see recovery/image/.
+settings:
+  Storage:
+    - name: ARCH_OS_RECOVERY_DISK
+      type: list
+      title: Disk
+      description: The disk with the installation to repair.
+      options: options_disks()
+      pattern: '^/dev/[A-Za-z0-9_-]+$'
+      error: Disk not found.
+
+    # Typed once, tested on the disk.
+    - name: ARCH_OS_RECOVERY_PASSWORD
+      type: password
+      title: Encryption password
+      description: Unlocks the disk. Never saved.
+      requires: [disk_encrypted()]
+      error: Wrong password.
+      check: check_disk_password()
+
+    - name: ARCH_OS_RECOVERY_SNAPSHOT
+      type: list
+      title: Snapshot
+      description: Replaces the current system. None keeps it.
+      transient: true
+      options: options_snapshots()
+      filter: open
+
+    - name: ARCH_OS_RECOVERY_BOOT
+      type: bool
+      title: Rebuild the boot files
+      description: |
+        Kernel images, initramfs and boot entries. Required after a rollback
+        past a kernel update.
+      transient: true
+      prefill: prefill_boot()
+
+  # First, since the disk password is typed on it. Never written to the system.
+  Region:
+    - name: ARCH_OS_RECOVERY_KEYMAP
+      type: list
+      title: Console keyboard
+      description: The keyboard layout for this session.
+      first: true
+      options: options_keymaps()
+      prefill: prefill_keymap()
+      pattern: '^[A-Za-z0-9_.-]+$'
+      apply: apply_keymap()
+
+# No reset: each of the two answers has its own row.
+dashboard: [start, settings, wifi, update]
+
+# ─── The Run ─────────────────────────────────────────────────────────────────
+
+confirm: |
+  Repair {{ARCH_OS_RECOVERY_DISK}}?
+
+  Snapshot: {{ARCH_OS_RECOVERY_SNAPSHOT}}
+
+  Rebuild the boot files: {{ARCH_OS_RECOVERY_BOOT}}
+
+  A replaced system is kept as a snapshot. /home stays unchanged.
+
+tasks:
+  boot:
+    # Modules without the image Arch installs beside them.
+    errors:
+      10: |
+        Kernel image missing
+
+        Roll back to another snapshot.
+
+# The statuses recovery.sh names.
+errors:
+  3: |
+    No internet connection
+
+    Connect to Wi-Fi on the dashboard or plug in a cable.
+  4: |
+    GitHub unreachable
+
+    Try again later.
+  # A disk the Installer did not make.
+  6: |
+    No Arch OS on {{ARCH_OS_RECOVERY_DISK}}
+
+    Choose another disk on the dashboard.
+  7: |
+    Unsupported layout
+
+    Use the Recovery of the release this system was installed with.
+
+# ─── Around It ───────────────────────────────────────────────────────────────
+
+actions:
+  # The system stays mounted after the run.
+  chroot:
+    title: Open a shell
+    description: Opens a shell in the system on the disk. Type exit to leave.
+    run: open_shell()
+    tty: true
+
+  # systemd unmounts the target and locks the disk on the way down.
+  restart:
+    title: Restart
+    description: Restarts this machine.
+    run: restart_machine()
+
+  shutdown:
+    title: Shut down
+    description: Turns this machine off.
+    run: shut_down_machine()
+
+  # Choosing the row only looks. update-install asks before installing. The
+  # Recovery to update is itself, or from the ISO the disk's.
+  update:
+    title: Update
+    description: Checks for a Recovery update.
+    group: Configuration
+    requires: [recovery_to_update()]
+    run: recovery_up_to_date()
+    report: Recovery is up to date
+    on-failure: [update-install]
+
+  # Opened where update found one. An encrypted system is opened, since its keys
+  # sign the new Recovery where it has sbctl.
+  update-install:
+    title: Update
+    inputs:
+      - name: ARCH_OS_RECOVERY_UPDATE_PASSWORD
+        type: password
+        title: Encryption password
+        description: Unlocks the disk. Never saved.
+        requires: [disk_encrypted()]
+        error: Wrong password.
+        check: check_update_password()
+    confirm: |
+      Install the newest Recovery?
+
+      It replaces the current one. Active after a restart.
+    run: install_recovery_update()
+    error: |
+      Installation failed. The Recovery may not start until an update
+      succeeds.
+    # No internet and no GitHub are the module's.
+    errors:
+      10: |
+        Download interrupted
+
+        Try again.
+      11: |
+        Checksum mismatch
+
+        Try again.
+      12: Recovery too large for its partition
+      13: |
+        Write verification failed
+
+        The Recovery does not start until an update succeeds. Try again.
+    report: |
+      Recovery updated
+
+      Active after a restart.
+
+  # An open or known network connects when chosen. One with a password says
+  # no, and wifi-passphrase asks for it. A working cable wins: Wi-Fi only where
+  # none is online.
+  wifi:
+    title: Connect to Wi-Fi
+    description: Connects to a Wi-Fi network.
+    group: Configuration
+    requires: [has_wifi_card(), no_cable()]
+    inputs:
+      - name: ARCH_OS_WIFI_SSID
+        type: list
+        title: Network
+        options: options_wifi_networks()
+    run: join_wifi()
+    on-failure: [wifi-passphrase]
+
+  wifi-passphrase:
+    title: Connect to Wi-Fi
+    inputs:
+      - name: ARCH_OS_WIFI_PASSPHRASE
+        type: password
+        title: Password
+    run: join_wifi_with_passphrase()
+    errors:
+      10: |
+        Connection to {{ARCH_OS_WIFI_SSID}} failed
+
+        Check the password.

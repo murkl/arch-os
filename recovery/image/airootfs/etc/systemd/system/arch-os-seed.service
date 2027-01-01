@@ -1,0 +1,10 @@
+# Hands the Recovery the answers the Installer left on the EFI partition, once
+# per boot, see arch-os-seed. `make package` writes the tries.
+[Unit]
+Description=Arch OS Recovery answers
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+EnvironmentFile=/usr/local/lib/arch-os/boot-tries.env
+ExecStart=/usr/local/bin/arch-os-seed

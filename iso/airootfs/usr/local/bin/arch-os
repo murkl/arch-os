@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Starts Arch OS from the tty1 unit or by hand: arch-os installer, arch-os
+# recovery.
+set -eu
+
+# First the font, since it decides which glyphs exist:
+# docs/CONTRIBUTING.md#console-glyphs. Consoles only, a terminal window has its
+# own. Terminus Bold, 16x32 where 8x16 gives 22,000 cells or more, the kernel's
+# rule for its two fonts (lib/fonts/fonts.c).
+if [[ "$(tty)" == /dev/tty[0-9]* ]]; then
+    size=16
+    width=0 height=0
+    IFS=, read -r width height </sys/class/graphics/fb0/virtual_size || true
+    cols=$((width / 8)) rows=$((height / 16))
+    if [ $((cols * rows)) -ge 22000 ]; then
+        size=32
+    fi
+    setfont "ter-v${size}b" || true
+fi
+
+# A Plymouth lock on the console keeps every key from the program. stty reads
+# its change back, so a locked terminal fails here.
+if [ -t 0 ]; then
+    saved="$(stty -g)"
+    stty raw -echo || {
+        echo "Error: terminal settings locked, keys cannot reach Arch OS" >&2
+        exit 1
+    }
+    stty "$saved"
+fi
+
+# Answers and log lie beside the program.
+cd /opt/arch-os
+exec ./arch-os "$@"

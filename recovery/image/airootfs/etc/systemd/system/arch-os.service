@@ -1,0 +1,40 @@
+[Unit]
+Description=Arch OS Recovery
+# After the splash, like getty@.service: resetting tty1 under Plymouth leaves
+# its lock behind and blocks every key.
+After=systemd-user-sessions.service plymouth-quit-wait.service rc-local.service
+# Takes tty1 from the getty instead of sharing it with a login prompt.
+Conflicts=getty@tty1.service
+After=getty@tty1.service
+# Wants, not Requires: answers that cannot be read are asked instead.
+Wants=arch-os-seed.service
+After=arch-os-seed.service
+# No start limit, since nothing else can take over the screen.
+StartLimitIntervalSec=0
+
+[Service]
+# Not idle, which waits for the rest of the boot: up to five seconds of an
+# empty screen.
+Type=simple
+ExecStart=/usr/local/bin/arch-os recovery --kiosk
+
+# Start over and a crash both restart the Recovery. Each run first closes what
+# the last one left open.
+Restart=always
+RestartSec=200ms
+
+StandardInput=tty-force
+StandardOutput=tty
+StandardError=journal
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+
+# The machine's one job, so it stops on purpose only.
+KillMode=process
+IgnoreSIGPIPE=no
+SendSIGHUP=yes
+
+[Install]
+WantedBy=multi-user.target

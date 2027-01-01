@@ -6,6 +6,7 @@ pub mod gate;
 pub mod language;
 pub mod leave;
 pub mod message;
+pub mod more;
 pub mod password;
 pub mod presets;
 pub mod question;
@@ -21,11 +22,11 @@ use crate::spec::{Action, Setting};
 pub enum Then {
     /// Next step of the opening: question, gate, profiles, dashboard.
     Opening,
-    /// Next step of the start: open question, passwords, confirmation.
+    /// Next step of the start: open questions, those of every run, confirmation.
     Start,
     /// Back to the page that opened it, which reads the answer.
     Pop,
-    /// Next page of an action: inputs from `next` on, confirmation, run.
+    /// Next page of an action: inputs from `next` on, then the run.
     Action {
         action: &'static Action,
         next: usize,
@@ -60,7 +61,7 @@ pub fn next(ctx: &mut Ctx) -> Flow {
     if let Some(s) = ctx.store.upfront().first() {
         return Flow::Push(ask(s, Then::Opening));
     }
-    if !ctx.gated && !ctx.module.requires.is_empty() && !ctx.store.dry_run() {
+    if !ctx.gated && !ctx.store.dry_run() {
         return Flow::Push(Box::new(gate::GatePage::new(Then::Opening)));
     }
     if ctx.first && !ctx.presets_seen && !ctx.module.presets.is_empty() {
@@ -77,27 +78,22 @@ pub fn next(ctx: &mut Ctx) -> Flow {
     Flow::Home
 }
 
-/// Next start step: open questions, passwords, confirmation, run. A requirement left with esc
-/// still holds the work back.
+/// Next start step: open questions, those asked before every run, confirmation, run. A machine that failed its
+/// checks still holds the work back.
 pub fn start(ctx: &mut Ctx) -> Flow {
-    if !ctx.gated && !ctx.module.requires.is_empty() && !ctx.store.dry_run() {
+    if !ctx.gated && !ctx.store.dry_run() {
         return Flow::Push(Box::new(gate::GatePage::new(Then::Start)));
     }
     if let Some(s) = ctx.store.missing().first() {
         return Flow::Push(ask(s, Then::Start));
     }
-    if let Some(s) = ctx
-        .store
-        .secrets()
-        .into_iter()
-        .find(|s| ctx.store.get(&s.name).is_empty())
-    {
+    if let Some(s) = ctx.store.open().into_iter().find(|s| ctx.asks(s)) {
         return Flow::Push(ask(s, Then::Start));
     }
     if let Some(text) = &ctx.module.confirm {
-        let mut page = message::MessagePage::ask(&ctx.expand(&t(text)), false, |yes, ctx| {
+        let mut page = message::MessagePage::ask(&ctx.expand(&t(text)), |yes, ctx| {
             if yes {
-                return Flow::Replace(Box::new(run::RunPage::new(ctx)));
+                return Flow::Replace(Box::new(run::RunPage::new()));
             }
             ctx.store.forget();
             Flow::Home
@@ -105,7 +101,7 @@ pub fn start(ctx: &mut Ctx) -> Flow {
         page.root = true;
         return Flow::Push(Box::new(page));
     }
-    Flow::Push(Box::new(run::RunPage::new(ctx)))
+    Flow::Push(Box::new(run::RunPage::new()))
 }
 
 /// Question counter of the opening, for the header.

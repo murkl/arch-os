@@ -15,8 +15,8 @@ use std::sync::OnceLock;
 use std::sync::mpsc::Sender;
 use std::time::{Duration, Instant};
 
-use crate::script::{self, Failure, Session};
-use crate::spec::{self, Module, Setting};
+use crate::script::{self, Ending, Failure, Session};
+use crate::spec::{self, Module, Setting, Shell};
 use crate::store::Store;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -170,13 +170,15 @@ fn next_beat(now: Instant, pace: Duration) -> Instant {
 pub type PageId = u64;
 
 /// Script that takes over the terminal, run by the driver between two frames.
-pub type Handover = Box<dyn FnOnce() -> Result<(), Box<Failure>> + Send>;
+pub type Handover = Box<dyn FnOnce() -> Result<(), Ending> + Send>;
 
 /// Result of a page's background job.
 pub enum Data {
     Said(pages::gate::Said),
     Answers(pages::question::Answers),
-    /// Checked password and whether the check accepted it.
+    /// The tasks of the run, or why there are none to tell.
+    Plan(Result<Vec<script::Task>, String>),
+    /// A password and whether its check passed.
     Tried(String, bool),
     /// A failed action's failure, and its first fallback this machine has.
     Fallback(Box<Failure>, Option<&'static spec::Action>),
@@ -196,8 +198,8 @@ pub enum Msg {
     Status(bool),
     /// Action id and whether its requirements hold on this machine.
     Offered(String, bool),
-    /// Setting name and the value read off the machine.
-    Resolved(String, String),
+    /// Setting name and the value it falls back to, since this machine took the saved one not.
+    Reverted(String, String),
     /// Bracketed paste, typed into a focused text box.
     Paste(String),
     /// SIGTERM, SIGHUP or SIGINT: the work stops and the program ends.
@@ -320,21 +322,19 @@ pub struct Ctx {
     pub module: &'static Module,
     pub store: Store,
     pub style: Style,
-    /// The machine runs only this program. Leaving exits to whatever starts it again.
-    pub kiosk: bool,
     /// Last status check result, `None` before the first.
     pub status: Option<bool>,
     /// Last requirement check per action id. Actions without requirements never appear.
     pub offered: BTreeMap<String, bool>,
     /// No answer file existed at start. Read once before the first save.
     pub first: bool,
-    /// The requirements gate passed this session.
+    /// Leaving starts the program again.
+    pub kiosk: bool,
+    /// The machine passed its checks this session.
     pub gated: bool,
     pub presets_seen: bool,
     /// Question count at the start of the opening wizard, for its counter.
     pub wizard: usize,
-    /// Whether a run's question was answered with something to do.
-    pub answered: Option<bool>,
     /// Page that decided to leave. Everything behind it is stopped, then it gets `Data::Halted`.
     pub halt: Option<PageId>,
     /// Something runs behind the top page that leaving stops.
@@ -369,31 +369,56 @@ impl Ctx {
         self.send(move || Some(Msg::Data(page, job())));
     }
 
-    /// Starts a step for the calling page, which gets its output and its end. A dry run only
-    /// takes the time `shown`.
-    pub fn run(
-        &self,
-        step: script::Step,
-        env: Vec<(String, String)>,
-        shown: Duration,
-    ) -> Option<Session> {
+    /// Hands the calling page the events of what `start` starts.
+    fn follow<F>(&self, start: F) -> Option<Session>
+    where
+        F: FnOnce(Box<dyn Fn(script::Event) + Send>) -> Result<Session, String>,
+    {
         let page = self.page;
+        let tx = self.tx.clone();
+        let sink = move |e| drop(tx.send(Msg::Run(page, e)));
+        start(Box::new(sink))
+            .map_err(|stderr| {
+                let ending = Ending::unstarted(stderr);
+                self.send(move || Some(Msg::Run(page, script::Event::Exit(Err(ending)))));
+            })
+            .ok()
+    }
+
+    /// Starts an action for the calling page. A dry run ends at once.
+    pub fn act(&self, shell: &Shell) -> Option<Session> {
         if self.store.dry_run() {
-            crate::info!("{}: simulated", step.name);
-            self.send(move || {
-                std::thread::sleep(shown);
-                Some(Msg::Run(page, script::Event::Exit(Ok(()))))
+            crate::info!("{}: simulated", shell.0);
+            let page = self.page;
+            self.send(move || Some(Msg::Run(page, script::Event::Exit(Ok(())))));
+            return None;
+        }
+        self.follow(|sink| script::act(shell, &self.env(), sink))
+    }
+
+    /// Starts the run for the calling page. A dry run goes through its tasks, each for the time
+    /// `shown`.
+    pub fn work(&self, tasks: &[script::Task], shown: Duration) -> Option<Session> {
+        if self.store.dry_run() {
+            let (page, tx) = (self.page, self.tx.clone());
+            let ids: Vec<String> = tasks.iter().map(|t| t.id.clone()).collect();
+            std::thread::spawn(move || {
+                let tell = |e| drop(tx.send(Msg::Run(page, e)));
+                for id in ids {
+                    tell(script::Event::Start(id.clone()));
+                    std::thread::sleep(shown);
+                    tell(script::Event::End(id, Ok(())));
+                }
+                tell(script::Event::Exit(Ok(())));
             });
             return None;
         }
-        let tx = self.tx.clone();
-        let sink = move |e| drop(tx.send(Msg::Run(page, e)));
-        script::start(step.clone(), &env, sink)
-            .map_err(|e| {
-                let failed = script::Event::Exit(Err(Failure::new(&step, e)));
-                self.send(move || Some(Msg::Run(page, failed)));
-            })
-            .ok()
+        // Text the tasks write into the system, in the interface language.
+        let texts = self.module.tasks.values().flat_map(|t| &t.texts);
+        let texts = texts.map(|(name, text)| (name.clone(), crate::i18n::t(text)));
+        let mut env = self.env();
+        env.extend(texts);
+        self.follow(|sink| script::work(&env, sink))
     }
 
     pub fn page_id(&self) -> PageId {
@@ -434,29 +459,16 @@ impl Ctx {
         {
             let env = self.store.env();
             self.send(move || {
-                let yes = dry
-                    || action
-                        .requires
-                        .iter()
-                        .all(|c| script::guard(c, &env).is_ok());
+                let yes = dry || action.requires.iter().all(|c| script::run(c, &env).is_ok());
                 Some(Msg::Offered(action.id.clone(), yes))
             });
         }
     }
 
-    /// Reads every derived value off the drawing thread. A failed script leaves the value empty,
-    /// like an unanswered question.
-    pub fn resolve(&self) {
-        for (name, from) in &self.module.derived {
-            let env = self.store.env();
-            self.send(move || {
-                let value = script::run(from, &env).unwrap_or_else(|e| {
-                    crate::warn!("derived {name}: {e}");
-                    String::new()
-                });
-                Some(Msg::Resolved(name.clone(), value))
-            });
-        }
+    /// Whether `s` is asked before a run or an action. Blocks, since the next page depends on it.
+    pub fn asks(&self, s: &Setting) -> bool {
+        let holds = |c| script::run(c, &self.store.env()).is_ok();
+        self.store.applies(&s.when) && (self.store.dry_run() || s.requires.iter().all(holds))
     }
 
     /// Blocks, since a console keymap must load before the next keystroke. A failure is logged and
@@ -482,7 +494,7 @@ impl Ctx {
             self.send(move || {
                 let e = script::run(shell, &env).err()?;
                 crate::warn!("apply for {}: {e}", s.name);
-                Some(Msg::Resolved(s.name.clone(), s.default.clone()))
+                Some(Msg::Reverted(s.name.clone(), s.default.clone()))
             });
         }
     }
@@ -499,20 +511,11 @@ impl Ctx {
         spec::text::expand(text, |name| crate::store::label(self.store.get(name)))
     }
 
-    /// Module text for a deliberate exit code: the caller's own first, then the module's.
+    /// Declared text for a deliberate exit code: the caller's own first, then the one for all.
     pub fn told(&self, own: &BTreeMap<i32, spec::text::Text>, f: &Failure) -> Option<String> {
         let text = own.get(&f.code).or_else(|| self.module.errors.get(&f.code));
         f.deliberate
             .then(|| text.map(|t| self.expand(&crate::i18n::t(t))))?
-    }
-
-    pub fn step(&self, name: &str, action: bool, run: spec::Shell) -> script::Step {
-        script::Step {
-            module: crate::i18n::t(&self.module.title),
-            name: name.to_string(),
-            action,
-            run,
-        }
     }
 
     /// Answers over the process environment, for a shell.

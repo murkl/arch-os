@@ -36,13 +36,13 @@
 - Drivers and VM guest tools detected
 - Flatpak with GNOME Software or Bazaar
 - Browser, terminal, backup app and text editor of choice
-- AUR helper, 32-bit support, containers, firewall, SSH
+- AUR helper, 32-bit support, containers, firewall
 - File sharing with Windows and macOS
 - [Boot splash](https://github.com/murkl/plymouth-theme-arch-os), [System Manager](https://github.com/murkl/arch-os-manager), [Shell enhancement](https://github.com/murkl/starship-theme-arch-os)
 - Zram, OOM protection with GNOME, [tuned defaults](REFERENCE.md#tuning)
 - Ranked mirrors, cleaned package cache, disk health monitoring
 - Works offline until the next update
-- Resumable installation
+- Answers kept after an interruption
 - Keyboard and time zone follow the language
 - Several languages, translated on [Weblate](https://hosted.weblate.org/engage/arch-os/)
 
@@ -50,9 +50,9 @@
 
 1. Write the **[latest ISO](https://github.com/murkl/arch-os/releases/latest)** to a USB stick, for example with **[Ventoy](https://www.ventoy.net)** or **[balenaEtcher](https://etcher.balena.io)**
 2. Set the firmware to UEFI, Secure Boot off
-3. Boot the USB stick, choose **Core** or **Desktop**, then **Install now**. Needs internet by cable or Wi-Fi
+3. Boot the USB stick, choose **Core** or **Desktop**, answer the questions, then **Install now**. Needs internet by cable or Wi-Fi
 4. After the first reboot, **[turn Secure Boot on](REFERENCE.md#turning-it-on)**
 
-<p align="center"><img src="assets/installer.png" width="100%" alt="Dashboard with every answer"><br><sub><b>Dashboard</b> · every answer prefilled</sub></p>
+<p align="center"><img src="assets/installer.png" width="100%" alt="Dashboard"><br><sub><b>Dashboard</b> · the main answers at a glance</sub></p>
 
 <p align="center"><img src="assets/installing.png" width="100%" alt="Installation in progress"><br><sub><b>Installation</b> · step by step</sub></p>

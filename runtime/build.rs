@@ -1,37 +1,50 @@
-// Embeds product/ and po/, so the binary is the whole program. Sets the version.
+// Embeds the modules and po/, so the binary is the whole program. Sets the version.
 use std::path::{Path, PathBuf};
 use std::{env, fs, process::Command};
 
-/// Files below `dir`, their names led by `prefix`, in name order. Dotfiles stay in: a task may
+const ROOT: &str = "..";
+/// What the program needs at run time, this crate's own sources and the Recovery's image left out.
+const PRODUCT: [&str; 9] = [
+    "installer/installer.yaml",
+    "installer/installer.sh",
+    "installer/tasks",
+    "installer/data",
+    "recovery/recovery.yaml",
+    "recovery/recovery.sh",
+    "recovery/tasks",
+    "runtime/lib.sh",
+    "po",
+];
+
+/// `name` in the repository, or the files below it in name order. Dotfiles stay in: a task may
 /// ship `.config/`.
-fn files(dir: &Path, prefix: &str, out: &mut Vec<String>) {
-    let mut entries: Vec<_> = fs::read_dir(dir)
-        .unwrap_or_else(|e| panic!("{}: {e}", dir.display()))
-        .map(|e| e.unwrap())
+fn files(name: &str, out: &mut Vec<String>) {
+    let path = Path::new(ROOT).join(name);
+    if path.is_file() {
+        out.push(name.to_owned());
+        return;
+    }
+    let mut entries: Vec<_> = fs::read_dir(&path)
+        .unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+        .map(|e| e.unwrap().file_name().into_string().unwrap())
         .collect();
-    entries.sort_by_key(|e| e.file_name());
-    for e in entries {
-        let name = e.file_name().into_string().unwrap();
-        let path = format!("{prefix}{name}");
-        if e.file_type().unwrap().is_dir() {
-            files(&e.path(), &format!("{path}/"), out);
-        } else {
-            out.push(path);
-        }
+    entries.sort();
+    for entry in entries {
+        files(&format!("{name}/{entry}"), out);
     }
 }
 
 fn main() {
     let mut code = String::from("pub static FILES: &[(&str, &[u8])] = &[\n");
-    for (dir, prefix) in [("../product", ""), ("../po", "po/")] {
-        println!("cargo::rerun-if-changed={dir}");
+    for name in PRODUCT {
+        println!("cargo::rerun-if-changed={ROOT}/{name}");
         let mut found = Vec::new();
-        files(Path::new(dir), "", &mut found);
+        files(name, &mut found);
         // The template is for the translators.
         found.retain(|f| !f.ends_with(".pot"));
         for f in found {
             code += &format!(
-                "    (\"{prefix}{f}\", include_bytes!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/{dir}/{f}\"))),\n"
+                "    (\"{f}\", include_bytes!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/{ROOT}/{f}\"))),\n"
             );
         }
     }
@@ -42,7 +55,7 @@ fn main() {
     // A release sets it. Other builds are a pre-release of the patch after the last release tag.
     let key = "ARCH_OS_VERSION";
     println!("cargo::rerun-if-env-changed={key}");
-    println!("cargo::rerun-if-changed=../.git/refs/tags");
+    println!("cargo::rerun-if-changed={ROOT}/.git/refs/tags");
     let version = match env::var(key) {
         Ok(v) if !v.is_empty() => {
             assert!(

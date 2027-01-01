@@ -106,7 +106,7 @@ pub fn run(start: Start) -> std::io::Result<()> {
                 terminal = ratatui::init();
                 mouse(true);
                 gate.resume();
-                app.handle(Msg::Run(page, Exit(result.map_err(|f| *f))));
+                app.handle(Msg::Run(page, Exit(result)));
             }
             if app.done() {
                 return Ok(());

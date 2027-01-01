@@ -1,18 +1,16 @@
-//! A background script: output to the log and the page, from fd 3 the report for a failure.
+//! A background script: output to the log and the page, from fd 3 what it reports.
 
-use std::io::{BufRead, BufReader, Read};
+use std::io::{ErrorKind, Read};
 use std::os::fd::{AsRawFd, BorrowedFd, FromRawFd, OwnedFd, RawFd};
 use std::os::unix::process::{CommandExt, ExitStatusExt};
-use std::process::{Command, Stdio};
-use std::sync::{Arc, Mutex};
+use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
+use rustix::event::{PollFd, PollFlags, Timespec, poll};
 use rustix::io::Errno;
 use rustix::process::{Pid, Signal, kill_process_group};
 
 use unicode_width::UnicodeWidthStr;
-
-use super::{Failure, Step};
 
 #[derive(Debug)]
 pub enum Event {
@@ -20,7 +18,32 @@ pub enum Event {
     Line(String),
     /// The current state of a line redrawn in place.
     Drawn(String),
-    Exit(Result<(), Failure>),
+    /// A task of the run begins, by its id.
+    Start(String),
+    /// A task of the run ended.
+    End(String, Result<(), Ending>),
+    /// The script itself ended, after everything else.
+    Exit(Result<(), Ending>),
+}
+
+/// How a script or a task of it failed, as `Failure` reads it.
+#[derive(Debug, Default)]
+pub struct Ending {
+    /// None where no status is known, as for a script that never started.
+    pub code: Option<i32>,
+    /// The trap's report. A status chosen with `exit` has none.
+    pub fail: Option<String>,
+    pub stderr: String,
+}
+
+impl Ending {
+    /// A script that never ran, or ended without a status worth a text.
+    pub fn unstarted(stderr: String) -> Ending {
+        Ending {
+            stderr,
+            ..Ending::default()
+        }
+    }
 }
 
 pub struct Session {
@@ -46,16 +69,19 @@ const DRAIN: Duration = if cfg!(test) {
 } else {
     Duration::from_secs(10)
 };
+/// Bytes a pipe holds.
+const PIPE: usize = 1 << 16;
 /// Bytes of an unfinished line shown, a progress bar's end.
 const SHOWN: usize = 4096;
 /// Bytes of an unfinished line kept for the log, above any line a tool prints.
 const LINE: usize = 1 << 20;
 
 impl Session {
+    /// `name` labels the script in the log.
     pub(super) fn spawn(
-        step: Step,
+        name: String,
         mut cmd: Command,
-        sink: impl Fn(Event) + Send + Sync + 'static,
+        sink: impl Fn(Event) + Send + 'static,
     ) -> Result<Session, String> {
         let (events, events_w) =
             rustix::pipe::pipe_with(rustix::pipe::PipeFlags::CLOEXEC).map_err(|e| e.to_string())?;
@@ -75,54 +101,30 @@ impl Session {
         let mut child = cmd.spawn().map_err(|e| format!("bash: {e}"))?;
         drop(events_w);
         let pid = child.id() as i32;
-
-        let sink = Arc::new(sink);
-        let stderr_tail: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
-        let out = child.stdout.take().unwrap();
-        let err = child.stderr.take().unwrap();
-        let readers = [
-            follow(out, sink.clone(), None),
-            follow(err, sink.clone(), Some(stderr_tail.clone())),
-        ];
-        // Read to the end: a read end closed early kills the script by SIGPIPE on its next
-        // report.
-        let failed: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
-        let first = failed.clone();
-        let fail = std::thread::spawn(move || {
-            for line in BufReader::new(std::fs::File::from(events))
-                .split(b'\n')
-                .map_while(Result::ok)
-            {
-                let line = String::from_utf8_lossy(&line);
-                if line.starts_with("fail\t") {
-                    first.lock().unwrap().get_or_insert(line.into_owned());
-                }
-            }
-        });
+        let out = Pipe::new(child.stdout.take().unwrap().into())?;
+        let err = Pipe::new(child.stderr.take().unwrap().into())?;
+        let events = Pipe::new(events)?;
         std::thread::spawn(move || {
-            let status = child.wait();
-            // All lines arrive before the outcome, within a bound.
-            let deadline = Instant::now() + DRAIN;
-            let ended = || readers.iter().all(|r| r.is_finished()) && fail.is_finished();
-            while !ended() && Instant::now() < deadline {
-                std::thread::sleep(POLL);
-            }
-            if !ended() {
-                crate::warn!("{}: a process left behind holds the output", step.name);
-            }
-            let fail = failed.lock().unwrap().take();
-            let stderr = stderr_tail.lock().unwrap().join("\n");
-            let result = match status {
-                Ok(s) if s.success() => Ok(()),
-                Ok(s) => Err(Failure::classify(
-                    &step,
-                    s.code().or(s.signal().map(|n| 128 + n)),
-                    fail.as_deref(),
-                    stderr,
-                )),
-                Err(e) => Err(Failure::new(&step, e.to_string())),
+            let mut reader = Reader {
+                out,
+                err,
+                events,
+                fail: None,
+                tail: Vec::new(),
+                sink,
             };
-            sink(Event::Exit(result));
+            if !reader.follow(&mut child) {
+                crate::warn!("{name}: a process left behind holds the output");
+            }
+            let result = match child.wait() {
+                Ok(s) if s.success() => Ok(()),
+                Ok(s) => Err(reader.ending(s.code().or(s.signal().map(|n| 128 + n)))),
+                Err(e) => Err(Ending {
+                    stderr: e.to_string(),
+                    ..Ending::default()
+                }),
+            };
+            (reader.sink)(Event::Exit(result));
         });
         Ok(Session { pid })
     }
@@ -189,60 +191,176 @@ fn attach_fd3(fd: RawFd) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Reads a pipe to the end: finished lines to the log and the sink, a line redrawn in place to
-/// the sink, and optionally the tail for the failure.
-fn follow(
-    mut r: impl Read + Send + 'static,
-    sink: Arc<dyn Fn(Event) + Send + Sync>,
-    tail: Option<Arc<Mutex<Vec<String>>>>,
-) -> std::thread::JoinHandle<()> {
-    std::thread::spawn(move || {
-        let mut buf: Vec<u8> = Vec::new();
+/// The read end of a pipe, never waited on.
+struct Pipe {
+    file: std::fs::File,
+    buf: Vec<u8>,
+    open: bool,
+}
+
+impl Pipe {
+    fn new(fd: OwnedFd) -> Result<Pipe, String> {
+        rustix::io::ioctl_fionbio(&fd, true).map_err(|e| e.to_string())?;
+        Ok(Pipe {
+            file: fd.into(),
+            buf: Vec::new(),
+            open: true,
+        })
+    }
+
+    /// Takes in what the pipe holds at this moment, and hands on each finished line.
+    fn lines(&mut self, mut each: impl FnMut(&[u8])) {
         let mut chunk = [0u8; 8192];
-        loop {
-            let n = match r.read(&mut chunk) {
-                Ok(0) => break,
-                Ok(n) => n,
-                // A signal cut the read short, not the output.
-                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
-                Err(_) => break,
-            };
-            buf.extend_from_slice(&chunk[..n]);
-            while let Some(i) = buf.iter().position(|&b| b == b'\n') {
-                let line: Vec<u8> = buf.drain(..=i).collect();
-                let line = drawn(&line[..line.len() - 1]);
-                if line.is_empty() {
-                    continue;
-                }
-                crate::log::write("OUT", &line);
-                if let Some(tail) = &tail {
-                    let mut tail = tail.lock().unwrap();
-                    tail.push(line.clone());
-                    if tail.len() > KEEP {
-                        tail.remove(0);
+        let mut taken = 0;
+        while self.open && taken < PIPE {
+            match self.file.read(&mut chunk) {
+                Ok(0) => self.open = false,
+                Ok(n) => {
+                    taken += n;
+                    self.buf.extend_from_slice(&chunk[..n]);
+                    while let Some(i) = self.buf.iter().position(|&b| b == b'\n') {
+                        let line: Vec<u8> = self.buf.drain(..=i).collect();
+                        each(&line[..line.len() - 1]);
                     }
                 }
-                sink(Event::Line(line));
-            }
-            // An unfinished line is a progress bar redrawing itself. Only its end is shown, the
-            // log gets the line whole.
-            if buf.len() > LINE {
-                buf.drain(..buf.len() - LINE);
-            }
-            let current = drawn(&buf[buf.len().saturating_sub(SHOWN)..]);
-            if !current.is_empty() {
-                sink(Event::Drawn(current));
+                // A signal cut the read short, not the output.
+                Err(e) if e.kind() == ErrorKind::Interrupted => {}
+                Err(e) if e.kind() == ErrorKind::WouldBlock => return,
+                Err(_) => self.open = false,
             }
         }
-        let rest = drawn(&buf);
-        if !rest.is_empty() {
-            crate::log::write("OUT", &rest);
-            if let Some(tail) = &tail {
-                tail.lock().unwrap().push(rest.clone());
+    }
+}
+
+/// Reads the three pipes of a script as one stream.
+struct Reader<S> {
+    out: Pipe,
+    err: Pipe,
+    events: Pipe,
+    /// Of the task at work, or of the script where it has none.
+    fail: Option<String>,
+    tail: Vec<String>,
+    sink: S,
+}
+
+impl<S: Fn(Event)> Reader<S> {
+    /// Until every pipe ended. False where a process the script left behind holds one.
+    fn follow(&mut self, child: &mut Child) -> bool {
+        let mut deadline = None;
+        loop {
+            self.wait();
+            self.read();
+            if ![&self.out, &self.err, &self.events].iter().any(|p| p.open) {
+                return true;
             }
-            sink(Event::Line(rest));
+            if deadline.is_none() && !matches!(child.try_wait(), Ok(None)) {
+                deadline = Some(Instant::now() + DRAIN);
+            }
+            if deadline.is_some_and(|at| Instant::now() >= at) {
+                // What the pipes held unfinished is the last there is.
+                for pipe in [&mut self.out, &mut self.err, &mut self.events] {
+                    pipe.open = false;
+                }
+                self.read();
+                return false;
+            }
         }
-    })
+    }
+
+    /// Until a pipe has something, or a moment passed.
+    fn wait(&self) {
+        let pipes = [&self.out, &self.err, &self.events];
+        let open = pipes.iter().filter(|p| p.open);
+        let mut fds: Vec<PollFd> = open.map(|p| PollFd::new(&p.file, PollFlags::IN)).collect();
+        let time = Timespec {
+            tv_sec: 0,
+            tv_nsec: POLL.as_nanos() as _,
+        };
+        // An error only ends the wait early, and the reads tell what it was.
+        let _ = poll(&mut fds, Some(&time));
+    }
+
+    /// The reports are read first and told last: whatever a task wrote before its end is in the
+    /// other pipes by then, so it still counts as its own. Its end takes it, no start clears it,
+    /// since a quick task's start and end may be read at once.
+    fn read(&mut self) {
+        let mut reports = Vec::new();
+        self.events
+            .lines(|line| reports.push(String::from_utf8_lossy(line).into_owned()));
+        for (pipe, tail) in [(&mut self.out, None), (&mut self.err, Some(&mut self.tail))] {
+            output(pipe, tail, &self.sink);
+        }
+        for report in reports {
+            self.told(report);
+        }
+    }
+
+    fn told(&mut self, report: String) {
+        let fields: Vec<&str> = report.split('\t').collect();
+        match fields[..] {
+            ["start", id, title] => {
+                crate::info!("{title}");
+                (self.sink)(Event::Start(id.to_string()));
+            }
+            ["end", id, status] => {
+                let id = id.to_string();
+                let result = match status.parse() {
+                    Ok(0) => Ok(()),
+                    code => Err(self.ending(code.ok())),
+                };
+                (self.sink)(Event::End(id, result));
+            }
+            // The first one: a trap that fails itself may report again.
+            ["fail", ..] => {
+                self.fail.get_or_insert(report);
+            }
+            _ => crate::warn!("unknown report: {report}"),
+        }
+    }
+
+    fn ending(&mut self, code: Option<i32>) -> Ending {
+        Ending {
+            code,
+            fail: self.fail.take(),
+            stderr: std::mem::take(&mut self.tail).join("\n"),
+        }
+    }
+}
+
+/// Finished lines to the log and the sink, a line redrawn in place to the sink alone, and the
+/// last ones to the `tail`.
+fn output(pipe: &mut Pipe, mut tail: Option<&mut Vec<String>>, sink: &impl Fn(Event)) {
+    let was = pipe.buf.len();
+    let mut finished = |line: &[u8]| {
+        let line = drawn(line);
+        if line.is_empty() {
+            return;
+        }
+        crate::log::write("OUT", &line);
+        if let Some(tail) = &mut tail {
+            tail.push(line.clone());
+            if tail.len() > KEEP {
+                tail.remove(0);
+            }
+        }
+        sink(Event::Line(line));
+    };
+    pipe.lines(&mut finished);
+    if !pipe.open {
+        finished(&std::mem::take(&mut pipe.buf));
+        return;
+    }
+    // An unfinished line is a progress bar redrawing itself. Only its end is shown, the log gets
+    // the line whole.
+    if pipe.buf.len() > LINE {
+        pipe.buf.drain(..pipe.buf.len() - LINE);
+    }
+    if pipe.buf.len() != was {
+        let current = drawn(&pipe.buf[pipe.buf.len().saturating_sub(SHOWN)..]);
+        if !current.is_empty() {
+            sink(Event::Drawn(current));
+        }
+    }
 }
 
 /// The last redraw after `\r`, without escapes and control characters, which would corrupt the

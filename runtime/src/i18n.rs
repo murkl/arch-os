@@ -375,12 +375,14 @@ msgstr "Dernier"
 #[cfg(test)]
 fn literal_at(src: &str) -> (String, &str) {
     let mut text = String::new();
-    let mut chars = src.char_indices();
+    let mut chars = src.char_indices().peekable();
     while let Some((i, c)) = chars.next() {
         match c {
             '"' => return (text, &src[i + 1..]),
             '\\' => match chars.next() {
                 Some((_, 'n')) => text.push('\n'),
+                // The literal goes on at the next line's first word.
+                Some((_, '\n')) => while chars.next_if(|(_, c)| c.is_whitespace()).is_some() {},
                 Some((_, other)) => text.push(other),
                 None => {}
             },
@@ -390,15 +392,11 @@ fn literal_at(src: &str) -> (String, &str) {
     (text, "")
 }
 
-/// Every msgid in use, each once: "English", the literals given to `t` and `tf` in the order of
-/// the code, and the product texts.
+/// The literals given to `t`, `tf` and `text` below `root`, in the order of the code.
 #[cfg(test)]
-fn used() -> Vec<String> {
-    let mut ids = vec![String::from("English")];
-    let mut stack = vec![std::path::PathBuf::from(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/src"
-    ))];
+fn literals(root: &str) -> Vec<String> {
+    let mut ids = Vec::new();
+    let mut stack = vec![std::path::PathBuf::from(root)];
     while let Some(path) = stack.pop() {
         if path.is_dir() {
             let entries = std::fs::read_dir(&path).unwrap();
@@ -421,16 +419,37 @@ fn used() -> Vec<String> {
                 continue;
             }
             let call = &src[i..];
-            let Some(text) = call.strip_prefix("t(").or(call.strip_prefix("tf(")) else {
-                continue;
-            };
+            let text = ["t(", "tf(", "text("]
+                .iter()
+                .find_map(|f| call.strip_prefix(f));
             // rustfmt may put the literal on the next line.
-            if let Some(literal) = text.trim_start().strip_prefix('"') {
+            if let Some(literal) = text.and_then(|text| text.trim_start().strip_prefix('"')) {
                 ids.push(literal_at(literal).0);
             }
         }
     }
-    ids.extend(crate::spec::loaded().texts());
+    ids
+}
+
+/// Every msgid in use, each once: "English", then the interface's, then what each module's yaml
+/// and script show, and what both scripts share.
+#[cfg(test)]
+fn used() -> Vec<String> {
+    let mut ids = vec![String::from("English")];
+    ids.extend(literals(concat!(env!("CARGO_MANIFEST_DIR"), "/src")));
+    for module in crate::spec::MODULES.map(|id| crate::spec::module(id).unwrap()) {
+        let declared = module.texts();
+        ids.extend(declared.filter(|t| !t.is_empty()).map(|t| t.to_string()));
+        let path = format!("{}/../{}", env!("CARGO_MANIFEST_DIR"), module.script());
+        let script = std::fs::read_to_string(path).unwrap();
+        ids.extend(crate::script::titles(&script).into_iter().map(|t| t.title));
+        // `require <function> "<message>"`, what the machine lacks.
+        let required = script.lines().filter_map(|line| {
+            let line = line.trim_start().strip_prefix("require ")?;
+            Some(literal_at(line.split_once('"')?.1).0)
+        });
+        ids.extend(required);
+    }
     let mut seen = std::collections::HashSet::new();
     ids.retain(|id| seen.insert(id.clone()));
     ids

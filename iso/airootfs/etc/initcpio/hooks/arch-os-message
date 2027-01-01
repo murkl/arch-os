@@ -1,0 +1,8 @@
+#!/usr/bin/ash
+# shellcheck shell=busybox
+
+# A message, since the theme draws it at a fixed gap below the spinner on every
+# screen, a title only at a share of the screen height.
+run_hook() {
+    plymouth display-message --text="$(cat /etc/arch-os-message)"
+}

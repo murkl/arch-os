@@ -20,7 +20,7 @@ pub struct Store {
 }
 
 impl Store {
-    /// Answer file and log in `dir`, named after the module.
+    /// Answer file and log in `dir`.
     pub fn new(module: &'static Module, dir: &Path, dry_run: bool) -> Store {
         let mut values = BTreeMap::new();
         for s in module.questions() {
@@ -54,7 +54,7 @@ impl Store {
         self.module
             .settings
             .iter()
-            .filter(|s| !s.first && !s.kind.secret())
+            .filter(|s| !s.first && s.kept())
             .all(|s| self.get(&s.name) == s.default)
     }
 
@@ -95,7 +95,7 @@ impl Store {
             if name == spec::LANGUAGE {
                 self.language = value;
             } else if let Some(s) = self.module.setting(&name)
-                && !s.kind.secret()
+                && s.kept()
             {
                 self.values.insert(name, value);
             }
@@ -103,8 +103,8 @@ impl Store {
         Ok(())
     }
 
-    /// Writes in declaration order under each group, each answer with its title. Passwords stay
-    /// out, the next run must not read them back.
+    /// Writes in declaration order under each group, each answer with its title. What is asked
+    /// before each run stays out, the next one must not read it back.
     pub fn save(&self) -> std::io::Result<()> {
         let mut out = format!("# {}\n", t("Answers, editable by hand."));
         entry(
@@ -115,7 +115,7 @@ impl Store {
         );
         let mut group = "";
         for s in &self.module.settings {
-            if s.kind.secret() {
+            if !s.kept() {
                 continue;
             }
             if *s.group != *group {
@@ -130,7 +130,7 @@ impl Store {
     }
 
     /// Back to defaults without a file, so the next run is a first run. The log stays, it records
-    /// what was done to the machine, and so does what was read off it, which nothing reads again.
+    /// what was done to the machine.
     pub fn reset(&mut self) -> std::io::Result<()> {
         for s in &self.module.settings {
             self.values.insert(s.name.clone(), s.default.clone());
@@ -141,12 +141,12 @@ impl Store {
         }
     }
 
-    /// Every declared variable and the runtime's own, set over the inherited environment.
+    /// Every answer and the runtime's own, set over the inherited environment.
     /// Contains passwords, so it goes only to child processes.
     pub fn env(&self) -> Vec<(String, String)> {
         let mut env: Vec<(String, String)> = Vec::new();
-        for name in self.module.declared() {
-            env.push((name.to_string(), self.get(name).to_string()));
+        for s in self.module.questions() {
+            env.push((s.name.clone(), self.get(&s.name).to_string()));
         }
         env.push((spec::CONF.into(), self.path.display().to_string()));
         env.push((spec::LOG.into(), self.log.display().to_string()));
@@ -165,13 +165,13 @@ impl Store {
         }
     }
 
-    /// Settings that apply and lack a valid answer, in declaration order. Passwords are never
-    /// asked here.
+    /// Settings that apply and lack a valid answer, in declaration order, but for those asked
+    /// before each run.
     pub fn missing(&self) -> Vec<&'static Setting> {
         self.module
             .settings
             .iter()
-            .filter(|s| !s.kind.secret() && self.applies(&s.when))
+            .filter(|s| s.kept() && self.applies(&s.when))
             .filter(|s| self.invalid(s, self.get(&s.name)).is_some())
             .collect()
     }
@@ -181,21 +181,21 @@ impl Store {
         self.missing().into_iter().filter(|s| s.first).collect()
     }
 
-    /// Passwords entered before a run, in declaration order.
-    pub fn secrets(&self) -> Vec<&'static Setting> {
+    /// Settings asked before each run and not answered yet, in declaration order.
+    pub fn open(&self) -> Vec<&'static Setting> {
         self.module
             .settings
             .iter()
-            .filter(|s| s.kind.secret() && self.applies(&s.when))
+            .filter(|s| !s.kept() && self.get(&s.name).is_empty() && self.applies(&s.when))
             .collect()
     }
 
-    /// Settings the dashboard shows, in declaration order.
-    pub fn visible(&self) -> Vec<&'static Setting> {
+    /// Settings the dashboard shows, or the page behind it, in declaration order.
+    pub fn visible(&self, more: bool) -> Vec<&'static Setting> {
         self.module
             .settings
             .iter()
-            .filter(|s| !s.kind.secret() && self.applies(&s.when))
+            .filter(|s| s.more == more && s.kept() && self.applies(&s.when))
             .collect()
     }
 
@@ -222,9 +222,10 @@ impl Store {
         }
     }
 
-    /// Clears the passwords, so none stays in memory after the run that needed it.
+    /// Clears what is asked before each run, so no password stays in memory after the one that
+    /// needed it.
     pub fn forget(&mut self) {
-        for s in self.module.questions().filter(|s| s.kind.secret()) {
+        for s in self.module.questions().filter(|s| !s.kept()) {
             self.values.remove(&s.name);
         }
     }
@@ -258,7 +259,7 @@ fn entry(out: &mut String, name: &str, value: &str, title: String) {
 }
 
 /// Single quotes take no escapes, so a quote closes, escapes and reopens.
-pub fn quote(s: &str) -> String {
+fn quote(s: &str) -> String {
     format!("'{}'", s.replace('\'', r"'\''"))
 }
 

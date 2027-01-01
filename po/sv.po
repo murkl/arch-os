@@ -36,9 +36,6 @@ msgstr "Kommando"
 msgid "Exit code"
 msgstr "Returkod"
 
-msgid "Module"
-msgstr "Modul"
-
 msgid "Answers, editable by hand."
 msgstr "Svar som kan redigeras för hand."
 
@@ -128,6 +125,9 @@ msgstr "Tillbaka"
 
 msgid "Failed"
 msgstr "Misslyckades"
+
+msgid "More settings"
+msgstr "Fler inställningar"
 
 msgid "Reset all answers"
 msgstr "Återställ alla svar"
@@ -298,15 +298,6 @@ msgstr ""
 "Välj ett annat användarnamn i översikten."
 
 msgid ""
-"SSH key not added\n"
-"\n"
-"Add one to ~/.ssh/authorized_keys after the first boot."
-msgstr ""
-"SSH-nyckeln lades inte till\n"
-"\n"
-"Lägg till en i ~/.ssh/authorized_keys efter första systemstarten."
-
-msgid ""
 "Secure Boot keys not enrolled\n"
 "\n"
 "Clear the keys in the firmware settings, then run sudo sbctl enroll-keys -m -f."
@@ -387,11 +378,14 @@ msgstr "Systemets språk och regionala format, till exempel de_DE. Teckensnitt o
 msgid "Region"
 msgstr "Region"
 
+msgid "Keyboard"
+msgstr "Tangentbord"
+
+msgid "The keyboard layout for the console and the desktop. Without a matching layout, the desktop starts with US."
+msgstr "Tangentbordslayout för konsolen och skrivbordet. Utan en motsvarande layout startar skrivbordet med US."
+
 msgid "Console keyboard"
 msgstr "Konsoltangentbord"
-
-msgid "The keyboard layout for this session and the console."
-msgstr "Tangentbordslayout för sessionen och konsolen."
 
 msgid "Console font"
 msgstr "Konsolteckensnitt"
@@ -492,41 +486,14 @@ msgstr "Docker använder en root-demon via sudo. Podman saknar demon och accepte
 msgid "Firewall"
 msgstr "Brandvägg"
 
-msgid "Blocks incoming connections except the SSH server and, with GNOME, printer discovery. Networks marked home also allow ports from 1025 and file sharing. Mark one as home: nmcli connection modify <name> connection.zone home"
-msgstr "Blockerar inkommande anslutningar utom SSH-servern och, med GNOME, sökning efter skrivare. Nätverk märkta som hem tillåter även portar från 1025 och fildelning. Märk ett som hem: nmcli connection modify <name> connection.zone home"
-
-msgid "SSH server"
-msgstr "SSH-server"
-
-msgid "Remote login with the account, by key only."
-msgstr "Fjärrinloggning med kontot, endast via nyckel."
-
-msgid "SSH key"
-msgstr "SSH-nyckel"
-
-msgid "The public key, or a URL serving keys, such as https://github.com/<user>.keys"
-msgstr "Den publika nyckeln eller en URL som tillhandahåller nycklar, till exempel https://github.com/<user>.keys"
-
-msgid "A public key such as ssh-ed25519 AAAA, or an https URL."
-msgstr "En publik nyckel som ssh-ed25519 AAAA eller en https-URL."
-
-msgid "Housekeeping"
-msgstr "Underhåll"
-
-msgid "Ranks mirrors weekly and monitors disk health."
-msgstr "Rangordnar speglar varje vecka och övervakar diskarnas hälsa."
+msgid "Blocks incoming connections except, with GNOME, printer discovery. Networks marked home also allow SSH, ports from 1025 and file sharing. Mark one as home: nmcli connection modify <name> connection.zone home"
+msgstr "Blockerar inkommande anslutningar utom, med GNOME, sökning efter skrivare. Nätverk märkta som hem tillåter även SSH, portar från 1025 och fildelning. Märk ett som hem: nmcli connection modify <name> connection.zone home"
 
 msgid "Text editor"
 msgstr "Textredigerare"
 
 msgid "The default editor for sudoedit, git and systemctl edit."
 msgstr "Standardredigeraren för sudoedit, git och systemctl edit."
-
-msgid "Shell enhancement"
-msgstr "Skalförbättringar"
-
-msgid "Zsh with completion, suggestions, Git prompt, colored listings, fuzzy search and aliases."
-msgstr "Zsh med komplettering, förslag, Git-prompt, färgade listningar, ungefärlig sökning och alias."
 
 msgid "System Manager"
 msgstr "System Manager"
@@ -539,30 +506,6 @@ msgstr "Miljö"
 
 msgid "GNOME, or None for the console only."
 msgstr "GNOME eller Ingen för enbart konsolen."
-
-msgid "Desktop keyboard"
-msgstr "Skrivbordets tangentbord"
-
-msgid "The desktop keyboard layout. Auto follows the console."
-msgstr "Skrivbordets tangentbordslayout. Auto följer konsolen."
-
-msgid "Keyboard variant"
-msgstr "Tangentbordsvariant"
-
-msgid "A layout variant, such as dead keys. Auto follows the console."
-msgstr "En layoutvariant, till exempel med döda tangenter. Auto följer konsolen."
-
-msgid "Desktop extras"
-msgstr "Extra skrivbordsprogram"
-
-msgid "Codecs, fonts, printing, network protocols, development tools and everyday apps."
-msgstr "Kodekar, teckensnitt, utskrifter, nätverksprotokoll, utvecklingsverktyg och vardagsappar."
-
-msgid "Slim desktop"
-msgstr "Avskalat skrivbord"
-
-msgid "Leaves out rarely used GNOME apps."
-msgstr "Utelämnar GNOME-appar som sällan används."
 
 msgid "Web browser"
 msgstr "Webbläsare"
@@ -585,14 +528,8 @@ msgstr "Schemalagda säkerhetskopior av hemkatalogen till en enhet eller server.
 msgid "Flatpak"
 msgstr "Flatpak"
 
-msgid "Apps from Flathub. Required for Parental Controls."
-msgstr "Appar från Flathub. Krävs för Föräldrakontroller."
-
-msgid "Bazaar"
-msgstr "Bazaar"
-
-msgid "Bazaar as Flatpak store instead of GNOME Software, plus GNOME Firmware."
-msgstr "Bazaar som Flatpak-butik i stället för GNOME Software, plus GNOME Firmware."
+msgid "Apps from Flathub, through GNOME Software or Bazaar. Required for Parental Controls."
+msgstr "Appar från Flathub, via GNOME Software eller Bazaar. Krävs för Föräldrakontroller."
 
 msgid "File sharing"
 msgstr "Fildelning"
@@ -654,9 +591,6 @@ msgstr "Installera startskärmen"
 msgid "Set up the shell enhancement"
 msgstr "Konfigurera skalförbättringarna"
 
-msgid "Enable the SSH server"
-msgstr "Aktivera SSH-servern"
-
 msgid "Install the VM guest tools"
 msgstr "Installera de virtuella gästens verktyg"
 
@@ -674,9 +608,6 @@ msgstr "Lägg till terminalen i Filer"
 
 msgid "Install the desktop extras"
 msgstr "Installera extra skrivbordsprogram"
-
-msgid "Set up Flatpak"
-msgstr "Konfigurera Flatpak"
 
 msgid "Install the graphics drivers"
 msgstr "Installera grafikdrivrutinerna"
@@ -708,32 +639,17 @@ msgstr "Öppna ett skal"
 msgid "Opens a shell in the system on the disk. Type exit to leave."
 msgstr "Öppnar ett skal i systemet på disken. Skriv exit för att lämna det."
 
-msgid "Internet"
-msgstr "Internet"
-
-msgid "An Arch Linux live system"
-msgstr "Ett livesystem med Arch Linux"
-
 msgid "Restart"
 msgstr "Starta om"
 
 msgid "Restarts this machine."
 msgstr "Startar om datorn."
 
-msgid "Running as root"
-msgstr "Kör som root"
-
-msgid "Secure Boot off"
-msgstr "Secure Boot avstängt"
-
 msgid "Shut down"
 msgstr "Stäng av"
 
 msgid "Turns this machine off."
 msgstr "Stänger av datorn."
-
-msgid "Booted in UEFI mode"
-msgstr "Startad i UEFI-läge"
 
 msgid "Connect to Wi-Fi"
 msgstr "Anslut till Wi-Fi"
@@ -784,22 +700,24 @@ msgstr ""
 "Använd Recovery från den version som systemet installerades med."
 
 msgid ""
-"Roll back to {{ARCH_OS_RECOVERY_SNAPSHOT}}?\n"
+"Repair {{ARCH_OS_RECOVERY_DISK}}?\n"
 "\n"
-"The current system is kept as a snapshot. /home stays unchanged."
+"Snapshot: {{ARCH_OS_RECOVERY_SNAPSHOT}}\n"
+"\n"
+"Rebuild the boot files: {{ARCH_OS_RECOVERY_BOOT}}\n"
+"\n"
+"A replaced system is kept as a snapshot. /home stays unchanged."
 msgstr ""
-"Återgå till {{ARCH_OS_RECOVERY_SNAPSHOT}}?\n"
+"Reparera {{ARCH_OS_RECOVERY_DISK}}?\n"
 "\n"
-"Det aktuella systemet behålls som en ögonblicksbild. /home förblir oförändrad."
+"Ögonblicksbild: {{ARCH_OS_RECOVERY_SNAPSHOT}}\n"
+"\n"
+"Bygg om startfilerna: {{ARCH_OS_RECOVERY_BOOT}}\n"
+"\n"
+"Ett ersatt system behålls som en ögonblicksbild. /home förblir oförändrad."
 
-msgid ""
-"Rebuild kernel images, initramfs and boot entries?\n"
-"\n"
-"Required after a rollback past a kernel update."
-msgstr ""
-"Bygga om kärnavbilder, initramfs och startposter?\n"
-"\n"
-"Krävs efter återgång till en tidpunkt före en kärnuppdatering."
+msgid "Kernel images, initramfs and boot entries. Required after a rollback past a kernel update."
+msgstr "Kärnavbilder, initramfs och startposter. Krävs efter återgång till en tidpunkt före en kärnuppdatering."
 
 msgid ""
 "Kernel image missing\n"
@@ -809,9 +727,6 @@ msgstr ""
 "Kärnavbilden saknas\n"
 "\n"
 "Återgå till en annan ögonblicksbild."
-
-msgid "No internet connection. Connect to Wi-Fi on the dashboard or plug in a cable."
-msgstr "Ingen internetanslutning. Anslut till Wi-Fi i översikten eller anslut en kabel."
 
 msgid "Recovery is up to date"
 msgstr "Recovery är aktuell"
@@ -885,8 +800,8 @@ msgstr "Tangentbordslayout för den här sessionen."
 msgid "Snapshot"
 msgstr "Ögonblicksbild"
 
-msgid "Replaces the current system."
-msgstr "Ersätter det aktuella systemet."
+msgid "Replaces the current system. None keeps it."
+msgstr "Ersätter det aktuella systemet. Med ”Ingen” behålls det."
 
 msgid "Unlock and mount the system"
 msgstr "Lås upp och montera systemet"
