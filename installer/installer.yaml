@@ -106,7 +106,7 @@ settings:
       pattern: '^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*$'
       apply: apply_timezone()
 
-  Storage:
+  System:
     - name: ARCH_OS_DISK
       type: list
       title: Disk
@@ -129,7 +129,6 @@ settings:
       when: ARCH_OS_ENCRYPTION_ENABLED == true
       default: true
 
-  System:
     - name: ARCH_OS_DESKTOP
       type: list
       title: Desktop environment

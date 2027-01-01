@@ -348,7 +348,7 @@ msgstr ""
 msgid "The target disk. All data on it is erased."
 msgstr ""
 
-msgid "Storage"
+msgid "System"
 msgstr ""
 
 msgid "Disk not found."
@@ -370,9 +370,6 @@ msgid "Desktop environment"
 msgstr ""
 
 msgid "GNOME, or None for the console only."
-msgstr ""
-
-msgid "System"
 msgstr ""
 
 msgid "Console font"
@@ -707,6 +704,9 @@ msgid ""
 msgstr ""
 
 msgid "The disk with the installation to repair."
+msgstr ""
+
+msgid "Storage"
 msgstr ""
 
 msgid "Encryption password"
