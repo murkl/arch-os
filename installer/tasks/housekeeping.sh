@@ -27,7 +27,7 @@ if [[ "$DISK_ALERT" == *"'"* ]]; then
     echo "the disk warning's heading holds a single quote: ${DISK_ALERT}" >&2
     exit 1
 fi
-install -D -m 755 "$(installer_data)/smartd-notify" "${MNT}/usr/local/lib/arch-os/smartd-notify"
+install -D -m 755 "$(installer_data)/system/smartd-notify" "${MNT}/usr/local/lib/arch-os/smartd-notify"
 notify="$(<"${MNT}/usr/local/lib/arch-os/smartd-notify")"
 printf '%s\n' "${notify/'{{TITLE}}'/"$DISK_ALERT"}" >"${MNT}/usr/local/lib/arch-os/smartd-notify"
 cat >"${MNT}/etc/smartd.conf" <<'EOF'

@@ -413,7 +413,7 @@ The Recovery repairs a system that no longer starts. It runs from its own partit
 | Partition | **Arch OS Recovery** in the boot menu or firmware boot menu (**F12** on most machines), **Recovery** in the app grid, with Secure Boot on too |
 | ISO | `arch-os recovery` on another console (**Ctrl+Alt+F2**), with Secure Boot off |
 
-From the ISO it asks for keyboard and disk. On its partition it asks for neither. Everything else is read from the disk, passwords are asked right before they are needed and never saved.
+From the ISO it asks for keyboard and disk. On its partition it asks for neither. Everything else is read from the disk. Password, snapshot and boot files are asked right before the repair, a password is never saved.
 
 - Before it writes to the EFI partition, it checks it with `fsck.fat`, as the system does at boot
 - It repairs what the Installer of its release series creates, and needs no network for that. **Connect to Wi-Fi** on the dashboard is there for an update or for a download in the shell

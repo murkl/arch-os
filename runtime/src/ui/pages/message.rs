@@ -102,7 +102,7 @@ impl MessagePage {
         }
     }
 
-    /// Outcome in the module's `words` or the runtime's, where it failed, further `facts` and
+    /// Outcome in the declared `words` or the runtime's, where it failed, further `facts` and
     /// what the tool said, then the rows. The last one leaves the page. The page opens on it,
     /// the log stands above it.
     pub fn result(
@@ -142,14 +142,10 @@ impl MessagePage {
         }
     }
 
-    /// Yes or no. The callers open it on No, so an enter meant for the page before does not
-    /// confirm. Back is a no. Untitled: the headline asks, so the header path stays on the page
+    /// Yes or no, opening on No, so an enter meant for the page before does not confirm. Back is a
+    /// no. Untitled: the headline asks, so the header path stays on the page
     /// that asked.
-    pub fn ask(
-        text: &str,
-        yes: bool,
-        go: impl Fn(bool, &mut Ctx) -> Flow + 'static,
-    ) -> MessagePage {
+    pub fn ask(text: &str, go: impl Fn(bool, &mut Ctx) -> Flow + 'static) -> MessagePage {
         let go = Rc::new(go);
         let acts = [(false, t("No")), (true, t("Yes"))].map(|(answer, label)| {
             let go = go.clone();
@@ -158,11 +154,10 @@ impl MessagePage {
         let mut page = MessagePage::new(String::new(), self::words(text), acts.into());
         page.inline = true;
         page.back = Some(0);
-        page.list.focus(&usize::from(yes));
         page
     }
 
-    /// Failed optional tasks of a finished run: title, the module's text for a chosen status and
+    /// Failed optional tasks of a finished run: title, the declared text for a chosen status and
     /// the failure. Each row opens the failure like a stopped run's.
     pub fn failures(failed: Vec<(String, Option<String>, Failure)>) -> MessagePage {
         let acts = failed.into_iter().map(|(title, said, f)| {
@@ -412,7 +407,7 @@ fn render(body: &[Block], w: usize, ctx: &Ctx) -> Vec<Line> {
 }
 
 /// Body of every result page, the same for a run, a task and an action: the outcome in the
-/// module's `words` or the runtime's, where it failed, further `facts`, then the tool's last
+/// declared `words` or the runtime's, where it failed, further `facts`, then the tool's last
 /// lines.
 fn outcome(words: &str, failure: Option<&Failure>, facts: Vec<(String, String)>) -> Vec<Block> {
     let mut b = self::words(words);
@@ -465,7 +460,6 @@ mod tests {
         let _lang = crate::i18n::LOCK.lock().unwrap_or_else(|e| e.into_inner());
         crate::i18n::set("en");
         let f = Failure {
-            module: "Installer".into(),
             unit: "Partition the disk".into(),
             script: "installer/tasks/partition.sh".into(),
             line: 12,

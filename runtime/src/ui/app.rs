@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use super::{Ctx, Data, Does, Flow, Key, Msg, Nav, Page, PageId, Style, draw, pages};
 use crate::cli::Start;
+use crate::spec::Shell;
 use crate::store::Store;
 
 /// Time between two status checks, each a request to a mirror.
@@ -35,11 +36,8 @@ impl App {
         let first = store.untouched();
         // Without a log the program still runs, and a failure page names no log.
         let _ = crate::log::init(store.log());
-        crate::info!(
-            "{} {}",
-            crate::i18n::t(&start.module.title),
-            crate::version::version()
-        );
+        let module = start.module;
+        crate::info!("{} {}", module.title, crate::version::version());
         // A saved language applies at once, as its catalog's code, so a locale written by hand
         // speaks the same language to the interface and the scripts. Otherwise English stays until
         // the language page asks, or for good where there is only one.
@@ -50,17 +48,16 @@ impl App {
             crate::i18n::set(&store.language);
         }
         let ctx = Ctx {
-            module: start.module,
+            module,
             store,
             style: Style::new(console),
-            kiosk: start.kiosk,
             status: None,
             offered: Default::default(),
             first,
+            kiosk: start.kiosk,
             gated: false,
             presets_seen: false,
             wizard: 0,
-            answered: None,
             halt: None,
             behind: false,
             recheck: Default::default(),
@@ -88,19 +85,18 @@ impl App {
         Ok(app)
     }
 
-    /// Starts background work once the first frame is on screen: requirement checks, values read
-    /// off the machine, reapplied answers and the status check.
+    /// Starts background work once the first frame is on screen: requirement checks, reapplied
+    /// answers and the status check.
     pub fn start(&mut self) {
         self.ctx.look();
-        self.ctx.resolve();
         self.ctx.settle();
         let (poke, poked) = std::sync::mpsc::channel::<()>();
         self.poke = Some(poke);
-        let (tx, check) = (self.ctx.tx.clone(), &crate::spec::loaded().online);
+        let (tx, check) = (self.ctx.tx.clone(), Shell(crate::spec::ONLINE.into()));
         let env = self.ctx.store.env();
         std::thread::spawn(move || {
             loop {
-                let pass = crate::script::run(check, &env).is_ok();
+                let pass = crate::script::run(&check, &env).is_ok();
                 if tx.send(Msg::Status(pass)).is_err() {
                     return;
                 }
@@ -203,7 +199,7 @@ impl App {
             Msg::Offered(id, yes) => {
                 self.ctx.offered.insert(id, yes);
             }
-            Msg::Resolved(name, value) => self.ctx.store.set(&name, &value),
+            Msg::Reverted(name, value) => self.ctx.store.set(&name, &value),
             // A warning only where it cuts work short. Idle, it is the program's ordinary end,
             // as a machine shutting down brings it.
             Msg::Stop => {
@@ -338,7 +334,7 @@ impl App {
 
     pub fn draw(&mut self, frame: &mut Frame) {
         let area = frame.area();
-        // Module, then the pages from the last root on. A run of questions is one place, not a
+        // Title, then the pages from the last root on. A run of questions is one place, not a
         // path.
         let from = self.pages.iter().rposition(|(_, p)| p.root()).unwrap_or(0);
         let mut path = vec![crate::i18n::t(&self.ctx.module.title)];

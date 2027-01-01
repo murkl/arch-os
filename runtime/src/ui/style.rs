@@ -36,10 +36,9 @@ pub struct Glyphs {
     pub separator: &'static str,
     /// A scrollbar's track, then its thumb.
     pub scroll: [&'static str; 2],
-    /// Step marks: ran, failed, skipped.
+    /// Step marks: ran, failed.
     pub ok: &'static str,
     pub fail: &'static str,
-    pub skip: &'static str,
     /// Footer key names: up and down, enter, page up and down.
     pub up_down: &'static str,
     pub enter: &'static str,
@@ -61,7 +60,6 @@ pub static UNICODE: Glyphs = Glyphs {
     scroll: ["│", "┃"],
     ok: "✓",
     fail: "✕",
-    skip: "·",
     up_down: "↑↓",
     enter: "⏎",
     page_keys: "⇞⇟",
@@ -83,7 +81,6 @@ pub static CONSOLE: Glyphs = Glyphs {
     scroll: ["│", "█"],
     ok: "√",
     fail: "×",
-    skip: "·",
     up_down: "↑↓",
     enter: "enter",
     page_keys: "pgup/pgdn",

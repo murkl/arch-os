@@ -1,17 +1,17 @@
 //! Run page: every task with a mark, filled from the top, and on tab the running task and its
-//! output, also logged. A task's question interrupts the list, and the outcome takes its place.
+//! output, also logged. The module's script goes through them and reports each, and the
+//! outcome takes the page's place.
 
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 use std::time::{Duration, Instant};
 
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 
 use super::message::{Act, MessagePage};
-use super::question::{self, QuestionPage};
 use crate::i18n::{t, tf};
-use crate::script::{Event, Failure, Session};
-use crate::spec::{Options, SUCCESS, Task};
+use crate::script::{Ending, Event, Failure, Session, Task};
+use crate::spec::SUCCESS;
 use crate::ui::draw::{cut, put, wrap};
 use crate::ui::{Ctx, Data, Does, Flow, Key, Nav, Page, Tone};
 
@@ -19,16 +19,7 @@ use crate::ui::{Ctx, Data, Does, Flow, Key, Nav, Page, Tone};
 enum Mark {
     Pending,
     Ran,
-    Skipped,
     Broken,
-}
-
-/// Next step of the current task.
-#[derive(Clone, Copy, PartialEq)]
-enum Phase {
-    Ask,
-    Confirm,
-    Run,
 }
 
 /// Display time of a simulated task, long enough to read its row.
@@ -87,110 +78,61 @@ impl Section {
     }
 }
 
+#[derive(Default)]
 pub struct RunPage {
-    steps: Vec<&'static Task>,
+    /// Empty until the script told its plan.
+    tasks: Vec<Task>,
     marks: Vec<Mark>,
     at: usize,
-    phase: Phase,
     session: Option<Session>,
     section: Section,
     /// Shows the text view instead of the list.
     text: bool,
-    /// Failures the run went past: task title, the module's text for a chosen status, failure.
+    /// Failures the run went past: task title, the declared text for a chosen status, failure.
     passed: Vec<(String, Option<String>, Failure)>,
-    started: Instant,
+    /// The one that ends the run, told once the script ended too.
+    broken: Option<(Option<String>, Failure)>,
+    started: Option<Instant>,
 }
 
 impl RunPage {
-    pub fn new(ctx: &Ctx) -> RunPage {
-        let steps: Vec<&'static Task> = ctx
-            .module
-            .tasks
-            .iter()
-            .filter(|t| ctx.store.applies(&t.when))
-            .collect();
-        crate::info!("run: {} tasks", steps.len());
-        RunPage {
-            marks: vec![Mark::Pending; steps.len()],
-            steps,
-            at: 0,
-            phase: Phase::Ask,
-            session: None,
-            section: Section::default(),
-            text: false,
-            passed: Vec::new(),
-            started: Instant::now(),
-        }
+    pub fn new() -> RunPage {
+        RunPage::default()
     }
 
-    /// Advances phase by phase until something runs or asks.
-    fn step(&mut self, ctx: &mut Ctx) -> Flow {
-        let Some(&task) = self.steps.get(self.at) else {
-            return self.done(ctx);
-        };
-        match self.phase {
-            Phase::Ask => {
-                self.phase = Phase::Confirm;
-                if let Some(ask) = &task.asks {
-                    let answers = question::answers(ask, ctx);
-                    ctx.spawn(move || Data::Answers(answers()));
-                    return Flow::Stay;
-                }
-            }
-            Phase::Confirm => {
-                self.phase = Phase::Run;
-                if let Some(confirm) = &task.confirm {
-                    // No like every confirm, yes once a `yes_after` task has run.
-                    let ran =
-                        |(t, m): (&&Task, &Mark)| *m == Mark::Ran && task.yes_after.contains(&t.id);
-                    let yes = self.steps.iter().zip(&self.marks).any(ran);
-                    return Flow::Push(Box::new(MessagePage::ask(
-                        &ctx.expand(&t(confirm)),
-                        yes,
-                        |yes, ctx| {
-                            ctx.answered = Some(yes);
-                            Flow::Pop
-                        },
-                    )));
-                }
-            }
-            Phase::Run => {
-                crate::info!("{}", task.title);
-                self.section = Section {
-                    title: t(&task.title),
-                    ..Section::default()
-                };
-                let mut env = ctx.env();
-                env.extend(
-                    task.texts
-                        .iter()
-                        .map(|(name, text)| (name.clone(), t(text))),
-                );
-                let step = ctx.step(&t(&task.title), false, task.script.clone());
-                self.session = ctx.run(step, env, SIMULATED);
-                return Flow::Stay;
-            }
-        }
-        self.step(ctx)
+    fn elapsed(&self) -> Duration {
+        self.started.map_or(Duration::ZERO, |at| at.elapsed())
     }
 
-    /// Marks the current task and goes on with the next.
-    fn next(&mut self, mark: Mark, ctx: &mut Ctx) -> Flow {
-        self.marks[self.at] = mark;
-        self.at += 1;
-        self.phase = Phase::Ask;
-        self.step(ctx)
+    /// The declared text for a status task `at` chose, and its failure.
+    fn failure(&self, at: usize, ending: Ending, ctx: &Ctx) -> (Option<String>, Failure) {
+        let task = &self.tasks[at];
+        let script = format!("{}/tasks/{}.sh", ctx.module.id, task.id);
+        let f = Failure::new(&t(&task.title), &script, ending);
+        let none = BTreeMap::new();
+        let declared = ctx.module.tasks.get(&task.id);
+        (ctx.told(declared.map_or(&none, |d| &d.errors), &f), f)
     }
 
     /// A task allowed to fail is noted and passed. Any other ends the run.
-    fn fell(&mut self, f: Failure, ctx: &mut Ctx) -> Flow {
-        let task = self.steps[self.at];
-        let said = ctx.told(&task.errors, &f);
-        if task.allow_failure {
-            crate::warn!("{}: {f}", task.title);
-            self.passed.push((t(&task.title), said, f));
-            return self.next(Mark::Broken, ctx);
+    fn ended(&mut self, at: usize, result: Result<(), Ending>, ctx: &Ctx) {
+        self.at = at + 1;
+        let Err(ending) = result else {
+            self.marks[at] = Mark::Ran;
+            return;
+        };
+        let (said, f) = self.failure(at, ending, ctx);
+        self.marks[at] = Mark::Broken;
+        if self.tasks[at].optional {
+            crate::warn!("{}: {f}", self.tasks[at].title);
+            self.passed.push((t(&self.tasks[at].title), said, f));
+        } else {
+            self.broken = Some((said, f));
         }
+    }
+
+    /// Ends the run with `f`, in the declared words or the runtime's.
+    fn fell(&mut self, said: Option<String>, f: &Failure, ctx: &mut Ctx) -> Flow {
         crate::error!("run: failed: {f}");
         // Back asks first where only this page shows the failure.
         let act = match said {
@@ -200,22 +142,20 @@ impl RunPage {
                     t("Back to the dashboard?"),
                     t("The error is dismissed. The log is kept."),
                 ];
-                Flow::Push(Box::new(MessagePage::ask(
-                    &text.join("\n\n"),
-                    false,
-                    |yes, _| if yes { Flow::Home } else { Flow::Pop },
-                )))
+                Flow::Push(Box::new(MessagePage::ask(&text.join("\n\n"), |yes, _| {
+                    if yes { Flow::Home } else { Flow::Pop }
+                })))
             }),
         };
         let said = said.unwrap_or_else(|| t("Failed"));
-        end(
-            &said,
-            true,
-            Some(&f),
-            Vec::new(),
-            vec![act.does(Does::Back)],
-            ctx,
-        )
+        let acts = vec![act.does(Does::Back)];
+        end(&said, true, Some(f), Vec::new(), acts, ctx)
+    }
+
+    /// Ends a run that never reached a task.
+    fn stillborn(&mut self, why: String, ctx: &mut Ctx) -> Flow {
+        let f = Failure::new("", &ctx.module.script(), Ending::unstarted(why));
+        self.fell(None, &f, ctx)
     }
 
     fn done(&mut self, ctx: &mut Ctx) -> Flow {
@@ -238,7 +178,7 @@ impl RunPage {
             |ctx: &mut Ctx| Flow::Push(Box::new(super::leave::LeavePage::new(ctx, false, false)));
         acts.push(Act::new(t("Continue"), leave).does(Does::Continue));
         let report = ctx.module.report.as_ref().map(|r| ctx.expand(&t(r)));
-        let facts = vec![(t("Duration"), clock(self.started.elapsed()))];
+        let facts = vec![(t("Duration"), clock(self.elapsed()))];
         end(
             &report.unwrap_or_else(|| t("Done")),
             false,
@@ -257,14 +197,13 @@ impl RunPage {
             return;
         }
         let top = if self.at >= rows {
-            (self.at + 1 - rows).min(self.steps.len().saturating_sub(rows))
+            (self.at + 1 - rows).min(self.tasks.len().saturating_sub(rows))
         } else {
             0
         };
-        for (y, (i, task)) in (area.y..).zip(self.steps.iter().enumerate().skip(top).take(rows)) {
+        for (y, (i, task)) in (area.y..).zip(self.tasks.iter().enumerate().skip(top).take(rows)) {
             let (mark, style) = match self.marks[i] {
                 Mark::Ran => (Some((s.glyphs.ok, Tone::Accent)), s.tone(Tone::Muted)),
-                Mark::Skipped => (Some((s.glyphs.skip, Tone::Muted)), s.tone(Tone::Muted)),
                 Mark::Broken => (Some((s.glyphs.fail, Tone::Error)), s.tone(Tone::Muted)),
                 Mark::Pending if i == self.at => {
                     (Some((s.spinner(), Tone::Accent)), s.bold(Tone::Normal))
@@ -317,10 +256,14 @@ impl Page for RunPage {
         String::new()
     }
 
-    /// Saves all answers first, so a task copying the file hands on exactly these.
+    /// Saves all answers first, since the script reads them from the file.
     fn opened(&mut self, ctx: &mut Ctx) -> Flow {
-        ctx.save();
-        self.step(ctx)
+        if let Err(e) = ctx.store.save() {
+            return self.stillborn(format!("{}: {e}", ctx.store.path().display()), ctx);
+        }
+        let env = ctx.env();
+        ctx.spawn(move || Data::Plan(crate::script::plan(&env)));
+        Flow::Stay
     }
 
     fn draw(&mut self, area: Rect, buf: &mut Buffer, ctx: &mut Ctx) {
@@ -339,10 +282,7 @@ impl Page for RunPage {
             buf,
             area.x,
             area.y,
-            &tf(
-                "Running · {{time}}",
-                &[("time", &clock(self.started.elapsed()))],
-            ),
+            &tf("Running · {{time}}", &[("time", &clock(self.elapsed()))]),
             area.width,
             s.bold(Tone::Normal),
         );
@@ -382,11 +322,29 @@ impl Page for RunPage {
         match event {
             Event::Line(line) => self.section.keep(line),
             Event::Drawn(line) => self.section.drawing = Some(line),
+            Event::Start(id) => {
+                self.at = self.tasks.iter().position(|t| t.id == id).unwrap_or(0);
+                self.section = Section {
+                    title: self.tasks.get(self.at).map_or(id, |task| t(&task.title)),
+                    ..Section::default()
+                };
+            }
+            Event::End(id, result) => {
+                if let Some(at) = self.tasks.iter().position(|t| t.id == id) {
+                    self.ended(at, result, ctx);
+                }
+            }
             Event::Exit(result) => {
                 self.session = None;
-                return match result {
-                    Ok(()) => self.next(Mark::Ran, ctx),
-                    Err(f) => self.fell(f, ctx),
+                return match (result, self.broken.take()) {
+                    (Ok(()), _) => self.done(ctx),
+                    (Err(_), Some((said, f))) => self.fell(said, &f, ctx),
+                    // The script's own checks, or its end by a signal.
+                    (Err(ending), None) => {
+                        let f = Failure::new("", &ctx.module.script(), ending);
+                        let said = ctx.told(&BTreeMap::new(), &f);
+                        self.fell(said, &f, ctx)
+                    }
                 };
             }
         }
@@ -394,46 +352,28 @@ impl Page for RunPage {
     }
 
     fn data(&mut self, data: Data, ctx: &mut Ctx) -> Flow {
-        let task = self.steps[self.at];
-        let (Data::Answers(answers), Some(ask)) = (data, &task.asks) else {
-            return Flow::Stay;
-        };
-        // A list that could not be read is no empty list: the task fails instead of skipping.
-        if let Some(why) = answers.failed {
-            let run = match &ask.options {
-                Options::From(shell) => shell.clone(),
-                _ => task.script.clone(),
-            };
-            let step = ctx.step(&t(&task.title), false, run);
-            return self.fell(Failure::new(&step, why), ctx);
-        }
-        if answers.options.is_empty() {
-            crate::info!("{}: nothing to choose from", task.title);
-            return self.next(Mark::Skipped, ctx);
-        }
-        Flow::Push(Box::new(QuestionPage::ask(ask, answers, ctx)))
-    }
-
-    /// Goes on where the task's question was answered. The leave page answers nothing.
-    fn resumed(&mut self, ctx: &mut Ctx) -> Flow {
-        match ctx.answered.take() {
-            None => Flow::Stay,
-            Some(true) => self.step(ctx),
-            Some(false) => {
-                crate::info!("{}: skipped", self.steps[self.at].title);
-                self.next(Mark::Skipped, ctx)
+        match data {
+            Data::Plan(Ok(tasks)) => {
+                crate::info!("run: {} tasks", tasks.len());
+                self.marks = vec![Mark::Pending; tasks.len()];
+                self.tasks = tasks;
+                self.started = Some(Instant::now());
+                self.session = ctx.work(&self.tasks, SIMULATED);
+                Flow::Stay
             }
+            Data::Plan(Err(why)) => self.stillborn(why, ctx),
+            _ => Flow::Stay,
         }
     }
 
     fn note(&self, _: &Ctx) -> Option<String> {
-        Some(tf(
-            "{{at}} of {{of}}",
-            &[
-                ("at", &(self.at + 1).min(self.steps.len())),
-                ("of", &self.steps.len()),
-            ],
-        ))
+        let of = self.tasks.len();
+        (of > 0).then(|| {
+            tf(
+                "{{at}} of {{of}}",
+                &[("at", &(self.at + 1).min(of)), ("of", &of)],
+            )
+        })
     }
 
     fn root(&self) -> bool {
@@ -450,7 +390,7 @@ impl Page for RunPage {
 
     fn stop(&mut self, ctx: &mut Ctx) -> (Option<Session>, Flow) {
         crate::warn!("run: stopped");
-        let task = self.steps.get(self.at);
+        let task = self.tasks.get(self.at);
         let facts = task.map(|task| (t("Task"), t(&task.title)));
         let back = Act::new(t("Back"), |_| Flow::Home).does(Does::Back);
         let facts = facts.into_iter().collect();

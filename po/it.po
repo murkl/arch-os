@@ -35,9 +35,6 @@ msgstr "Comando"
 msgid "Exit code"
 msgstr "Codice di uscita"
 
-msgid "Module"
-msgstr "Modulo"
-
 msgid "Answers, editable by hand."
 msgstr "Risposte, modificabili a mano."
 
@@ -707,32 +704,17 @@ msgstr "Apri una shell"
 msgid "Opens a shell in the system on the disk. Type exit to leave."
 msgstr "Apre una shell nel sistema sul disco. Digitare exit per uscire."
 
-msgid "Internet"
-msgstr "Internet"
-
-msgid "An Arch Linux live system"
-msgstr "Un sistema live di Arch Linux"
-
 msgid "Restart"
 msgstr "Riavvia"
 
 msgid "Restarts this machine."
 msgstr "Riavvia il computer."
 
-msgid "Running as root"
-msgstr "In esecuzione come root"
-
-msgid "Secure Boot off"
-msgstr "Secure Boot disattivato"
-
 msgid "Shut down"
 msgstr "Arresta"
 
 msgid "Turns this machine off."
 msgstr "Spegne il computer."
-
-msgid "Booted in UEFI mode"
-msgstr "Avviato in modalità UEFI"
 
 msgid "Connect to Wi-Fi"
 msgstr "Connettiti al Wi-Fi"
@@ -783,22 +765,24 @@ msgstr ""
 "Usare la Recovery del rilascio con cui questo sistema è stato installato."
 
 msgid ""
-"Roll back to {{ARCH_OS_RECOVERY_SNAPSHOT}}?\n"
+"Repair {{ARCH_OS_RECOVERY_DISK}}?\n"
 "\n"
-"The current system is kept as a snapshot. /home stays unchanged."
+"Snapshot: {{ARCH_OS_RECOVERY_SNAPSHOT}}\n"
+"\n"
+"Rebuild the boot files: {{ARCH_OS_RECOVERY_BOOT}}\n"
+"\n"
+"A replaced system is kept as a snapshot. /home stays unchanged."
 msgstr ""
-"Ripristinare {{ARCH_OS_RECOVERY_SNAPSHOT}}?\n"
+"Riparare {{ARCH_OS_RECOVERY_DISK}}?\n"
 "\n"
-"Il sistema attuale viene conservato come snapshot. /home resta invariato."
+"Snapshot: {{ARCH_OS_RECOVERY_SNAPSHOT}}\n"
+"\n"
+"Ricostruisci i file di avvio: {{ARCH_OS_RECOVERY_BOOT}}\n"
+"\n"
+"Un sistema sostituito viene conservato come snapshot. /home resta invariato."
 
-msgid ""
-"Rebuild kernel images, initramfs and boot entries?\n"
-"\n"
-"Required after a rollback past a kernel update."
-msgstr ""
-"Ricostruire le immagini del kernel, l'initramfs e le voci di avvio?\n"
-"\n"
-"Necessario dopo un ripristino oltre un aggiornamento del kernel."
+msgid "Kernel images, initramfs and boot entries. Required after a rollback past a kernel update."
+msgstr "Immagini del kernel, initramfs e voci di avvio. Necessario dopo un ripristino oltre un aggiornamento del kernel."
 
 msgid ""
 "Kernel image missing\n"
@@ -808,9 +792,6 @@ msgstr ""
 "Immagine del kernel mancante\n"
 "\n"
 "Ripristinare un altro snapshot."
-
-msgid "No internet connection. Connect to Wi-Fi on the dashboard or plug in a cable."
-msgstr "Nessuna connessione a Internet. Connettersi al Wi-Fi nella dashboard oppure collegare un cavo."
 
 msgid "Recovery is up to date"
 msgstr "La Recovery è aggiornata"
@@ -884,8 +865,8 @@ msgstr "Il layout della tastiera per questa sessione."
 msgid "Snapshot"
 msgstr "Snapshot"
 
-msgid "Replaces the current system."
-msgstr "Sostituisce il sistema attuale."
+msgid "Replaces the current system. None keeps it."
+msgstr "Sostituisce il sistema attuale. Con «Nessuno» resta com'è."
 
 msgid "Unlock and mount the system"
 msgstr "Sblocca e monta il sistema"

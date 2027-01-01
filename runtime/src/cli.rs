@@ -8,12 +8,7 @@ use crate::spec;
 const PROGRAM: &str = env!("CARGO_PKG_NAME");
 
 fn help() -> String {
-    let modules = spec::loaded()
-        .modules
-        .iter()
-        .map(|m| m.id.as_str())
-        .collect::<Vec<_>>()
-        .join(", ");
+    let modules = spec::MODULES.join(", ");
     format!(
         "{PROGRAM} <module> [--dry-run] [--kiosk]\n{PROGRAM} --version\n\n<module>   {modules}\n--dry-run  shows the run, starts nothing\n--kiosk    runs as the machine's only program, restarts on exit\n"
     )
@@ -40,7 +35,7 @@ fn parse(args: impl IntoIterator<Item = String>) -> Result<Ask, String> {
             "--dry-run" => dry_run = true,
             "--kiosk" => kiosk = true,
             a if a.starts_with('-') => return Err(format!("unknown argument {a}")),
-            id => match spec::loaded().module(id) {
+            id => match spec::module(id) {
                 Some(m) if module.is_none() => module = Some(m),
                 Some(_) => return Err("one module at a time".into()),
                 None => return Err(format!("no module called {id}")),
@@ -98,8 +93,7 @@ mod tests {
 
     #[test]
     fn the_command_line_opens_one_module_with_its_switches() {
-        let modules = &spec::loaded().modules;
-        let (one, other) = (modules[0].id.as_str(), modules[1].id.as_str());
+        let [one, other] = spec::MODULES;
         let Ok(Ask::Run(start)) = ask(&[one, "--dry-run"]) else {
             panic!("{one} --dry-run starts nothing");
         };

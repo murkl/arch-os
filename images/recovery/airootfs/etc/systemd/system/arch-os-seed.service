@@ -1,9 +1,0 @@
-# Hands the Recovery the answers the Installer left on the EFI partition, once
-# per boot, see arch-os-seed. build.sh adds the drop-in with BOOT_TRIES.
-[Unit]
-Description=Arch OS Recovery answers
-
-[Service]
-Type=oneshot
-RemainAfterExit=yes
-ExecStart=/usr/local/bin/arch-os-seed

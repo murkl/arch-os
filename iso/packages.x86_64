@@ -1,0 +1,62 @@
+# What Installer and Recovery call on the live system is named rather than left
+# to base.
+arch-install-scripts
+base
+btrfs-progs
+cryptsetup
+curl
+dosfstools
+efibootmgr
+gptfdisk
+iproute2
+jq
+kbd
+linux
+mkinitcpio
+mkinitcpio-archiso
+parted
+plymouth
+psmisc
+reflector
+terminus-font
+xkeyboard-config
+
+# Wi-Fi on demand: iwd starts once a card is asked for, see iwd_station in
+# runtime/lib.sh. Firmware of the default set's wireless cards, pacman.conf drops
+# the rest of those packages.
+iwd
+wireless-regdb
+linux-firmware-atheros
+linux-firmware-broadcom
+linux-firmware-intel
+linux-firmware-mediatek
+linux-firmware-realtek
+
+# CPU microcode in the initramfs, as releng loads it.
+amd-ucode
+intel-ucode
+
+# The Arch ISO's other ways online: rare Wi-Fi chips, server cards, Thunderbolt
+# docks, iPhone tethering and mobile broadband.
+linux-firmware-other
+bolt
+usbmuxd
+modemmanager
+usb_modeswitch
+
+# root's shell and an editor on the other consoles, as releng ships them.
+zsh
+grml-zsh-config
+nano
+
+# The speech boot entry: screen reader, sound and sound firmware.
+alsa-utils
+brltty
+espeakup
+livecd-sounds
+sof-firmware
+linux-firmware-cirrus
+linux-firmware-ti
+
+# An installation over SSH, as on the Arch ISO.
+openssh

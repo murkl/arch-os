@@ -33,9 +33,6 @@ msgstr ""
 msgid "Exit code"
 msgstr ""
 
-msgid "Module"
-msgstr ""
-
 msgid "Answers, editable by hand."
 msgstr ""
 
@@ -135,6 +132,9 @@ msgstr ""
 msgid "Deletes all answers and their file, then starts at the first question."
 msgstr ""
 
+msgid "Checking"
+msgstr ""
+
 msgid "Changes the language on screen and nothing else."
 msgstr ""
 
@@ -175,9 +175,6 @@ msgid "The two entries do not match."
 msgstr ""
 
 msgid "Repeat"
-msgstr ""
-
-msgid "Checking"
 msgstr ""
 
 msgid "This password was not accepted."
@@ -271,30 +268,15 @@ msgid ""
 msgstr ""
 
 msgid ""
-"SSH key not added\n"
-"\n"
-"Add one to ~/.ssh/authorized_keys after the first boot."
-msgstr ""
-
-msgid ""
 "Secure Boot keys not enrolled\n"
 "\n"
 "Clear the keys in the firmware settings, then run sudo sbctl enroll-keys -m -f."
 msgstr ""
 
-msgid "No internet connection. Plug in a cable to continue."
-msgstr ""
-
-msgid "Arch Linux live system required. Boot from the Arch OS ISO."
-msgstr ""
-
-msgid "Root privileges required. Log in as root and start again."
-msgstr ""
-
-msgid "Secure Boot enabled. Disable it in the firmware settings and start again."
-msgstr ""
-
-msgid "UEFI required. Switch the firmware to UEFI mode and start again."
+msgid ""
+"SSH key not added\n"
+"\n"
+"Add one to ~/.ssh/authorized_keys after the first boot."
 msgstr ""
 
 msgid ""
@@ -567,6 +549,36 @@ msgstr ""
 msgid "Network"
 msgstr ""
 
+msgid "Disk at risk"
+msgstr ""
+
+msgid "Open a shell"
+msgstr ""
+
+msgid "Opens a shell in the system on the disk. Type exit to leave."
+msgstr ""
+
+msgid "Restart"
+msgstr ""
+
+msgid "Restarts this machine."
+msgstr ""
+
+msgid "Shut down"
+msgstr ""
+
+msgid "Turns this machine off."
+msgstr ""
+
+msgid "Connect to Wi-Fi"
+msgstr ""
+
+msgid "Connects to a Wi-Fi network."
+msgstr ""
+
+msgid "Configuration"
+msgstr ""
+
 msgid "Rank the mirrors and refresh the keyring"
 msgstr ""
 
@@ -601,9 +613,6 @@ msgid "Set up the firewall"
 msgstr ""
 
 msgid "Set up housekeeping"
-msgstr ""
-
-msgid "Disk at risk"
 msgstr ""
 
 msgid "Enable 32-bit support"
@@ -666,49 +675,32 @@ msgstr ""
 msgid "Copy the answers and the log into the system"
 msgstr ""
 
-msgid "Open a shell"
+msgid "Arch Linux live system required. Boot from the Arch OS ISO."
 msgstr ""
 
-msgid "Opens a shell in the system on the disk. Type exit to leave."
+msgid "Root privileges required. Log in as root and start again."
 msgstr ""
 
-msgid "Internet"
+msgid "UEFI required. Switch the firmware to UEFI mode and start again."
 msgstr ""
 
-msgid "An Arch Linux live system"
+msgid "Secure Boot enabled. Disable it in the firmware settings and start again."
 msgstr ""
 
-msgid "Restart"
-msgstr ""
-
-msgid "Restarts this machine."
-msgstr ""
-
-msgid "Running as root"
-msgstr ""
-
-msgid "Secure Boot off"
-msgstr ""
-
-msgid "Shut down"
-msgstr ""
-
-msgid "Turns this machine off."
-msgstr ""
-
-msgid "Booted in UEFI mode"
-msgstr ""
-
-msgid "Connect to Wi-Fi"
-msgstr ""
-
-msgid "Connects to a Wi-Fi network."
-msgstr ""
-
-msgid "Configuration"
+msgid "No internet connection. Plug in a cable to continue."
 msgstr ""
 
 msgid "Repair now"
+msgstr ""
+
+msgid ""
+"Repair {{ARCH_OS_RECOVERY_DISK}}?\n"
+"\n"
+"Snapshot: {{ARCH_OS_RECOVERY_SNAPSHOT}}\n"
+"\n"
+"Rebuild the boot files: {{ARCH_OS_RECOVERY_BOOT}}\n"
+"\n"
+"A replaced system is kept as a snapshot. /home stays unchanged."
 msgstr ""
 
 msgid ""
@@ -736,24 +728,9 @@ msgid ""
 msgstr ""
 
 msgid ""
-"Roll back to {{ARCH_OS_RECOVERY_SNAPSHOT}}?\n"
-"\n"
-"The current system is kept as a snapshot. /home stays unchanged."
-msgstr ""
-
-msgid ""
-"Rebuild kernel images, initramfs and boot entries?\n"
-"\n"
-"Required after a rollback past a kernel update."
-msgstr ""
-
-msgid ""
 "Kernel image missing\n"
 "\n"
 "Roll back to another snapshot."
-msgstr ""
-
-msgid "No internet connection. Connect to Wi-Fi on the dashboard or plug in a cable."
 msgstr ""
 
 msgid "Recovery is up to date"
@@ -807,26 +784,29 @@ msgstr ""
 msgid "Wrong password."
 msgstr ""
 
-msgid "The keyboard layout for this session."
-msgstr ""
-
 msgid "Snapshot"
 msgstr ""
 
-msgid "Replaces the current system."
-msgstr ""
-
-msgid "Unlock and mount the system"
-msgstr ""
-
-msgid "Roll back to a snapshot"
+msgid "Replaces the current system. None keeps it."
 msgstr ""
 
 msgid "Rebuild the boot files"
+msgstr ""
+
+msgid "Kernel images, initramfs and boot entries. Required after a rollback past a kernel update."
+msgstr ""
+
+msgid "The keyboard layout for this session."
 msgstr ""
 
 msgid "Update"
 msgstr ""
 
 msgid "Checks for a Recovery update."
+msgstr ""
+
+msgid "Unlock and mount the system"
+msgstr ""
+
+msgid "Roll back to a snapshot"
 msgstr ""

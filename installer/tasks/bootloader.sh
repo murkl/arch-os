@@ -118,4 +118,4 @@ mkdir -p "${MNT}/etc/issue.d"
 cat >"${MNT}/etc/issue.d/cursor.issue" <<'EOF'
 \e[?25h
 EOF
-install -D -m 644 "$(installer_data)/watchdog.conf" "${MNT}/etc/systemd/system.conf.d/10-arch-os.conf"
+install -D -m 644 "$(installer_data)/system/watchdog.conf" "${MNT}/etc/systemd/system.conf.d/10-arch-os.conf"

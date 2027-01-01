@@ -135,7 +135,7 @@ arch-chroot "$MNT" systemctl enable gdm.service
 # A boot counts as good only once a graphical session is up. A desktop that
 # never starts falls through to the fallback entry, then the Recovery:
 # docs/REFERENCE.md#fallback
-install -D -m 755 "$(installer_data)/session-up.sh" "${MNT}/usr/local/lib/arch-os/session-up.sh"
+install -D -m 755 "$(installer_data)/system/session-up.sh" "${MNT}/usr/local/lib/arch-os/session-up.sh"
 cat >"${MNT}/etc/systemd/system/arch-os-session-up.service" <<'EOF'
 # Written by Arch OS.
 [Unit]

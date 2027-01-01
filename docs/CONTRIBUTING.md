@@ -18,8 +18,8 @@ sudo pacman -S --needed git make
 | `make run ARGS=--dry-run` | Runs without touching the machine |
 | `make lint` | Checks formatting, clippy, shellcheck and msgfmt |
 | `make pot` | Collects the texts for the translators in `po/arch-os.pot` |
-| `make test` | Checks the program, the modules and the translations |
-| `make build` | Builds the program with the modules and `po/` embedded |
+| `make test` | Checks the program, both modules and the translations |
+| `make build` | Builds the program |
 | `make package` | Builds the program, then the Recovery image and the ISO in `dist/` |
 | `make clean` | Removes every build output |
 
@@ -29,41 +29,39 @@ sudo pacman -S --needed git make
 
 | Path | Holds |
 | --- | --- |
-| **[installer](../installer)** | Packages, tasks, questions |
-| **[recovery](../recovery)** | Repair |
+| **[installer](../installer)** | Module: questions, packages, tasks |
+| **[recovery](../recovery)** | Module: questions, repair, tasks |
+| **[runtime](../runtime)** | The program in Rust with both modules and `po/` embedded, and `lib.sh`, the functions both modules share |
 | **[po](../po)** | Texts for the translators and the translations |
-| **[runtime](../runtime)** | The interface in Rust, with the modules and `po/` embedded |
-| **[images](../images)** | ISO and Recovery image. **[➜ Images](#images)** |
+| **[iso](../iso)**, **[recovery/image](../recovery/image)** | ISO and Recovery image. **[➜ Images](#images)** |
 
-`installer/` and `recovery/` are modules, each with its declaration in `installer.yaml` and its functions in `installer.sh`, named after the folder: `arch-os installer` opens it and writes `installer.conf` and `installer.log` in the start directory. Its work is one script `tasks/<id>.sh` per task, and `data/` holds the longer files they copy.
+`arch-os installer` and `arch-os recovery` open a module of the same program. Each writes its answers and log in the start directory, such as `installer.conf` and `installer.log`.
 
 ### Extending
 
 | Addition | How |
 | --- | --- |
-| Option | Add a row under `settings:`, its list or suggestion as a function in the module's script. Give dependent tasks `when:`, in the Installer also name it in `check_answers` and `tasks` of `installer.sh` |
-| Task | Add an entry under `tasks:`, at its place in the run, and `tasks/<id>.sh`, in the Installer also a line in `tasks` of `installer.sh`. **[➜ Scripts](#scripts)** |
-| Check or row | Add an entry under `actions:` with its function in the module's script and name it under the module's `requires:` or `dashboard:`. Name an action of both modules in both |
-| Profile | Add an entry under `presets:` |
+| Option | Add a row under `settings:` of the module's yaml, its list or suggestion as a function in the module's script. Name it in `check_answers` and `tasks` there |
+| Task | Add `<module>/tasks/<id>.sh` and a line in `tasks` of the module's script, at its place in the run. **[➜ Scripts](#scripts)** |
+| Dashboard row | Add an entry under `actions:` of the module's yaml with its function in the script and name it under `dashboard:` |
+| Profile | Add an entry under `presets:` of `installer.yaml` |
 | Language | **[➜ Adding a Language](#adding-a-language)** |
 
 ## Modules
 
-`installer.yaml` and `recovery.yaml` declare the pages and the order of the work. A key that runs shell code names a function of the module's script as `name()`. A missing function, task script, action or variable is refused at startup.
+`<module>.yaml` declares the questions and the pages, `<module>.sh` the order of the work. A key that runs shell code names a function of that script or of `runtime/lib.sh` as `name()`. A missing function, action or variable is refused at startup.
 
 | Key | Description |
 | --- | --- |
 | `title` | **Required.** Name in the path |
 | `start` | **Required.** Title of the row that starts the work |
-| `requires` | Actions that must say yes before anything else. Skipped on a dry run |
 | `presets` | Profiles, offered while there are no answers. Each has `title` and `description` and fills in `values` |
 | `settings` | Questions under their dashboard headings. **[➜ Settings](#settings)** |
-| `derived` | Variables read off the machine by a function, never asked or stored |
 | `dashboard` | **Required.** Rows in order: `start`, `settings`, `reset` or an action |
 | `confirm` | Question before the work, opening on No |
-| `tasks` | The work in run order. **[➜ Tasks](#tasks)** |
+| `tasks` | Texts for the tasks of the script. **[➜ Tasks](#tasks)** |
 | `report` | Headline of a finished run |
-| `errors` | Text for each status its scripts stop with. **[➜ Errors](#errors)** |
+| `errors` | Text for each status every task may stop with. **[➜ Errors](#errors)** |
 | `actions` | Work outside the run. **[➜ Actions](#actions)** |
 
 The first paragraph of `confirm`, `report` and `errors` is the headline. `{{VAR}}` in them is filled from the answers.
@@ -79,7 +77,9 @@ A setting is one question and one environment variable. Settings are asked in fi
 | `title` | **Required.** The question and its dashboard row |
 | `description` | Purpose of the value |
 | `when` | `VAR == value` or `VAR != value`, several joined by `and` |
-| `first` | Asked right after the language, before `requires` |
+| `first` | Asked right after the language |
+| `transient` | Asked before every run, never stored |
+| `requires` | Functions that must say yes for it to be asked before a run or an action |
 | `optional` | An empty answer counts |
 | `options` | A list, or a function printing one per line. `value<TAB>label` stores the value and shows the label |
 | `filter` | Filter box: `collapsed` behind `f`, or `open` |
@@ -87,25 +87,22 @@ A setting is one question and one environment variable. Settings are asked in fi
 | `prefill` | Function printing a suggestion. Still asked |
 | `pattern` | Regular expression the answer must match |
 | `error` | Message for a wrong answer |
-| `check` | Function testing a `password` before it is accepted |
 | `apply` | Function applying the answer to this machine |
+| `check` | Function testing a password before it is accepted |
 
 - A condition on a setting that is not asked never holds, so it names only the nearest one
-- A password is asked right before the run and never stored
+- A password is always transient
+- A transient list that cannot be read ends the start with the text of its status. **[➜ Errors](#errors)**
 - `none` shows as None in a list and as — on the dashboard
 
 ### Tasks
 
 | Key | Description |
 | --- | --- |
-| `title` | **Required.** Its row in the run |
-| `when` | Conditions as for a setting. Left out where one does not hold |
-| `asks` | A setting the run pauses for. An empty list skips the task |
-| `confirm` | Yes or no before it runs, opening on No. No skips it |
-| `yes-after` | Earlier tasks: where one of them ran, `confirm` opens on Yes |
-| `allow-failure` | Its failure does not stop the run and shows behind **Failed optional tasks** |
 | `errors` | Text for each status its script stops with |
 | `texts` | `NAME: text` pairs its script gets as variables, translated |
+
+`tasks` in the script holds the run, one line with ID and title per task: `task` stops the run on a failure, `optional` goes on and shows it behind **Failed optional tasks**. Conditions are an `if` around them.
 
 ### Actions
 
@@ -116,19 +113,19 @@ A setting is one question and one environment variable. Settings are asked in fi
 | `group` | Dashboard heading of its row |
 | `requires` | Functions that must say yes before its row appears |
 | `inputs` | Settings asked before it runs, never stored |
-| `confirm` | Yes or no after the inputs, opening on No |
+| `confirm` | Question before it runs, opening on No |
 | `run` | **Required.** The function doing the work. Exit 0 is yes |
 | `tty` | The function gets the terminal itself |
-| `error` | Meaning of a no |
+| `report` | Headline after success |
+| `error` | Headline of any other failure, instead of **Failed** |
 | `errors` | Text for each status its function stops with |
-| `report` | Its page after running |
 | `on-failure` | Actions opened on a no, the first one available |
 
 `restart` and `shutdown` are the rows on the way out, `chroot` the row under a finished run.
 
-## Scripts
+### Scripts
 
-Tasks and actions are bash with the module's script loaded and an `ERR` trap: no shebang, no `set -e`, no error handling. Every answer is a variable, plus:
+Tasks and actions are bash with the module's script and `runtime/lib.sh` loaded and an `ERR` trap: no shebang, no `set -e`, no error handling. Every answer is a variable, plus:
 
 | Variable | Description |
 | --- | --- |
@@ -144,35 +141,32 @@ Tasks and actions are bash with the module's script loaded and an `ERR` trap: no
 - A shell builtin such as `command` cannot run through `arch-chroot`, `test -x` finds a program instead
 - No prompt without `tty`. All output goes to the log
 - A password goes through stdin, never onto a command line
-- `installer.sh` and `recovery.sh` define functions and constants and compute nothing while loading
-- What both modules need stands in both, word for word. `make test` compares the copies
-- The run in `installer.yaml` and in `installer.sh` is the same. `make test` compares them
+- Loaded by the interface, the script only defines functions and constants
+- A file goes into the drop-in directory of its program where one exists
+- A short file is a heredoc in its task. A script or a long file lies in `installer/data/` and is copied with `install`: `data/shell/` and `data/editor/` go into the homes, `data/recovery/` and `data/system/` into the rest of the system. The modules themselves read the tables `data/languages` and `data/countries`
 
 ### By Hand
 
-`installer.sh` runs without the program, on the answers of an `installer.conf` in the start directory.
+Each script runs without the program, on the answers of its `<module>.conf` in the start directory. Missing passwords are asked.
 
 | Command | Does |
 | --- | --- |
-| `installer.sh` | Installs Arch OS, asks for passwords missing in `ARCH_OS_PASSWORD` and `ARCH_OS_DISK_PASSWORD` |
-| `installer.sh --plan` | Prints the tasks of the run, starts nothing |
-| `installer.sh --task <id>` | Runs one task |
-
-### Files
-
-- A file goes into the drop-in directory of its program where one exists
-- A short file is a heredoc in its task. A script or a long file lies in `data/` and is copied with `install`
-- `boot_entries` and `boot_preset` write the boot files, in both modules
+| `installer.sh` | Installs Arch OS. Passwords: `ARCH_OS_PASSWORD`, `ARCH_OS_DISK_PASSWORD` |
+| `recovery.sh` | Repairs the system. Password: `ARCH_OS_RECOVERY_PASSWORD`. Needs `ARCH_OS_RECOVERY_SNAPSHOT`, a path like `@snapshots/2/snapshot` or `none`, and `ARCH_OS_RECOVERY_BOOT`, `true` or `false` |
+| `<module>.sh --plan` | Prints the tasks of the run, starts nothing |
+| `<module>.sh --task <id>` | Runs one task |
 
 ### Errors
 
-A script stops on an expected problem with `exit` and a status worded under `errors:`. The task's own text wins over the module's. Every other failure shows task, script, line, command and output under the headline **Failed**.
+A script stops on an expected problem with `exit` and a status worded under `errors:`. The task's own text wins over the general one. Every other failure shows task, script, line, command and output under the headline **Failed**.
 
 | Status | Meaning |
 | --- | --- |
 | `3` | No internet |
 | `4` | GitHub unreachable |
 | `5` | AUR unreachable |
+| `6` | No Arch OS on the disk |
+| `7` | Subvolumes of another release |
 | `10` to `125` | Defined by the task or action that uses it |
 
 ### Dry Run
@@ -203,21 +197,24 @@ Enter the code under `Language`, translate every `msgstr` and open a pull reques
 
 ## Images
 
-`images/build.sh` builds the Recovery image from Arch's `baseline` profile, then the ISO from `releng`, around the built program. Images carry the version the program reports. The ISO label is `ARCH_OS_` and that version, such as `ARCH_OS_2_1_0`.
+`make package` builds the Recovery image, then the ISO, which carries the program and that image. Each folder is a complete **[archiso profile](https://gitlab.archlinux.org/archlinux/archiso/-/blob/master/docs/README.profile.rst)**. Images carry the version the program reports. The ISO label is `ARCH_OS_` and that version, such as `ARCH_OS_2_1_0`.
 
-| Path | Does |
+| Path | Holds |
 | --- | --- |
-| `images/build.sh <arch-os> <dist-dir>` | Builds the Recovery image, then the ISO |
-| `images/iso/` | Starts the program and shows the boot message on both images, holds their `pacman.conf` and the ISO packages beyond the Recovery's |
-| `images/recovery/` | Adds packages, kiosk and its own boot message to baseline for the Recovery |
+| `iso/` | The ISO, based on archiso's `releng` |
+| `recovery/image/` | The Recovery image, based on archiso's `baseline` |
+| `packages.x86_64`, `pacman.conf` | Packages, and which of their files stay out |
+| `airootfs/` | Files, lying as `/` in the image |
+| `profiledef.sh` | Name, compression and file permissions |
+| `iso/efiboot/`, `recovery/image/cmdline` | Boot menu and kernel parameters |
 
-- The boot splash is **[plymouth-theme-arch-os](https://github.com/murkl/plymouth-theme-arch-os)** at `PLYMOUTH_THEME_REF` in `build.sh`. `PLYMOUTH_THEME_SRC=<folder>` builds with a local one
-- A patch of the stock profiles fails the build where it finds nothing to patch
-- The build fails where the Recovery outgrows its partition or a file reaches GitHub's 2 GiB limit
+- Starter, boot message hook, `awake.conf` and console palette stand in both folders. Change both
+- The boot splash is **[plymouth-theme-arch-os](https://github.com/murkl/plymouth-theme-arch-os)** at `PLYMOUTH_THEME_REF` in the `Makefile`. `make package PLYMOUTH_THEME_SRC=<folder>` builds with a local one
+- The build checks nothing. Boot and install the images in a virtual machine
 
 ### Console
 
-Both images draw on the firmware framebuffer (`nomodeset`), with the console in Nord from the first frame. The interface uses color slots, filled with Nord by the palette in `build.sh`. **[➜ Nord](https://www.nordtheme.com)**
+Both images draw on the firmware framebuffer (`nomodeset`), with the console in Nord from the first frame. The interface uses color slots, filled with Nord by `vt.default_*` in the kernel parameters. **[➜ Nord](https://www.nordtheme.com)**
 
 | Slot | Role | Nord |
 | --- | --- | --- |
@@ -263,7 +260,7 @@ The title is the one line `main` keeps and the release notes list. It follows **
 | `fix: the Recovery finds a kernel on a separate /boot` | 2.0.0 → 2.0.1 |
 | `perf: faster mirror ranking` | 2.0.0 → 2.0.1 |
 | `feat: join a wireless network before the first download` | 2.0.0 → 2.1.0 |
-| `feat!: one answer file per module` | 2.0.0 → 3.0.0 |
+| `feat!: one answer file per program` | 2.0.0 → 3.0.0 |
 | `docs:` `refactor:` `test:` `build:` `ci:` `chore:` | None |
 
 - A short phrase for someone who installs or repairs a machine

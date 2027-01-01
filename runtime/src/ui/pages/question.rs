@@ -1,11 +1,13 @@
 //! Question page: a list for a setting with options, else a text box, with the description above
-//! and the error below. Shared by the opening, the dashboard, actions and runs.
+//! and the error below. Shared by the opening, the dashboard and actions.
 
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 
 use super::Then;
+use super::message::{Act, MessagePage};
 use crate::i18n::t;
+use crate::script::{Ending, Failure};
 use crate::spec::{self, Filter, Kind, Options, Setting};
 use crate::store::label;
 use crate::ui::draw::{paragraph, put, wrap};
@@ -18,12 +20,12 @@ use crate::ui::{Ctx, Data, Does, Flow, Key, Page, Tone};
 pub struct Answers {
     pub options: Vec<(String, String)>,
     pub prefill: String,
-    /// Why the options could not be read, which an empty list does not tell.
-    pub failed: Option<String>,
+    /// How reading the options failed, which an empty list does not tell.
+    pub failed: Option<Ending>,
 }
 
-/// Reader for the page's background job and for a run before it asks.
-pub fn answers(s: &'static Setting, ctx: &Ctx) -> impl FnOnce() -> Answers + Send + 'static {
+/// Reader for the page's background job.
+fn answers(s: &'static Setting, ctx: &Ctx) -> impl FnOnce() -> Answers + Send + 'static {
     let env = ctx.env();
     let name = &s.name;
     move || {
@@ -42,7 +44,7 @@ pub fn answers(s: &'static Setting, ctx: &Ctx) -> impl FnOnce() -> Answers + Sen
                     })
                     .collect(),
                 Err(e) => {
-                    crate::warn!("options for {name}: {e}");
+                    crate::warn!("options for {name}: {}", e.stderr);
                     failed = Some(e);
                     Vec::new()
                 }
@@ -74,8 +76,6 @@ enum Choice {
 
 pub struct QuestionPage {
     setting: &'static Setting,
-    /// Asked by a run: never checked or saved, and leaving it stops the run.
-    asked: bool,
     then: Then,
     list: Option<List<Choice>>,
     input: Option<Input>,
@@ -88,7 +88,6 @@ impl QuestionPage {
     pub fn setting(setting: &'static Setting, then: Then) -> QuestionPage {
         QuestionPage {
             setting,
-            asked: false,
             then,
             list: None,
             input: None,
@@ -97,31 +96,24 @@ impl QuestionPage {
         }
     }
 
-    /// A run's question, with its answers already read.
-    pub fn ask(setting: &'static Setting, answers: Answers, ctx: &Ctx) -> QuestionPage {
-        let mut page = QuestionPage::setting(setting, Then::Pop);
-        page.asked = true;
-        page.arrange(answers, ctx);
-        page
-    }
-
     /// A list on the current answer or the suggestion, or a text box holding it.
     fn arrange(&mut self, answers: Answers, ctx: &Ctx) {
         let s = self.setting;
         let mut current = ctx.store.get(&s.name).to_string();
-        if !self.asked {
-            // An invalid answer is why the question is asked again, so the error shows at once. A
-            // list then opens on its suggestion, a box keeps its text. Options that could not be
-            // read say why, instead of leaving a box that looks intended.
-            let turned = (!current.is_empty())
-                .then(|| ctx.store.invalid(s, &current))
-                .flatten();
-            if let Some(why) = turned.as_ref().or(answers.failed.as_ref()) {
-                self.problem = Some(why.clone());
-            }
-            if current.is_empty() || (turned.is_some() && !answers.options.is_empty()) {
-                current = answers.prefill.clone();
-            }
+        // An invalid answer is why the question is asked again, so the error shows at once. A list
+        // then opens on its suggestion, a box keeps its text. Options that could not be read say
+        // why, instead of leaving a box that looks intended.
+        let turned = (!current.is_empty())
+            .then(|| ctx.store.invalid(s, &current))
+            .flatten();
+        if let Some(why) = turned
+            .as_ref()
+            .or(answers.failed.as_ref().map(|e| &e.stderr))
+        {
+            self.problem = Some(why.clone());
+        }
+        if current.is_empty() || (turned.is_some() && !answers.options.is_empty()) {
+            current = answers.prefill.clone();
         }
         if answers.options.is_empty() {
             let mut input = Input::new(&t(&s.title));
@@ -153,25 +145,32 @@ impl QuestionPage {
         self.list = Some(list);
     }
 
+    /// The end of a start whose next question has no answers to offer.
+    fn unasked(&self, ending: Ending, ctx: &mut Ctx) -> Flow {
+        let title = t(&self.setting.title);
+        let f = Failure::new("", &ctx.module.script(), ending);
+        let said = ctx.told(&Default::default(), &f);
+        ctx.store.forget();
+        Flow::Replace(Box::new(MessagePage::result(
+            title,
+            &said.unwrap_or_else(|| t("Failed")),
+            Some(&f),
+            Vec::new(),
+            vec![Act::new(t("Back"), |_| Flow::Home).does(Does::Back)],
+        )))
+    }
+
     fn commit(&mut self, value: String, ctx: &mut Ctx) -> Flow {
         let s = self.setting;
-        if !self.asked
-            && let Some(why) = ctx.store.invalid(s, &value)
-        {
+        if let Some(why) = ctx.store.invalid(s, &value) {
             self.problem = Some(why);
             return Flow::Stay;
         }
         ctx.store.set(&s.name, &value);
         crate::info!("{}: {value}", s.name);
-        if self.asked {
-            // An empty answer picks nothing to do.
-            ctx.answered = Some(!value.is_empty());
-        } else {
-            // Applied before the next page, as the console keymap must hold for the next key.
-            let _ = ctx.apply(s);
-            ctx.save();
-            ctx.resolve();
-        }
+        // Applied before the next page, as the console keymap must hold for the next key.
+        let _ = ctx.apply(s);
+        ctx.save();
         super::after(&self.then, ctx)
     }
 }
@@ -182,10 +181,8 @@ impl Page for QuestionPage {
     }
 
     fn opened(&mut self, ctx: &mut Ctx) -> Flow {
-        if !self.asked {
-            let answers = answers(self.setting, ctx);
-            ctx.spawn(move || Data::Answers(answers()));
-        }
+        let answers = answers(self.setting, ctx);
+        ctx.spawn(move || Data::Answers(answers()));
         Flow::Stay
     }
 
@@ -230,13 +227,11 @@ impl Page for QuestionPage {
     }
 
     fn hints(&self, _: &Ctx) -> Vec<(&'static str, Does)> {
-        // Esc leaves the question, which during a run opens the way out that stops it.
-        let leave = if self.holds() { Does::Stop } else { Does::Back };
         if self.input.is_some() {
             let esc = if self.list.is_some() {
                 Does::Return
             } else {
-                leave
+                Does::Back
             };
             return vec![("⏎", Does::Use), ("esc", esc)];
         }
@@ -246,14 +241,14 @@ impl Page for QuestionPage {
             h.push((
                 "esc",
                 if self.setting.filter() == Filter::Open {
-                    leave
+                    Does::Back
                 } else {
                     Does::CloseFilter
                 },
             ));
         } else {
             h.push(("f", Does::Filter));
-            h.push(("esc", leave));
+            h.push(("esc", Does::Back));
         }
         h
     }
@@ -306,8 +301,22 @@ impl Page for QuestionPage {
     }
 
     fn data(&mut self, data: Data, ctx: &mut Ctx) -> Flow {
-        if let Data::Answers(answers) = data {
-            self.arrange(answers, ctx);
+        let Data::Answers(mut answers) = data else {
+            return Flow::Stay;
+        };
+        if !self.setting.kept()
+            && let Some(ending) = answers.failed.take()
+        {
+            return self.unasked(ending, ctx);
+        }
+        self.arrange(answers, ctx);
+        Flow::Stay
+    }
+
+    /// Asked again, so an answer of this run no longer counts when the person goes further back.
+    fn resumed(&mut self, ctx: &mut Ctx) -> Flow {
+        if !self.setting.kept() {
+            ctx.store.set(&self.setting.name, "");
         }
         Flow::Stay
     }
@@ -318,10 +327,6 @@ impl Page for QuestionPage {
 
     fn animating(&self, _: &Ctx) -> bool {
         self.list.is_none() && self.input.is_none()
-    }
-
-    fn holds(&self) -> bool {
-        self.asked
     }
 
     fn note(&self, ctx: &Ctx) -> Option<String> {

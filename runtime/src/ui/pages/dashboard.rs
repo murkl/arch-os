@@ -1,4 +1,4 @@
-//! Dashboard: start row, answers under their headings, actions and reset, in module order.
+//! Dashboard: start row, answers under their headings, actions and reset, in declared order.
 //! Every row opens a page.
 
 use crate::spec::{Action, Entry, Setting};
@@ -132,7 +132,7 @@ fn reset() -> Flow {
         ctx.wizard = 0;
         super::next(ctx).in_place()
     };
-    Flow::Push(Box::new(MessagePage::ask(&text.join("\n\n"), false, go)))
+    Flow::Push(Box::new(MessagePage::ask(&text.join("\n\n"), go)))
 }
 
 impl Page for DashboardPage {

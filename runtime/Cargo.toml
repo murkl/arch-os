@@ -11,7 +11,7 @@ jiff = "1.0"
 libc = "0.2"
 ratatui = { version = "0.30.2", default-features = false, features = ["crossterm"] }
 regex-lite = "0.1"
-rustix = { version = "1.1.5", features = ["pipe", "process", "termios"] }
+rustix = { version = "1.1.5", features = ["event", "pipe", "process", "termios"] }
 serde = { version = "1", features = ["derive"] }
 serde-saphyr = "2.0.0"
 signal-hook = { version = "0.3.18", default-features = false, features = ["iterator"] }

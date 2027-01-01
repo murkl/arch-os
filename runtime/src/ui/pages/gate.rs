@@ -1,5 +1,5 @@
-//! Requirements gate: checks in order and stops on the first failure, rechecking every few
-//! seconds. Enter opens that action's fallback.
+//! Gate before the questions and the run: what the script demands of this machine, checked
+//! again every few seconds. Without internet, enter opens the action that connects.
 
 use std::time::{Duration, Instant};
 
@@ -7,7 +7,7 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 
 use crate::i18n::t;
-use crate::spec::Action;
+use crate::spec::{Action, CONNECT, OFFLINE};
 use crate::ui::draw::{paragraph, put, waiting};
 use crate::ui::pages::Then;
 use crate::ui::{Ctx, Data, Does, Flow, Key, Nav, Page, Tone};
@@ -17,32 +17,34 @@ use crate::ui::{Ctx, Data, Does, Flow, Key, Nav, Page, Tone};
 const EVERY: Duration = Duration::from_secs(5);
 
 pub struct GatePage {
-    at: usize,
-    /// The current check failed, with its fallback where this machine has one.
-    refused: Option<Option<&'static Action>>,
+    refused: Option<No>,
     checking: bool,
     /// Current round. Results of an older one are ignored.
     round: u64,
     asked: Instant,
-    /// The fallback opened by itself once. Reopening it on every return would make the gate
+    /// The way to connect opened by itself once. Reopening it on every return would make the gate
     /// unreachable.
     opened: bool,
     /// The chain that opened the gate and goes on behind it.
     then: Then,
 }
 
+/// The machine's no in the script's words, and the action this machine connects with where
+/// internet is what it lacks.
+struct No {
+    why: String,
+    connect: Option<&'static Action>,
+}
+
 pub struct Said {
     round: u64,
-    /// On a no the check's own words for the log, the page shows the module's, and the fallback
-    /// this machine has.
-    no: Option<(String, Option<&'static Action>)>,
+    no: Option<No>,
 }
 
 impl GatePage {
     pub fn new(then: Then) -> GatePage {
         GatePage {
             then,
-            at: 0,
             refused: None,
             checking: false,
             round: 0,
@@ -51,25 +53,24 @@ impl GatePage {
         }
     }
 
-    fn action(&self, ctx: &Ctx) -> &'static Action {
-        ctx.module.named(&ctx.module.requires)[self.at]
+    fn connect(&self) -> Option<&'static Action> {
+        self.refused.as_ref().and_then(|no| no.connect)
     }
 
-    /// Starts a new round for the current check and its fallback's availability.
+    /// Starts a new round.
     fn check(&mut self, ctx: &mut Ctx) {
         self.round += 1;
         self.checking = true;
         self.asked = Instant::now();
         let round = self.round;
-        let action = self.action(ctx);
         let env = ctx.env();
-        let fallback = super::action::fallback(action, ctx);
+        let connect = super::action::first(&CONNECT, ctx);
         ctx.spawn(move || {
-            let no = crate::script::guard(&action.run, &env).err();
-            Data::Said(Said {
-                round,
-                no: no.map(|why| (why, fallback())),
-            })
+            let no = crate::script::refused(&env).map(|(status, why)| No {
+                why,
+                connect: (status == OFFLINE).then(connect).flatten(),
+            });
+            Data::Said(Said { round, no })
         });
     }
 }
@@ -86,12 +87,10 @@ impl Page for GatePage {
 
     fn draw(&mut self, area: Rect, buf: &mut Buffer, ctx: &mut Ctx) {
         let s = ctx.style;
-        let action = self.action(ctx);
-        let Some(fallback) = &self.refused else {
-            waiting(buf, area, &t(&action.title), ctx);
+        let Some(no) = &self.refused else {
+            waiting(buf, area, &t("Checking"), ctx);
             return;
         };
-        let why = ctx.expand(&t(action.error.as_deref().unwrap_or_default()));
         put(buf, area.x, area.y, s.glyphs.fail, 1, s.tone(Tone::Error));
         let text = Rect::new(
             area.x + 2,
@@ -99,30 +98,39 @@ impl Page for GatePage {
             area.width.saturating_sub(2),
             area.height,
         );
-        let y = paragraph(buf, text, area.y, &why, s.bold(Tone::Normal));
-        if let Some(fb) = fallback {
-            paragraph(buf, text, y + 1, &t(&fb.description), s.tone(Tone::Muted));
+        let y = paragraph(buf, text, area.y, &t(&no.why), s.bold(Tone::Normal));
+        if let Some(action) = no.connect {
+            paragraph(
+                buf,
+                text,
+                y + 1,
+                &t(&action.description),
+                s.tone(Tone::Muted),
+            );
         }
     }
 
     fn hints(&self, _: &Ctx) -> Vec<(&'static str, Does)> {
-        match &self.refused {
-            None => vec![("esc", Does::Back)],
-            Some(Some(_)) => vec![("⏎", Does::Open), ("r", Does::Reload), ("esc", Does::Back)],
-            Some(None) => vec![("r", Does::Reload), ("esc", Does::Back)],
+        let mut hints = vec![("esc", Does::Back)];
+        if self.refused.is_some() {
+            hints.insert(0, ("r", Does::Reload));
         }
+        if self.connect().is_some() {
+            hints.insert(0, ("⏎", Does::Open));
+        }
+        hints
     }
 
     fn key(&mut self, key: Key, ctx: &mut Ctx) -> Flow {
-        let Some(fallback) = self.refused else {
+        if self.refused.is_none() {
             return match key {
                 Key::Esc | Key::Ctrl('c') => Flow::Ignored,
                 _ => Flow::Stay,
             };
-        };
+        }
         match key.nav(false) {
-            Some(Nav::Open) => match fallback {
-                Some(fallback) => super::action::open(ctx, fallback),
+            Some(Nav::Open) => match self.connect() {
+                Some(action) => super::action::open(ctx, action),
                 None => Flow::Stay,
             },
             Some(Nav::Back | Nav::Quit) => Flow::Ignored,
@@ -142,26 +150,18 @@ impl Page for GatePage {
             return Flow::Stay;
         }
         self.checking = false;
-        let Some((why, fallback)) = said.no else {
-            self.refused = None;
-            self.opened = false;
-            if self.at + 1 < ctx.module.requires.len() {
-                self.at += 1;
-                self.check(ctx);
-                return Flow::Stay;
-            }
+        self.refused = said.no;
+        let Some(no) = &self.refused else {
             ctx.gated = true;
             return super::after(&self.then, ctx).in_place();
         };
-        crate::info!("{} said no: {why}", self.action(ctx).id);
-        self.refused = Some(fallback);
-        // A fallback with questions opens at once. One that would run waits for enter as consent.
-        if let Some(fb) = fallback
+        crate::info!("machine refused: {}", no.why);
+        // A choice of networks opens at once.
+        if let Some(action) = no.connect
             && !self.opened
-            && !fb.inputs.is_empty()
         {
             self.opened = true;
-            return super::action::open(ctx, fb);
+            return super::action::open(ctx, action);
         }
         Flow::Stay
     }

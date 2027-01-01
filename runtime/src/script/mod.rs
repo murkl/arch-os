@@ -1,13 +1,12 @@
-//! The only place that starts processes. All work is shell, given the answers as variables and
-//! read back as exit status or stdout.
+//! The only place that starts processes. All work is the open module's script, given the answers
+//! as variables and read back as exit status, stdout and the events it reports.
 //!
-//! The embedded product is written out once per process, readable by this user only. Every
-//! script runs from there with the functions of its module sourced first.
+//! The embedded product is written out once per process, readable by this user only.
 
 mod handover;
 mod session;
 
-pub use session::{Event, Session};
+pub use session::{Ending, Event, Session};
 
 use std::os::unix::fs::DirBuilderExt;
 use std::os::unix::process::CommandExt;
@@ -17,16 +16,15 @@ use std::sync::OnceLock;
 
 use crate::i18n::t;
 use crate::spec::{self, Shell};
-use crate::store::quote;
 
 static DIR: OnceLock<Result<PathBuf, String>> = OnceLock::new();
 
-/// Product path of the open module's functions.
-static LIB: OnceLock<String> = OnceLock::new();
+/// Product path of the open module's script.
+static SCRIPT: OnceLock<String> = OnceLock::new();
 
-/// Opens the one module of this process, whose functions every script gets.
+/// Opens the one module of this process.
 pub fn open(module: &spec::Module) {
-    LIB.get_or_init(|| module.script());
+    SCRIPT.get_or_init(|| module.script());
 }
 
 /// The product on disk: `$XDG_RUNTIME_DIR/<program>-<pid>`, or under the temp dir.
@@ -95,90 +93,39 @@ fn path(rel: &str) -> Result<PathBuf, String> {
     Ok(dir()?.join(rel))
 }
 
-/// The open module's functions on disk.
-fn lib() -> Result<String, String> {
-    let rel = LIB.get().ok_or("no module is open")?;
-    Ok(path(rel)?.display().to_string())
-}
+/// Calls a function of the script, sourced first. A non-zero status is an answer.
+const CALL: &str = "source \"$1\" && \"$2\"";
 
-/// A declared shell as one shell expression.
-fn piece(shell: &Shell) -> Result<String, String> {
-    Ok(match shell {
-        Shell::Call(name) => name.clone(),
-        Shell::File(rel) => format!("source {}", quote(&path(rel)?.display().to_string())),
-    })
-}
+/// Calls it as a task of its own, which reports where it failed.
+const ACT: &str = "source \"$1\" && run_action \"$2\"";
 
-/// A snippet, such as an option list or a suggestion. The functions are sourced first, so a fault
-/// in them is not blamed on the script. No trap, a non-zero status is an answer.
-const SNIPPET: &str = "[ -z \"$2\" ] || source \"$2\" || exit $?\neval \"$1\"";
-
-/// A yes or no check, wrapped in a function so `return 0` means yes.
-const GUARD: &str =
-    "[ -z \"$2\" ] || source \"$2\" || exit $?\neval \"rt_guard() {\n$1\n}\"\nrt_guard\nexit $?";
-
-/// A step under the ERR trap, which reports code, file, line, command and function on fd 3. `$3`
-/// is the file of the step's own lines: the task script, or the module's for a function. A failure
-/// in a helper reports the calling script's file and line.
-/// - `-e` stays off, since `source` returns the status of a benign last line
-/// - `exit` leaves no report, which tells a chosen status from a failed command
-/// - The DEBUG trap records the step's last own line for a status without a failing command
-/// - Inside `$(…)` or `( … )` the trap ends only the subshell and the enclosing command decides,
-///   a report from there would count as the step's own
-/// - The command is flattened to one line, here-documents and tabs included, or the report
-///   splits
-const STEP: &str = concat!(
-    "set -Eo pipefail -T\n",
-    "[ -z \"$2\" ] || source \"$2\" || exit $?\n",
-    "rt_lib=$2 rt_home=$3\n",
-    "rt_failed() {\n",
-    "  [ \"$BASH_SUBSHELL\" -eq 0 ] || exit \"$1\"\n",
-    "  local f=1 line=$2 fn=\"\" cmd=$3\n",
-    "  cmd=${cmd//[$'\\n\\t']/ }\n",
-    "  while [ \"${BASH_SOURCE[f]}\" = \"$rt_lib\" ] && [ -n \"${BASH_SOURCE[f + 1]:-}\" ]; do line=${BASH_LINENO[f]}; f=$((f + 1)); done\n",
-    "  [ -n \"${BASH_SOURCE[f]}\" ] || return 0\n",
-    "  [ \"${BASH_SOURCE[f]}\" != \"$rt_lib\" ] || fn=${FUNCNAME[f]}\n",
-    "  printf \"fail\\t%d\\t%s\\t%d\\t%s\\t%s\\n\" \"$1\" \"${BASH_SOURCE[f]}\" \"$line\" \"$cmd\" \"$fn\" >&3\n",
-    "  exit \"$1\"\n",
-    "}\n",
-    "trap 'rt_failed $? \"$LINENO\" \"$BASH_COMMAND\"' ERR\n",
-    "trap '[ \"${BASH_SOURCE[0]}\" = \"$rt_home\" ] && { rt_line=$LINENO; rt_cmd=$BASH_COMMAND; rt_fn=${FUNCNAME[0]}; }; :' DEBUG\n",
-    "eval \"$1\"\n",
-    "c=$?\n",
-    "[ \"$rt_home\" = \"$rt_lib\" ] || rt_fn=\"\"\n",
-    "rt_cmd=${rt_cmd//[$'\\n\\t']/ }\n",
-    "[ \"$c\" -eq 0 ] || printf \"fail\\t%d\\t%s\\t%d\\t%s\\t%s\\n\" \"$c\" \"$rt_home\" \"${rt_line:-0}\" \"$rt_cmd\" \"${rt_fn:-}\" >&3\n",
-    "exit $c"
-);
-
-/// `bash -c wrapper` with the payload as `$1`, the functions as `$2`, then `rest`, and the answers.
-fn bash(
-    wrapper: &str,
-    payload: &str,
-    rest: &[&str],
-    env: &[(String, String)],
-) -> Result<Command, String> {
+/// Bash with the script, or `-c` and what to do with it, and the answers.
+fn bash(args: &[&str], env: &[(String, String)]) -> Result<Command, String> {
+    let script = path(SCRIPT.get().ok_or("no module is open")?)?;
     let mut cmd = Command::new("bash");
-    cmd.arg("-c")
-        .arg(wrapper)
-        .arg("--")
-        .arg(payload)
-        .arg(lib()?)
-        .args(rest);
+    if let [wrapper, rest @ ..] = args
+        && !wrapper.starts_with("--")
+    {
+        cmd.args(["-c", wrapper, "--"]).arg(script);
+        cmd.args(rest);
+    } else {
+        cmd.arg(script).args(args);
+    }
     // Set by the runtime alone, so an inherited value never reaches a real run.
     cmd.env_remove(spec::DRY_RUN);
     cmd.envs(env.iter().map(|(k, v)| (k.as_str(), v.as_str())));
     Ok(cmd)
 }
 
-/// Own session for a script beside the interface: no terminal to stop on, read or draw into,
-/// and one process group to stop as a whole.
-fn detached(cmd: &mut Command) -> &mut Command {
+/// Waits for a script beside the interface, in a session of its own: no terminal to stop on, read
+/// or draw into.
+fn output(mut cmd: Command) -> Result<std::process::Output, String> {
     // SAFETY: setsid is async-signal-safe.
-    unsafe { cmd.pre_exec(|| rustix::process::setsid().map(drop).map_err(Into::into)) }
+    unsafe { cmd.pre_exec(|| rustix::process::setsid().map(drop).map_err(Into::into)) };
+    cmd.output().map_err(|e| format!("bash: {e}"))
 }
 
-/// The last stderr lines of a snippet, or its status.
+/// The last stderr lines of a script, or its status.
 fn said(out: &std::process::Output) -> String {
     let err = String::from_utf8_lossy(&out.stderr);
     let lines: Vec<&str> = err.lines().filter(|l| !l.trim().is_empty()).collect();
@@ -191,96 +138,128 @@ fn said(out: &std::process::Output) -> String {
     lines[lines.len().saturating_sub(8)..].join("\n")
 }
 
-/// Runs a snippet and returns its stdout, end trimmed.
-pub fn run(shell: &Shell, env: &[(String, String)]) -> Result<String, String> {
-    let out = detached(&mut bash(SNIPPET, &piece(shell)?, &[], env)?)
-        .output()
-        .map_err(|e| format!("bash: {e}"))?;
+/// Runs a function and returns its stdout, end trimmed, or how it ended.
+fn answer(shell: &Shell, env: &[(String, String)]) -> Result<String, Ending> {
+    let out = bash(&[CALL, &shell.0], env).and_then(output);
+    let out = out.map_err(Ending::unstarted)?;
     if !out.status.success() {
-        return Err(said(&out));
+        return Err(Ending {
+            code: out.status.code(),
+            ..Ending::unstarted(said(&out))
+        });
     }
     Ok(String::from_utf8_lossy(&out.stdout).trim_end().to_string())
 }
 
-/// Snippet output per line, blank lines dropped. Only line ends are trimmed: a leading tab
+pub fn run(shell: &Shell, env: &[(String, String)]) -> Result<String, String> {
+    answer(shell, env).map_err(|ending| ending.stderr)
+}
+
+/// Function output per line, blank lines dropped. Only line ends are trimmed: a leading tab
 /// follows an empty value, which is an answer too.
-pub fn lines(shell: &Shell, env: &[(String, String)]) -> Result<Vec<String>, String> {
-    Ok(run(shell, env)?
+pub fn lines(shell: &Shell, env: &[(String, String)]) -> Result<Vec<String>, Ending> {
+    Ok(answer(shell, env)?
         .lines()
         .map(|l| l.trim_end().to_string())
         .filter(|l| !l.trim().is_empty())
         .collect())
 }
 
-/// Runs an action as a yes or no check. On no, its stderr is the message shown.
-pub fn guard(shell: &Shell, env: &[(String, String)]) -> Result<(), String> {
-    let out = detached(&mut bash(GUARD, &piece(shell)?, &[], env)?)
-        .output()
-        .map_err(|e| format!("bash: {e}"))?;
-    if out.status.success() {
-        return Ok(());
-    }
-    Err(said(&out))
-}
-
-/// A task or action as this layer runs it. `name` labels a failure.
-#[derive(Clone, Debug)]
-pub struct Step {
-    pub module: String,
-    pub name: String,
-    pub action: bool,
-    pub run: Shell,
-}
-
-impl Step {
-    /// File of its own lines, relative to the product: the module's script for a function.
-    fn file(&self) -> String {
-        match &self.run {
-            Shell::Call(_) => LIB.get().cloned().unwrap_or_default(),
-            Shell::File(rel) => rel.clone(),
-        }
-    }
-}
-
-/// Starts a step in the background, its output to the log and the events to `sink`.
-pub fn start(
-    step: Step,
-    env: &[(String, String)],
-    sink: impl Fn(Event) + Send + Sync + 'static,
-) -> Result<Session, String> {
-    let home = match &step.run {
-        Shell::Call(_) => lib()?,
-        Shell::File(rel) => path(rel)?.display().to_string(),
+/// Why this machine takes no run, as its status and the last line the check wrote.
+pub fn refused(env: &[(String, String)]) -> Option<(i32, String)> {
+    let out = match bash(&[CALL, spec::MACHINE], env).and_then(output) {
+        Ok(out) if out.status.success() => return None,
+        Ok(out) => out,
+        Err(e) => return Some((1, e)),
     };
-    let cmd = bash(STEP, &piece(&step.run)?, &[&home], env)?;
-    Session::spawn(step, cmd, sink)
+    let why = said(&out).lines().last().unwrap_or_default().to_string();
+    Some((out.status.code().unwrap_or(1), why))
 }
 
-/// Runs an action on the terminal in place of the interface and waits for it. Nothing is
+/// A task of the run, as the script names it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Task {
+    pub id: String,
+    pub title: String,
+    /// The run goes past its failure.
+    pub optional: bool,
+}
+
+/// The tasks these answers lead to, in order.
+pub fn plan(env: &[(String, String)]) -> Result<Vec<Task>, String> {
+    planned(output(bash(&["--plan"], env)?)?)
+}
+
+fn planned(out: std::process::Output) -> Result<Vec<Task>, String> {
+    if !out.status.success() {
+        return Err(said(&out));
+    }
+    let plan = String::from_utf8_lossy(&out.stdout);
+    let task = |line: &str| match line.split('\t').collect::<Vec<_>>()[..] {
+        [kind, id, title] => Ok(Task {
+            id: id.into(),
+            title: title.into(),
+            optional: kind == "optional",
+        }),
+        _ => Err(format!("{line:?} is not a task")),
+    };
+    plan.lines().map(task).collect()
+}
+
+/// Every task the script may run, read from its text: `task <id> "<title>"`.
+pub fn titles(script: &str) -> Vec<Task> {
+    let task = |line: &str| {
+        let (kind, rest) = line.trim_start().split_once(' ')?;
+        let (id, title) = rest.split_once(" \"")?;
+        matches!(kind, "task" | "optional").then(|| Task {
+            id: id.into(),
+            title: title.trim_end().trim_end_matches('"').into(),
+            optional: kind == "optional",
+        })
+    };
+    script.lines().filter_map(task).collect()
+}
+
+/// Starts the whole run in the background, its output to the log and the events to `sink`.
+pub fn work(
+    env: &[(String, String)],
+    sink: impl Fn(Event) + Send + 'static,
+) -> Result<Session, String> {
+    Session::spawn("run".into(), bash(&[], env)?, sink)
+}
+
+/// Starts a function as an action, like the run.
+pub fn act(
+    shell: &Shell,
+    env: &[(String, String)],
+    sink: impl Fn(Event) + Send + 'static,
+) -> Result<Session, String> {
+    Session::spawn(shell.0.clone(), bash(&[ACT, &shell.0], env)?, sink)
+}
+
+/// Runs a function on the terminal in place of the interface and waits for it. Nothing is
 /// captured or logged.
-pub fn handover(step: &Step, env: &[(String, String)]) -> Result<(), Box<Failure>> {
-    let payload = piece(&step.run).map_err(|e| Box::new(Failure::new(step, e)))?;
-    let cmd = bash(SNIPPET, &payload, &[], env).map_err(|e| Box::new(Failure::new(step, e)))?;
+pub fn handover(shell: &Shell, env: &[(String, String)]) -> Result<(), Ending> {
+    let cmd = bash(&[CALL, &shell.0], env).map_err(Ending::unstarted)?;
     match handover::run(cmd) {
         Ok(status) if status.success() => Ok(()),
-        Ok(status) => Err(Box::new(Failure {
-            code: status.code().unwrap_or(1),
-            script: step.file(),
-            ..Failure::new(step, String::new())
-        })),
-        Err(e) => Err(Box::new(Failure::new(step, e))),
+        Ok(status) => Err(Ending {
+            code: status.code(),
+            ..Ending::default()
+        }),
+        Err(e) => Err(Ending::unstarted(e)),
     }
 }
 
-/// A failed script: module, step, file and line, command and stderr.
+/// A failed script: task or action, file and line, command and stderr.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Failure {
-    pub module: String,
+    /// Title of the task or action, empty for the run itself.
     pub unit: String,
     pub action: bool,
     pub script: String,
     pub line: u32,
-    /// The function of `line`, when the script is the module's.
+    /// The function of `line`, for an action.
     pub function: String,
     pub code: i32,
     pub command: String,
@@ -292,40 +271,33 @@ pub struct Failure {
 }
 
 impl Failure {
-    pub fn new(step: &Step, stderr: String) -> Failure {
-        Failure {
-            module: step.module.clone(),
-            unit: step.name.clone(),
-            action: step.action,
-            code: 1,
-            stderr,
+    /// Of `unit`, whose own lines are in the product file `script`.
+    pub fn new(unit: &str, script: &str, ending: Ending) -> Failure {
+        let mut f = Failure {
+            unit: unit.to_string(),
+            script: script.to_string(),
+            code: ending.code.unwrap_or(1),
+            deliberate: ending.code.is_some(),
+            stderr: ending.stderr,
             logged: crate::log::size(),
             ..Failure::default()
-        }
-    }
-
-    /// From the exit status, the first `fail` line of the trap, and stderr.
-    pub fn classify(step: &Step, code: Option<i32>, fail: Option<&str>, stderr: String) -> Failure {
-        let mut f = Failure::new(step, stderr);
-        f.code = code.unwrap_or(1);
-        match fail.map(|l| l.split('\t').collect::<Vec<_>>()) {
-            Some(fields) if fields.len() >= 6 && fields[0] == "fail" => {
-                f.code = fields[1].parse().unwrap_or(f.code);
-                f.script = short(fields[2]);
-                f.line = fields[3].parse().unwrap_or(0);
-                f.command = fields[4].to_string();
-                f.function = fields[5].to_string();
-            }
-            _ => {
-                f.script = step.file();
-                f.deliberate = code.is_some_and(|c| c > 0);
-            }
+        };
+        // As `report` in runtime/lib.sh writes it.
+        let fail = ending.fail.unwrap_or_default();
+        if let ["fail", _, code, file, line, command, function] =
+            fail.split('\t').collect::<Vec<_>>()[..]
+        {
+            f.code = code.parse().unwrap_or(f.code);
+            f.script = short(file);
+            f.line = line.parse().unwrap_or(0);
+            f.command = command.to_string();
+            f.function = function.to_string();
+            f.deliberate = false;
         }
         f
     }
 
-    /// Label and value rows of a failure report, without the module, which a page names in its
-    /// path. Short wins over exact.
+    /// Label and value rows of a failure report. Short wins over exact.
     pub fn fields(&self) -> Vec<(String, String)> {
         let mut out = Vec::new();
         let mut add = |label: String, value: &str| {
@@ -357,9 +329,6 @@ impl Failure {
 impl std::fmt::Display for Failure {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         write!(f, "{} failed", self.unit)?;
-        if !self.module.is_empty() {
-            write!(f, "\n{:<11} {}", t("Module"), self.module)?;
-        }
         for (label, value) in self.fields() {
             write!(f, "\n{label:<11} {value}")?;
         }
@@ -370,341 +339,16 @@ impl std::fmt::Display for Failure {
     }
 }
 
-/// A script path relative to the product, as its author knows it.
+/// A script path relative to the product, as its author knows it. lib.sh is sourced by way of the
+/// module's folder.
 fn short(p: &str) -> String {
-    match dir() {
-        Ok(dir) => Path::new(p)
-            .strip_prefix(dir)
-            .map(|r| r.display().to_string())
-            .unwrap_or_else(|_| p.to_string()),
-        Err(_) => p.to_string(),
-    }
+    let relative = || {
+        let path = Path::new(p).canonicalize().ok()?;
+        let dir = dir().ok()?.canonicalize().ok()?;
+        Some(path.strip_prefix(dir).ok()?.display().to_string())
+    };
+    relative().unwrap_or_else(|| p.to_string())
 }
 
 #[cfg(test)]
-mod installer;
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::time::Duration;
-
-    /// Sources two failing helpers before every script, in place of a module's functions.
-    /// Written once: tests run in parallel, and a rewrite empties a file another test's
-    /// script is reading.
-    fn use_fixture() {
-        LIB.get_or_init(|| {
-            let rel = "fixture.sh";
-            let helpers =
-                "broken() {\n    false\n}\nundecided() {\n    [ a = b ] && echo never\n}\n";
-            std::fs::write(path(rel).unwrap(), helpers).unwrap();
-            rel.into()
-        });
-    }
-
-    /// A script step with the tests' helpers.
-    fn step(body: &str) -> Step {
-        use_fixture();
-        let name = format!("t{}", unique());
-        let rel = format!("fixture/{name}.sh");
-        let file = dir().unwrap().join(&rel);
-        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
-        std::fs::write(&file, body).unwrap();
-        Step {
-            module: "Fixture".into(),
-            name: name.clone(),
-            action: false,
-            run: Shell::File(rel),
-        }
-    }
-
-    /// Unique per test: tests run in parallel, two may start in the same nanosecond.
-    fn unique() -> String {
-        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-        let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        format!("{}-{n}", std::process::id())
-    }
-
-    /// Runs a step to the end, returns the outcome and its lines.
-    fn drive(body: &str, env: &[(String, String)]) -> (Result<(), Failure>, Vec<String>) {
-        let (tx, rx) = std::sync::mpsc::channel();
-        let session = start(step(body), env, move |e| drop(tx.send(e))).unwrap();
-        let mut lines = Vec::new();
-        let deadline = std::time::Instant::now() + Duration::from_secs(10);
-        while std::time::Instant::now() < deadline {
-            match rx.recv_timeout(Duration::from_millis(50)) {
-                Ok(Event::Line(l) | Event::Drawn(l)) => lines.push(l),
-                Ok(Event::Exit(r)) => return (r, lines),
-                Err(_) => {}
-            }
-        }
-        let _ = session;
-        panic!("the script did not end");
-    }
-
-    /// Functions, constants and data files both modules need stand in both, so a change to one
-    /// copy alone fails here.
-    #[test]
-    fn what_both_modules_hold_is_the_same() {
-        const DEFINED: &str = r#"
-            set -- "$1" "$(compgen -v | sort)"
-            source "$1"
-            for name in $(comm -13 <(echo "$2") <(compgen -v | sort)); do printf '%s\0' "$(declare -p "$name")"; done
-            for name in $(compgen -A function); do printf '%s\0' "$(declare -f "$name")"; done"#;
-        let mut seen = std::collections::HashMap::new();
-        let mut shared = 0;
-        for module in &spec::loaded().modules {
-            let out = Command::new("bash")
-                .args(["-c", DEFINED, "--"])
-                .arg(path(&module.script()).unwrap())
-                .output()
-                .unwrap();
-            assert!(out.status.success(), "{}", said(&out));
-            let defined = String::from_utf8(out.stdout).unwrap();
-            // `declare -x NAME="value"` or `name () { … }`.
-            let defined = defined.split_terminator('\0').map(|text| {
-                let head = text.split(['=', '(']).next().unwrap();
-                let name = head.split_whitespace().last().unwrap();
-                (name.to_string(), text.as_bytes().to_vec())
-            });
-            let data = format!("{}/data/", module.id);
-            let files = (crate::embedded::FILES.iter()).filter_map(|(f, bytes)| {
-                Some((f.strip_prefix(&data)?.to_string(), bytes.to_vec()))
-            });
-            for (name, body) in defined.chain(files) {
-                if let Some(first) = seen.get(&name) {
-                    shared += 1;
-                    assert!(*first == body, "{name} differs in {}", module.id);
-                }
-                seen.insert(name, body);
-            }
-        }
-        assert!(shared > 0, "nothing was compared");
-    }
-
-    /// DRY_RUN comes from the run, never from the caller's environment.
-    #[test]
-    fn a_script_sees_only_the_runs_own_flag() {
-        use_fixture();
-        let flag = |env: &[(String, String)]| {
-            let cmd = bash(SNIPPET, "", &[], env).unwrap();
-            cmd.get_envs()
-                .filter(|(k, _)| *k == spec::DRY_RUN)
-                .map(|(k, v)| format!("{}={:?}", k.display(), v.map(|v| v.display().to_string())))
-                .collect::<Vec<_>>()
-        };
-        assert_eq!(flag(&[]), ["DRY_RUN=None"]);
-        let dry = [(spec::DRY_RUN.to_string(), spec::TRUE.to_string())];
-        assert_eq!(flag(&dry), ["DRY_RUN=Some(\"true\")"]);
-    }
-
-    /// A line longer than a pipe's buffer arrives in pieces.
-    #[test]
-    fn a_long_line_reaches_the_log_whole() {
-        let (r, lines) = drive("printf 'start%20000s\\n' end\n", &[]);
-        r.unwrap();
-        let line = lines.last().unwrap();
-        assert!(line.starts_with("start") && line.ends_with("end"), "{line}");
-        assert_eq!(line.len(), 20005);
-    }
-
-    #[test]
-    fn a_script_ends_though_a_process_it_left_holds_the_output() {
-        let (r, lines) = drive("sleep 8 &\necho done\n", &[]);
-        r.unwrap();
-        assert_eq!(lines, ["done"]);
-    }
-
-    #[test]
-    fn a_failing_command_names_file_line_and_command() {
-        let (r, _) = drive("echo one\nfalse\necho two\n", &[]);
-        let f = r.unwrap_err();
-        assert!(f.script.starts_with("fixture/"), "{f:?}");
-        assert_eq!(
-            (f.line, f.command.as_str(), f.code, f.deliberate),
-            (2, "false", 1, false)
-        );
-    }
-
-    #[test]
-    fn a_failure_inside_a_helper_names_the_line_that_called_it() {
-        let s = step("true\nbroken\n");
-        let (tx, rx) = std::sync::mpsc::channel();
-        let _session = start(s.clone(), &[], move |e| drop(tx.send(e))).unwrap();
-        let f = loop {
-            if let Event::Exit(r) = rx.recv_timeout(Duration::from_secs(10)).unwrap() {
-                break r.unwrap_err();
-            }
-        };
-        assert_eq!((f.script.clone(), f.line), (s.file(), 2), "{f:?}");
-        assert_eq!(
-            (f.command.as_str(), f.function.as_str()),
-            ("false", ""),
-            "{f:?}"
-        );
-    }
-
-    /// A failing command and a failing last line alike.
-    #[test]
-    fn a_failing_function_names_its_line_and_itself() {
-        use_fixture();
-        for (function, line, command) in [("broken", 2, "false"), ("undecided", 5, "[ a = b ]")] {
-            let step = Step {
-                module: "Fixture".into(),
-                name: function.into(),
-                action: true,
-                run: Shell::Call(function.into()),
-            };
-            let (tx, rx) = std::sync::mpsc::channel();
-            let _session = start(step, &[], move |e| drop(tx.send(e))).unwrap();
-            let f = loop {
-                if let Event::Exit(r) = rx.recv_timeout(Duration::from_secs(10)).unwrap() {
-                    break r.unwrap_err();
-                }
-            };
-            assert_eq!(
-                (
-                    f.script.as_str(),
-                    f.line,
-                    f.function.as_str(),
-                    f.command.as_str(),
-                    f.deliberate
-                ),
-                ("fixture.sh", line, function, command, false),
-                "{f:?}"
-            );
-        }
-    }
-
-    /// An assignment fails at its own line, an echo goes on, and neither leaves a report a later
-    /// stop would be blamed on.
-    #[test]
-    fn a_failure_inside_a_substitution_is_the_enclosing_commands_to_tell() {
-        let (r, _) = drive("echo \"n: $(false)\"\nexit 7\n", &[]);
-        let f = r.unwrap_err();
-        assert!(f.deliberate && f.code == 7, "{f:?}");
-        let (r, _) = drive("echo \"$(false)\"\nfalse\n", &[]);
-        let f = r.unwrap_err();
-        assert_eq!(
-            (f.line, f.command.as_str(), f.deliberate),
-            (2, "false", false),
-            "{f:?}"
-        );
-        let (r, _) = drive("x=$(false)\necho never\n", &[]);
-        let f = r.unwrap_err();
-        assert_eq!((f.line, f.command.as_str()), (1, "x=$(false)"), "{f:?}");
-    }
-
-    #[test]
-    fn a_command_over_several_lines_is_reported_on_one() {
-        let (r, _) = drive("false <<EOF\nline\nEOF\n", &[]);
-        let f = r.unwrap_err();
-        assert_eq!((f.line, f.deliberate), (1, false), "{f:?}");
-        assert!(f.command.starts_with("false <<EOF line EOF"), "{f:?}");
-    }
-
-    #[test]
-    fn exit_is_deliberate_and_a_failing_last_line_is_not() {
-        let (r, _) = drive("echo x >&2\nexit 7\n", &[]);
-        let f = r.unwrap_err();
-        assert!(f.deliberate && f.code == 7 && f.stderr == "x", "{f:?}");
-        let (r, _) = drive("[ a = b ] && echo never\n", &[]);
-        let f = r.unwrap_err();
-        assert!(!f.deliberate && f.code == 1 && f.line == 1, "{f:?}");
-        let (r, lines) = drive(
-            "echo fine\nprintf 'bar\\r'\nsleep 0.3\nprintf 'baz\\n'\n",
-            &[],
-        );
-        assert!(r.is_ok());
-        assert_eq!(
-            lines,
-            ["fine", "bar", "baz"],
-            "a redraw is shown as it stands"
-        );
-    }
-
-    #[test]
-    fn snippets_answer_with_their_output_or_their_reason() {
-        let env: Vec<(String, String)> = vec![("X".into(), "v".into())];
-        let s = step("echo \"got $X\"\n");
-        assert_eq!(run(&s.run, &env).unwrap(), "got v");
-        let no = step("echo why >&2\nexit 3\n");
-        assert_eq!(guard(&no.run, &[]).unwrap_err(), "why");
-        let yes = step("return 0\n");
-        assert!(guard(&yes.run, &[]).is_ok());
-    }
-
-    /// A script that traps TERM cleans up and exits, one that ignores it is killed after the
-    /// grace period. Either way the stop returns once nothing of it runs.
-    #[test]
-    fn a_stop_asks_first_and_kills_what_stays() {
-        let out = std::env::temp_dir().join(format!("script-stop-{}", unique()));
-        let env = vec![("OUT".to_string(), out.display().to_string())];
-        for (body, asked) in [
-            (
-                "trap 'echo asked >\"$OUT\"' TERM\necho \"$$\"\nsleep 30 &\nwait\n",
-                true,
-            ),
-            ("trap '' TERM\necho \"$$\"\nsleep 30 &\nwait\n", false),
-        ] {
-            let _ = std::fs::remove_file(&out);
-            let (tx, rx) = std::sync::mpsc::channel();
-            let session = start(step(body), &env, move |e| drop(tx.send(e))).unwrap();
-            let group = loop {
-                if let Event::Line(l) = rx.recv_timeout(Duration::from_secs(10)).unwrap() {
-                    break l;
-                }
-            };
-            session.stop();
-            // Zombies are ignored, PID 1 of a container may never reap them.
-            let ps = Command::new("ps")
-                .args(["-e", "-o", "pgid=,stat="])
-                .output()
-                .unwrap();
-            let left: Vec<String> = String::from_utf8_lossy(&ps.stdout)
-                .lines()
-                .map(str::split_whitespace)
-                .filter_map(|mut f| Some((f.next()?.to_string(), f.next()?.to_string())))
-                .filter(|(pgid, stat)| *pgid == group && !stat.starts_with('Z'))
-                .map(|(_, stat)| stat)
-                .collect();
-            assert!(left.is_empty(), "{left:?} still run: {body}");
-            assert_eq!(out.exists(), asked, "{body}");
-        }
-        let _ = std::fs::remove_file(&out);
-    }
-
-    #[test]
-    fn a_line_redrawn_in_place_is_told_from_a_finished_one() {
-        let (tx, rx) = std::sync::mpsc::channel();
-        let body = "printf '50%%'\nsleep 0.3\nprintf '\\r100%%\\n'\n";
-        let _session = start(step(body), &[], move |e| drop(tx.send(e))).unwrap();
-        let mut seen = Vec::new();
-        loop {
-            match rx.recv_timeout(Duration::from_secs(10)).unwrap() {
-                Event::Drawn(l) => seen.push(format!("drawn {l}")),
-                Event::Line(l) => seen.push(format!("line {l}")),
-                Event::Exit(r) => break r.unwrap(),
-            }
-        }
-        assert_eq!(seen, ["drawn 50%", "line 100%"]);
-    }
-
-    #[test]
-    fn a_start_removes_what_a_run_no_longer_running_left() {
-        let base = std::env::temp_dir().join(format!("script-base-{}", unique()));
-        let program = env!("CARGO_PKG_NAME");
-        let mut gone = Command::new("true").spawn().unwrap();
-        gone.wait().unwrap();
-        let left = base.join(format!("{program}-{}", gone.id()));
-        let running = base.join(format!("{program}-1"));
-        let other = base.join(format!("other-{}", gone.id()));
-        for d in [&left, &running, &other] {
-            std::fs::create_dir_all(d.join("sub")).unwrap();
-        }
-        let own = create(&base).unwrap();
-        assert!(!left.exists(), "a dead run's folder stays");
-        assert!(running.exists() && other.exists() && own.exists());
-        std::fs::remove_dir_all(&base).unwrap();
-    }
-}
+mod tests;

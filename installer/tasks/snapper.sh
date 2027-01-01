@@ -24,7 +24,7 @@ arch-chroot "$MNT" systemctl disable snapper-timeline.timer
 arch-chroot "$MNT" systemctl enable snapper-cleanup.timer
 
 # One more snapshot per good start, which also holds changes made by hand.
-install -D -m 755 "$(installer_data)/boot-snapshot.sh" "${MNT}/usr/local/lib/arch-os/boot-snapshot.sh"
+install -D -m 755 "$(installer_data)/system/boot-snapshot.sh" "${MNT}/usr/local/lib/arch-os/boot-snapshot.sh"
 cat >"${MNT}/etc/systemd/system/arch-os-boot-snapshot.service" <<'EOF'
 # Written by Arch OS.
 [Unit]

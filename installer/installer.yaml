@@ -1,12 +1,10 @@
-# The Installer in run order. A name() is a function in installer.sh: docs/CONTRIBUTING.md#modules
+# What the Installer asks and shows. installer.sh does the work, a name() is a function in it:
+# docs/CONTRIBUTING.md#modules
 
 title: Installer
 start: Install now
 
 # ─── The Way In ──────────────────────────────────────────────────────────────
-
-# Internet last, after the keyboard a Wi-Fi password is typed on.
-requires: [live-image, root, uefi, secure-boot-off, internet]
 
 # Each sets every setting it has an opinion on, so only personal answers remain.
 presets:
@@ -374,10 +372,6 @@ settings:
       when: ARCH_OS_DESKTOP_EXTRAS_ENABLED == true
       default: false
 
-# Read off the machine, never asked.
-derived:
-  ARCH_OS_VIRTUAL_MACHINE: value_virtual_machine()
-
 dashboard: [start, settings, reset, wifi]
 
 # ─── The Work ────────────────────────────────────────────────────────────────
@@ -388,22 +382,17 @@ confirm: |
 
   All data on the disk is erased. An internet connection is required throughout.
 
-# In run order. A task the system works without allows failure, so a package
-# Arch drops costs that task, not the installation.
+# Words for the statuses a task of installer.sh stops with.
 tasks:
-  # ─ Live system ready, disk partitioned and mounted.
   mirrors:
-    title: Rank the mirrors and refresh the keyring
     errors:
       10: |
         Clock not set
 
         Check the connection and choose Install now again.
 
-  # The one step that destroys data, after everything that can fail before it.
+  # Before anything is written.
   partition:
-    title: Partition and format the disk
-    # Before anything is written.
     errors:
       10: |
         {{ARCH_OS_DISK}} not available
@@ -423,159 +412,19 @@ tasks:
 
         Choose another username on the dashboard.
 
-  # ─ Base system, configured and bootable.
-  pacstrap:
-    title: Install the base system
-
-  config:
-    title: Configure the system
-
-  network:
-    title: Set up the hostname and network
-
-  # After config: the initramfs embeds every modprobe.d file and the
-  # console keyboard.
-  bootloader:
-    title: Install the boot loader
-
-  recovery:
-    title: Install the Recovery
-    when: ARCH_OS_RECOVERY_ENABLED == true
-
-  user:
-    title: Create the user account
-
-  # ─ What the settings enable.
-  containers:
-    title: Install the container engine
-    when: ARCH_OS_CONTAINER_ENGINE != none
-    allow-failure: true
-
-  editor:
-    title: Set up the text editor
-    allow-failure: true
-
-  firewall:
-    title: Set up the firewall
-    when: ARCH_OS_FIREWALL_ENABLED == true
-
+  # The heading of a disk warning, in the language of the installation.
   housekeeping:
-    title: Set up housekeeping
-    when: ARCH_OS_HOUSEKEEPING_ENABLED == true
-    allow-failure: true
-    # The heading of a disk warning, in the language of the installation.
     texts:
       DISK_ALERT: Disk at risk
 
-  multilib:
-    title: Enable 32-bit support
-    when: ARCH_OS_MULTILIB_ENABLED == true
-
-  # The next two build from the AUR, after multilib, which upgrades the
-  # system they build against. The AUR can be down for days, and nothing else
-  # needs them.
-  aur:
-    title: Install the AUR helper
-    when: ARCH_OS_AUR_HELPER_ENABLED == true
-    allow-failure: true
-
-  # Without it Plymouth draws its own logo.
-  bootsplash:
-    title: Install the boot splash
-    when: ARCH_OS_BOOTSPLASH_ENABLED == true
-    allow-failure: true
-
-  shell:
-    title: Set up the shell enhancement
-    when: ARCH_OS_SHELL_ENHANCEMENT_ENABLED == true
-    allow-failure: true
-
-  # After the firewall, which keeps ssh closed in public until something
-  # listens.
   ssh:
-    title: Enable the SSH server
-    when: ARCH_OS_SSH_SERVER_ENABLED == true
-    # A key that cannot be fetched is added later.
-    allow-failure: true
     errors:
       10: |
         SSH key not added
 
         Add one to ~/.ssh/authorized_keys after the first boot.
 
-  vm-guest:
-    title: Install the VM guest tools
-    when: ARCH_OS_VIRTUAL_MACHINE == true
-    allow-failure: true
-
-  # ─ Desktop and its apps, GNOME first.
-  gnome:
-    title: Install GNOME
-    when: ARCH_OS_DESKTOP == gnome
-
-  backup:
-    title: Install the backup app
-    when: ARCH_OS_BACKUP != none
-    allow-failure: true
-
-  browser:
-    title: Install the web browser
-    when: ARCH_OS_BROWSER != none
-    allow-failure: true
-
-  # Files itself opens only Console. The extension comes from the AUR, and the
-  # AUR helper keeps it updated.
-  terminal:
-    title: Add the terminal to Files
-    when: ARCH_OS_TERMINAL == ptyxis and ARCH_OS_AUR_HELPER_ENABLED == true
-    allow-failure: true
-
-  extras:
-    title: Install the desktop extras
-    when: ARCH_OS_DESKTOP_EXTRAS_ENABLED == true
-    allow-failure: true
-
-  flatpak:
-    title: Set up Flatpak
-    when: ARCH_OS_FLATPAK_ENABLED == true
-    allow-failure: true
-
-  graphics:
-    title: Install the graphics drivers
-    when: ARCH_OS_DESKTOP != none
-
-  # From the AUR, after the desktop its menu entry goes into. Its first start
-  # sets up a missing entry anyway.
-  manager:
-    title: Install the System Manager
-    when: ARCH_OS_MANAGER_ENABLED == true
-    allow-failure: true
-
-  recovery-app:
-    title: Add the Recovery to the apps
-    when: ARCH_OS_DESKTOP != none and ARCH_OS_RECOVERY_ENABLED == true
-    allow-failure: true
-
-  samba:
-    title: Set up file sharing
-    when: ARCH_OS_SAMBA_SHARE_ENABLED == true
-    allow-failure: true
-
-  # ─ Final touches.
-  orphans:
-    title: Remove orphaned packages
-    allow-failure: true
-
-  snapper:
-    title: Set up snapshots
-
-  # After every package change, so its check sees the final boot chain. A task
-  # that changes packages goes above it.
   secure-boot:
-    title: Set up Secure Boot
-    when: ARCH_OS_SECURE_BOOT_ENABLED == true
-    # Without enrolled keys the system boots with Secure Boot off.
-    allow-failure: true
     errors:
       10: |
         Secure Boot keys not enrolled
@@ -583,13 +432,9 @@ tasks:
         Clear the keys in the firmware settings, then run sudo sbctl
         enroll-keys -m -f.
 
-  # Last, so the log is complete.
-  copy-config:
-    title: Copy the answers and the log into the system
-
 report: Arch OS installed
 
-# The statuses installer.sh names.
+# The statuses installer.sh names for every task.
 errors:
   3: |
     Internet connection lost
@@ -610,47 +455,16 @@ actions:
     run: open_shell()
     tty: true
 
-  # Everything is downloaded. A cable continues by itself, with a card Wi-Fi
-  # opens at once.
-  internet:
-    title: Internet
-    run: check_online()
-    error: No internet connection. Plug in a cable to continue.
-    on-failure: [wifi]
-
-  # A system is installed and repaired from outside itself.
-  live-image:
-    title: An Arch Linux live system
-    run: on_arch_live_image()
-    error: Arch Linux live system required. Boot from the Arch OS ISO.
-
   # systemd unmounts the target and locks the disk on the way down.
   restart:
     title: Restart
     description: Restarts this machine.
     run: restart_machine()
 
-  root:
-    title: Running as root
-    run: is_root()
-    error: Root privileges required. Log in as root and start again.
-
-  # The secure-boot task signs the boot chain itself.
-  secure-boot-off:
-    title: Secure Boot off
-    run: secure_boot_off()
-    error: |
-      Secure Boot enabled. Disable it in the firmware settings and start again.
-
   shutdown:
     title: Shut down
     description: Turns this machine off.
     run: shut_down_machine()
-
-  uefi:
-    title: Booted in UEFI mode
-    run: booted_in_uefi()
-    error: UEFI required. Switch the firmware to UEFI mode and start again.
 
   # An open or known network connects when chosen. One with a password says
   # no, and wifi-passphrase asks for it. A working cable wins: Wi-Fi only where

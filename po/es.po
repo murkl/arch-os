@@ -35,9 +35,6 @@ msgstr ""
 msgid "Exit code"
 msgstr ""
 
-msgid "Module"
-msgstr ""
-
 msgid "Answers, editable by hand."
 msgstr ""
 
@@ -674,31 +671,16 @@ msgstr ""
 msgid "Opens a shell in the system on the disk. Type exit to leave."
 msgstr ""
 
-msgid "Internet"
-msgstr ""
-
-msgid "An Arch Linux live system"
-msgstr ""
-
 msgid "Restart"
 msgstr ""
 
 msgid "Restarts this machine."
 msgstr ""
 
-msgid "Running as root"
-msgstr ""
-
-msgid "Secure Boot off"
-msgstr ""
-
 msgid "Shut down"
 msgstr ""
 
 msgid "Turns this machine off."
-msgstr ""
-
-msgid "Booted in UEFI mode"
 msgstr ""
 
 msgid "Connect to Wi-Fi"
@@ -738,24 +720,9 @@ msgid ""
 msgstr ""
 
 msgid ""
-"Roll back to {{ARCH_OS_RECOVERY_SNAPSHOT}}?\n"
-"\n"
-"The current system is kept as a snapshot. /home stays unchanged."
-msgstr ""
-
-msgid ""
-"Rebuild kernel images, initramfs and boot entries?\n"
-"\n"
-"Required after a rollback past a kernel update."
-msgstr ""
-
-msgid ""
 "Kernel image missing\n"
 "\n"
 "Roll back to another snapshot."
-msgstr ""
-
-msgid "No internet connection. Connect to Wi-Fi on the dashboard or plug in a cable."
 msgstr ""
 
 msgid "Recovery is up to date"
@@ -813,9 +780,6 @@ msgid "The keyboard layout for this session."
 msgstr ""
 
 msgid "Snapshot"
-msgstr ""
-
-msgid "Replaces the current system."
 msgstr ""
 
 msgid "Unlock and mount the system"

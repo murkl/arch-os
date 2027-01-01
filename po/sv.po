@@ -36,9 +36,6 @@ msgstr "Kommando"
 msgid "Exit code"
 msgstr "Returkod"
 
-msgid "Module"
-msgstr "Modul"
-
 msgid "Answers, editable by hand."
 msgstr "Svar som kan redigeras för hand."
 
@@ -708,32 +705,17 @@ msgstr "Öppna ett skal"
 msgid "Opens a shell in the system on the disk. Type exit to leave."
 msgstr "Öppnar ett skal i systemet på disken. Skriv exit för att lämna det."
 
-msgid "Internet"
-msgstr "Internet"
-
-msgid "An Arch Linux live system"
-msgstr "Ett livesystem med Arch Linux"
-
 msgid "Restart"
 msgstr "Starta om"
 
 msgid "Restarts this machine."
 msgstr "Startar om datorn."
 
-msgid "Running as root"
-msgstr "Kör som root"
-
-msgid "Secure Boot off"
-msgstr "Secure Boot avstängt"
-
 msgid "Shut down"
 msgstr "Stäng av"
 
 msgid "Turns this machine off."
 msgstr "Stänger av datorn."
-
-msgid "Booted in UEFI mode"
-msgstr "Startad i UEFI-läge"
 
 msgid "Connect to Wi-Fi"
 msgstr "Anslut till Wi-Fi"
@@ -784,22 +766,24 @@ msgstr ""
 "Använd Recovery från den version som systemet installerades med."
 
 msgid ""
-"Roll back to {{ARCH_OS_RECOVERY_SNAPSHOT}}?\n"
+"Repair {{ARCH_OS_RECOVERY_DISK}}?\n"
 "\n"
-"The current system is kept as a snapshot. /home stays unchanged."
+"Snapshot: {{ARCH_OS_RECOVERY_SNAPSHOT}}\n"
+"\n"
+"Rebuild the boot files: {{ARCH_OS_RECOVERY_BOOT}}\n"
+"\n"
+"A replaced system is kept as a snapshot. /home stays unchanged."
 msgstr ""
-"Återgå till {{ARCH_OS_RECOVERY_SNAPSHOT}}?\n"
+"Reparera {{ARCH_OS_RECOVERY_DISK}}?\n"
 "\n"
-"Det aktuella systemet behålls som en ögonblicksbild. /home förblir oförändrad."
+"Ögonblicksbild: {{ARCH_OS_RECOVERY_SNAPSHOT}}\n"
+"\n"
+"Bygg om startfilerna: {{ARCH_OS_RECOVERY_BOOT}}\n"
+"\n"
+"Ett ersatt system behålls som en ögonblicksbild. /home förblir oförändrad."
 
-msgid ""
-"Rebuild kernel images, initramfs and boot entries?\n"
-"\n"
-"Required after a rollback past a kernel update."
-msgstr ""
-"Bygga om kärnavbilder, initramfs och startposter?\n"
-"\n"
-"Krävs efter återgång till en tidpunkt före en kärnuppdatering."
+msgid "Kernel images, initramfs and boot entries. Required after a rollback past a kernel update."
+msgstr "Kärnavbilder, initramfs och startposter. Krävs efter återgång till en tidpunkt före en kärnuppdatering."
 
 msgid ""
 "Kernel image missing\n"
@@ -809,9 +793,6 @@ msgstr ""
 "Kärnavbilden saknas\n"
 "\n"
 "Återgå till en annan ögonblicksbild."
-
-msgid "No internet connection. Connect to Wi-Fi on the dashboard or plug in a cable."
-msgstr "Ingen internetanslutning. Anslut till Wi-Fi i översikten eller anslut en kabel."
 
 msgid "Recovery is up to date"
 msgstr "Recovery är aktuell"
@@ -885,8 +866,8 @@ msgstr "Tangentbordslayout för den här sessionen."
 msgid "Snapshot"
 msgstr "Ögonblicksbild"
 
-msgid "Replaces the current system."
-msgstr "Ersätter det aktuella systemet."
+msgid "Replaces the current system. None keeps it."
+msgstr "Ersätter det aktuella systemet. Med ”Ingen” behålls det."
 
 msgid "Unlock and mount the system"
 msgstr "Lås upp och montera systemet"

@@ -10,7 +10,7 @@ packages=("$KERNEL" base sudo mkinitcpio zram-generator networkmanager btrfs-pro
 
 # A guest needs firmware only for a passed-through GPU. Many laptops load their
 # sound firmware from sof-firmware, which linux-firmware leaves out.
-if [ "$ARCH_OS_VIRTUAL_MACHINE" = "false" ] || [ -n "$(graphics_cards)" ]; then
+if ! on_virtual_machine || [ -n "$(graphics_cards)" ]; then
     packages+=(linux-firmware sof-firmware wireless-regdb)
 else
     echo "virtual machine without a GPU of its own, skipping linux-firmware"
@@ -22,7 +22,7 @@ packages+=("$ARCH_OS_EDITOR" man-db man-pages openssh)
 # A guest's microcode is its host's.
 # https://wiki.archlinux.org/title/Microcode
 ucode="$(microcode)"
-[ -n "$ucode" ] && [ "$ARCH_OS_VIRTUAL_MACHINE" = "false" ] && packages+=("$ucode")
+[ -n "$ucode" ] && ! on_virtual_machine && packages+=("$ucode")
 secure_boot_wanted && packages+=(sbctl)
 
 # Before pacstrap: the kernel install builds an initramfs whose sd-vconsole hook

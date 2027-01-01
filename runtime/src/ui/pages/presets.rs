@@ -50,7 +50,6 @@ impl Page for PresetsPage {
                 ctx.store.apply(preset);
                 ctx.presets_seen = true;
                 ctx.settle();
-                ctx.resolve();
                 ctx.save();
                 super::next(ctx).in_place()
             }
