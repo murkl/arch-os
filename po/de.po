@@ -549,14 +549,8 @@ msgstr "Geplante Datensicherungen des persönlichen Ordners auf ein Laufwerk ode
 msgid "Flatpak"
 msgstr "Flatpak"
 
-msgid "Apps from Flathub. Required for Parental Controls."
-msgstr "Anwendungen von Flathub. Nötig für die Kindersicherung."
-
-msgid "Bazaar"
-msgstr "Bazaar"
-
-msgid "Bazaar as Flatpak store instead of GNOME Software, plus GNOME Firmware."
-msgstr "Bazaar als Flatpak-Store statt GNOME Software, dazu GNOME Firmware."
+msgid "Apps from Flathub, through GNOME Software or Bazaar. Required for Parental Controls."
+msgstr "Anwendungen von Flathub, über GNOME Software oder Bazaar. Nötig für die Kindersicherung."
 
 msgid "File sharing"
 msgstr "Dateifreigabe"

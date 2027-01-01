@@ -518,13 +518,7 @@ msgstr ""
 msgid "Flatpak"
 msgstr ""
 
-msgid "Apps from Flathub. Required for Parental Controls."
-msgstr ""
-
-msgid "Bazaar"
-msgstr ""
-
-msgid "Bazaar as Flatpak store instead of GNOME Software, plus GNOME Firmware."
+msgid "Apps from Flathub, through GNOME Software or Bazaar. Required for Parental Controls."
 msgstr ""
 
 msgid "File sharing"

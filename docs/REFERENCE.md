@@ -277,14 +277,13 @@ Some apps of the `gnome` group are left out. Add one with `sudo pacman -S <packa
 
 | Part | What |
 | --- | --- |
-| App store | GNOME Software for Flatpaks and, with `fwupd`, firmware. No PackageKit, so only pacman changes the system. **[➜ Arch Wiki](https://wiki.archlinux.org/title/Pacman/Tips_and_tricks#Graphical)** |
-| Bazaar | With **Bazaar**, replaces GNOME Software, with `gnome-firmware` beside it. **[➜ Bazaar](https://apps.gnome.org/Bazaar/)** |
+| App store | GNOME Software or Bazaar for Flatpaks, none without Flatpak. No PackageKit, so only pacman changes the system. **[➜ Arch Wiki](https://wiki.archlinux.org/title/Pacman/Tips_and_tricks#Graphical)**, **[➜ Bazaar](https://apps.gnome.org/Bazaar/)** |
 | Browser | Default for web links, in the system language, pinned to the dock. **[➜ Arch Wiki](https://wiki.archlinux.org/title/Firefox)** |
 | `.local` names | `nss-mdns` before the resolver, so printers, shares and machines resolve by name. **[➜ Arch Wiki](https://wiki.archlinux.org/title/Avahi#Hostname_resolution)** |
 | GNOME Boxes | Works once installed: libvirt session, KVM for every account, disks in the home folder. **[➜ GNOME Boxes](https://apps.gnome.org/Boxes/)** |
 | Extensions | From **[extensions.gnome.org](https://extensions.gnome.org)**, managed in **Extensions** |
 | File sharing | The home folder and a public folder for guests, announced under the hostname |
-| Firmware | `fwupd-refresh.timer` keeps the metadata up to date. **[➜ Arch Wiki](https://wiki.archlinux.org/title/Fwupd)** |
+| Firmware | GNOME Software installs updates, GNOME Firmware where it is left out. `fwupd-refresh.timer` keeps the metadata up to date. **[➜ Arch Wiki](https://wiki.archlinux.org/title/Fwupd)** |
 | System monitor | Resources instead of System Monitor, with GPUs and batteries. **[➜ Resources](https://apps.gnome.org/Resources/)** |
 | Terminal | Ptyxis or Console, pinned to the dock. With the AUR helper, Files opens a folder in Ptyxis. **[➜ Ptyxis](https://gitlab.gnome.org/chergert/ptyxis)** |
 

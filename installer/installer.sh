@@ -90,7 +90,7 @@ tasks() {
             optional terminal "Add the terminal to Files"
         fi
         optional extras "Install the desktop extras"
-        if [ "$ARCH_OS_FLATPAK_ENABLED" = true ]; then
+        if [ "$ARCH_OS_FLATPAK" != none ]; then
             optional flatpak "Set up Flatpak"
         fi
         task graphics "Install the graphics drivers"
@@ -143,10 +143,7 @@ check_answers() {
         names+=(ARCH_OS_SSH_KEY)
     fi
     if [ "$ARCH_OS_DESKTOP" != none ]; then
-        names+=(
-            ARCH_OS_BROWSER ARCH_OS_TERMINAL ARCH_OS_BACKUP ARCH_OS_FLATPAK_ENABLED ARCH_OS_SAMBA_SHARE_ENABLED
-        )
-        if [ "$ARCH_OS_FLATPAK_ENABLED" = true ]; then names+=(ARCH_OS_BAZAAR_ENABLED); fi
+        names+=(ARCH_OS_BROWSER ARCH_OS_TERMINAL ARCH_OS_BACKUP ARCH_OS_FLATPAK ARCH_OS_SAMBA_SHARE_ENABLED)
     fi
 
     # The new system keeps a copy of the file.

@@ -25,10 +25,6 @@ packages+=(ttf-liberation)
 # through apps left out below.
 packages+=(evolution-data-server)
 
-# Bazaar builds on Flatpak, the same condition as its setting.
-bazaar=false
-[ "$ARCH_OS_FLATPAK_ENABLED" = "true" ] && [ "$ARCH_OS_BAZAAR_ENABLED" = "true" ] && bazaar=true
-
 # Filtered before the install, so left-out members are never downloaded.
 mapfile -t desktop < <(arch-chroot "$MNT" pacman -Sgq gnome)
 [ "${#desktop[@]}" -gt 0 ] || {
@@ -44,18 +40,19 @@ left_out+=(gnome-calendar gnome-maps gnome-contacts
     gnome-font-viewer gnome-characters gnome-clocks gnome-connections gnome-music grilo-plugins gnome-menus
     gnome-weather gnome-calculator gnome-logs gnome-disk-utility simple-scan baobab snapshot loupe decibels
     showtime papers)
-# Malcontent depends on Flatpak.
-[ "$ARCH_OS_FLATPAK_ENABLED" = "true" ] || left_out+=(malcontent)
-[ "$bazaar" = "true" ] && left_out+=(gnome-software)
+# Malcontent depends on Flatpak. GNOME Software has no apps without it.
+[ "$ARCH_OS_FLATPAK" = "none" ] && left_out+=(malcontent)
+[ "$ARCH_OS_FLATPAK" = "gnome-software" ] || left_out+=(gnome-software)
 mapfile -t desktop < <(printf '%s\n' "${desktop[@]}" | grep -vxF -f <(printf '%s\n' "${left_out[@]}"))
 # No PackageKit: Arch builds GNOME Software without it, so only pacman changes
 # the system.
 # https://wiki.archlinux.org/title/Pacman/Tips_and_tricks#Graphical
 packages+=("${desktop[@]}")
 
-# Bazaar installs Flatpaks only, so GNOME Firmware takes over the firmware
-# updates of GNOME Software.
-[ "$bazaar" = "true" ] && packages+=(bazaar gnome-firmware)
+# GNOME Firmware takes over the firmware updates where GNOME Software is left
+# out, since Bazaar installs Flatpaks only.
+[ "$ARCH_OS_FLATPAK" = "gnome-software" ] || packages+=(gnome-firmware)
+[ "$ARCH_OS_FLATPAK" = "bazaar" ] && packages+=(bazaar)
 
 # Outside the gnome group since GNOME 51.
 packages+=(gnome-extensions-app)
@@ -255,9 +252,12 @@ ptyxis) dock+=(org.gnome.Ptyxis.desktop) ;;
 gnome-console) dock+=(org.gnome.Console.desktop) ;;
 esac
 [ "$ARCH_OS_BROWSER" != "none" ] && dock+=("$(browser_entry)")
-store=org.gnome.Software.desktop
-[ "$bazaar" = "true" ] && store=io.github.kolunmi.Bazaar.desktop
-dock+=(org.gnome.Nautilus.desktop "$store" org.gnome.Settings.desktop)
+dock+=(org.gnome.Nautilus.desktop)
+case "$ARCH_OS_FLATPAK" in
+gnome-software) dock+=(org.gnome.Software.desktop) ;;
+bazaar) dock+=(io.github.kolunmi.Bazaar.desktop) ;;
+esac
+dock+=(org.gnome.Settings.desktop)
 favorites="$(printf "'%s', " "${dock[@]}")"
 cat >"${defaults}/20-arch-os-extras" <<EOF
 # Written by Arch OS.
