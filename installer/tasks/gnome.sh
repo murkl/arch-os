@@ -245,6 +245,26 @@ for name in "${hidden[@]}"; do
     } >"${applications}/${name}.desktop"
 done
 
+# ----------------------------------------------------------------------------
+
+# Show Ptyxis as Terminal, its GenericName holds the word in every language
+if [ "$ARCH_OS_TERMINAL" = "ptyxis" ]; then
+    ptyxis="org.gnome.Ptyxis.desktop"
+    {
+        echo "# Written by Arch OS. Masks the package's entry of the same name."
+        sed -e '1,/^\[Desktop Action/{' -e '/^Name[=[]/d; s/^GenericName/Name/' \
+            -e 's/^Icon=.*/Icon=org.gnome.Console/' -e '}' \
+            "${MNT}/usr/share/applications/${ptyxis}"
+    } >"${applications}/${ptyxis}"
+
+    # Add icon of GNOME Console (from its package, downloaded only)
+    icon="share/icons/hicolor/scalable/apps/org.gnome.Console.svg"
+    chroot_pacman_install -w -dd gnome-console
+    mkdir -p "${MNT}/usr/local/${icon%/*}"
+    bsdtar -xOf "$MNT"/var/cache/pacman/pkg/gnome-console-[0-9]*.pkg.tar.zst "usr/${icon}" \
+        >"${MNT}/usr/local/${icon}"
+fi
+
 # ////////////////////////////////////////////////////////////////////////////
 # SETTINGS
 # ////////////////////////////////////////////////////////////////////////////
@@ -299,11 +319,16 @@ esac
 favorites+=(org.gnome.Settings.desktop)
 favorite_apps="$(printf "'%s', " "${favorites[@]}")"
 
-# Set favorites, theming, input sources, file chooser & keybindings
+# Set favorites, app folders, theming, input sources, file chooser & keybindings.
+# GNOME fills its own folders only where none is set, an empty one stays hidden
+# (gnome-shell 51, appDisplay.js).
 {
     echo "# Written by Arch OS."
     echo "[org/gnome/shell]"
     echo "favorite-apps=[${favorite_apps%, }]"
+    echo
+    echo "[org/gnome/desktop/app-folders]"
+    echo "folder-children=['System']"
     echo
     echo "[org/gnome/desktop/interface]"
     echo "gtk-theme='adw-gtk3'"

@@ -219,7 +219,7 @@ The base is small. Everything else follows the answers and the hardware.
 
 A Wi-Fi network joined in the Installer becomes a NetworkManager connection, so the first boot is online. Join an 802.1X network again. The Wi-Fi regulatory domain in `/etc/conf.d/wireless-regdom` follows the time zone's country. **[➜ Arch Wiki](https://wiki.archlinux.org/title/Network_configuration/Wireless#Respecting_the_regulatory_domain)**
 
-Graphics drivers come with GNOME. Each card is detected in sysfs. Mesa, `mesa-utils` and `vulkan-tools` are always installed. **[➜ Arch Wiki](https://wiki.archlinux.org/title/Hardware_video_acceleration)**
+Graphics drivers come with GNOME. Each card is detected in sysfs. Mesa and `mesa-utils` are always installed. **[➜ Arch Wiki](https://wiki.archlinux.org/title/Hardware_video_acceleration)**
 
 | Card | Packages |
 | --- | --- |
@@ -291,7 +291,7 @@ Some apps of the `gnome` group are left out. Add one with `sudo pacman -S <packa
 | File sharing | The home folder, and `/srv/samba/public` read-only for guests, announced under the hostname |
 | Firmware | GNOME Software installs updates, GNOME Firmware where it is left out. `fwupd-refresh.timer` keeps the metadata up to date. **[➜ Arch Wiki](https://wiki.archlinux.org/title/Fwupd)** |
 | System monitor | Resources instead of System Monitor, with GPUs and batteries. **[➜ Resources](https://apps.gnome.org/Resources/)** |
-| Terminal | Ptyxis or GNOME Console, pinned to the dock. With the AUR helper, Files opens a folder in Ptyxis. **[➜ Ptyxis](https://gitlab.gnome.org/chergert/ptyxis)** |
+| Terminal | Ptyxis or GNOME Console, pinned to the dock. Ptyxis appears as Terminal. With the AUR helper, Files opens a folder in Ptyxis. **[➜ Ptyxis](https://gitlab.gnome.org/chergert/ptyxis)** |
 
 Firefox gets its language pack, Firefox and GNOME Web a dictionary, GNOME Web and Vivaldi the codecs.
 

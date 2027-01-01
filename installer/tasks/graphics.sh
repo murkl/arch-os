@@ -5,7 +5,7 @@
 # https://wiki.archlinux.org/title/Xorg#Driver_installation
 # https://wiki.archlinux.org/title/Hardware_video_acceleration
 
-packages=(mesa mesa-utils vulkan-tools)
+packages=(mesa mesa-utils)
 lib32=(lib32-mesa)
 nvidia="false"
 other="false"

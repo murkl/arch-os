@@ -281,7 +281,7 @@ msgstr ""
 msgid ""
 "Secure Boot keys not enrolled\n"
 "\n"
-"Clear the keys in the firmware settings, then run sudo sbctl enroll-keys -m -f."
+"Clear the keys in the firmware settings, then run sudo sbctl enroll-keys -m -f, or with -m alone if -f fails."
 msgstr ""
 
 msgid "No internet connection. Plug in a cable to continue."
