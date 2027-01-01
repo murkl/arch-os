@@ -66,11 +66,6 @@ tasks() {
         optional bootsplash "Install the boot splash"
     fi
     optional shell "Set up the shell enhancement"
-    # After the firewall, which keeps ssh closed in public until something
-    # listens. A key that cannot be fetched is added later.
-    if [ "$ARCH_OS_SSH_SERVER_ENABLED" = true ]; then
-        optional ssh "Enable the SSH server"
-    fi
     if on_virtual_machine; then
         optional vm-guest "Install the VM guest tools"
     fi
@@ -134,13 +129,10 @@ check_answers() {
         ARCH_OS_DISK ARCH_OS_ENCRYPTION_ENABLED
         ARCH_OS_RECOVERY_ENABLED ARCH_OS_BOOTSPLASH_ENABLED
         ARCH_OS_MULTILIB_ENABLED ARCH_OS_AUR_HELPER_ENABLED ARCH_OS_CONTAINER_ENGINE ARCH_OS_FIREWALL_ENABLED
-        ARCH_OS_SSH_SERVER_ENABLED ARCH_OS_EDITOR ARCH_OS_MANAGER_ENABLED ARCH_OS_DESKTOP
+        ARCH_OS_EDITOR ARCH_OS_MANAGER_ENABLED ARCH_OS_DESKTOP
     )
     if [ "$ARCH_OS_ENCRYPTION_ENABLED" = true ]; then
         names+=(ARCH_OS_DISK_PASSWORD_ENABLED ARCH_OS_SECURE_BOOT_ENABLED)
-    fi
-    if [ "$ARCH_OS_SSH_SERVER_ENABLED" = true ]; then
-        names+=(ARCH_OS_SSH_KEY)
     fi
     if [ "$ARCH_OS_DESKTOP" != none ]; then
         names+=(ARCH_OS_BROWSER ARCH_OS_TERMINAL ARCH_OS_BACKUP ARCH_OS_FLATPAK ARCH_OS_SAMBA_SHARE_ENABLED)

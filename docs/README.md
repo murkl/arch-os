@@ -36,7 +36,7 @@
 - Drivers and VM guest tools detected
 - Flatpak with GNOME Software or Bazaar
 - Browser, terminal, backup app and text editor of choice
-- AUR helper, 32-bit support, containers, firewall, SSH
+- AUR helper, 32-bit support, containers, firewall
 - File sharing with Windows and macOS
 - [Boot splash](https://github.com/murkl/plymouth-theme-arch-os), [System Manager](https://github.com/murkl/arch-os-manager), [Shell enhancement](https://github.com/murkl/starship-theme-arch-os)
 - Zram, OOM protection with GNOME, [tuned defaults](REFERENCE.md#tuning)

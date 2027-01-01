@@ -170,7 +170,6 @@ fn answered(profile: Option<usize>, dir: &Path) -> Store {
         ("ARCH_OS_VCONSOLE_KEYMAP", "de-latin1"),
         ("ARCH_OS_TIMEZONE", "Europe/Berlin"),
         ("ARCH_OS_DISK", "/dev/vda"),
-        ("ARCH_OS_SSH_KEY", "ssh-ed25519 AAAA"),
     ] {
         store.set(name, value);
     }

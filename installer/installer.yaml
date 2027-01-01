@@ -18,7 +18,6 @@ presets:
       ARCH_OS_AUR_HELPER_ENABLED: true
       ARCH_OS_CONTAINER_ENGINE: none
       ARCH_OS_FIREWALL_ENABLED: true
-      ARCH_OS_SSH_SERVER_ENABLED: false
       ARCH_OS_MANAGER_ENABLED: true
       ARCH_OS_DESKTOP: gnome
       ARCH_OS_BROWSER: firefox
@@ -37,7 +36,6 @@ presets:
       ARCH_OS_AUR_HELPER_ENABLED: false
       ARCH_OS_CONTAINER_ENGINE: none
       ARCH_OS_FIREWALL_ENABLED: false
-      ARCH_OS_SSH_SERVER_ENABLED: false
       ARCH_OS_MANAGER_ENABLED: false
       ARCH_OS_DESKTOP: none
       ARCH_OS_BROWSER: none
@@ -234,28 +232,10 @@ more:
       type: bool
       title: Firewall
       description: |
-        Blocks incoming connections except the SSH server and, with GNOME,
-        printer discovery. Networks marked home also allow ports from 1025 and
-        file sharing. Mark one as home: nmcli connection modify <name>
-        connection.zone home
+        Blocks incoming connections except, with GNOME, printer discovery.
+        Networks marked home also allow SSH, ports from 1025 and file sharing.
+        Mark one as home: nmcli connection modify <name> connection.zone home
       default: true
-
-    - name: ARCH_OS_SSH_SERVER_ENABLED
-      type: bool
-      title: SSH server
-      description: Remote login with the account, by key only.
-      default: false
-
-    # sshd takes no password, so the account needs a key from the start.
-    - name: ARCH_OS_SSH_KEY
-      type: text
-      title: SSH key
-      description: |
-        The public key, or a URL serving keys, such as
-        https://github.com/<user>.keys
-      when: ARCH_OS_SSH_SERVER_ENABLED == true
-      pattern: '^(https://[^ ]+|(ssh|ecdsa|sk)-[^ ]+ [A-Za-z0-9+/=]+( .*)?)$'
-      error: A public key such as ssh-ed25519 AAAA, or an https URL.
 
     - name: ARCH_OS_EDITOR
       type: list
@@ -355,13 +335,6 @@ tasks:
   housekeeping:
     texts:
       DISK_ALERT: Disk at risk
-
-  ssh:
-    errors:
-      10: |
-        SSH key not added
-
-        Add one to ~/.ssh/authorized_keys after the first boot.
 
   secure-boot:
     errors:

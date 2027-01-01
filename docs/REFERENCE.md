@@ -317,8 +317,8 @@ Every account starts with the same defaults and can change them.
 
 | Zone | Where | Allows |
 | --- | --- | --- |
-| `public` | Every network not marked | `dhcpv6-client`, `mdns` with GNOME, `ssh` with the SSH server |
-| `home` | Networks marked as trusted | firewalld's default set, `1025-65535`, `samba` with file sharing |
+| `public` | Every network not marked | `dhcpv6-client`, `mdns` with GNOME |
+| `home` | Networks marked as trusted | firewalld's default set with `ssh`, `1025-65535`, `samba` with file sharing |
 
 No machine can tell a café's Wi-Fi from a home network, so a network is trusted only once it is marked.
 
@@ -331,11 +331,14 @@ nmcli connection modify <name> connection.zone home
 | Service | Zone | Why |
 | --- | --- | --- |
 | `mdns` | `public` | Replies arrive as multicast, which connection tracking cannot match |
-| `ssh` | `public` | Keys only |
 | `1025-65535` | `home` | Sharing, pairing and local servers listen there, some on a random port |
-| `samba` | `home` | On a café's Wi-Fi anyone could try the account password |
+| `samba`, `ssh` | `home` | On a café's Wi-Fi anyone could try the account password |
 
-The SSH server takes keys only, set in `/etc/ssh/sshd_config.d/10-arch-os.conf`. The Installer asks for the account's key, a public key or a URL such as `https://github.com/<user>.keys`, and writes it to `~/.ssh/authorized_keys`.
+The SSH server is installed and off. Turn it on in **Settings ➜ System ➜ Secure Shell**, or on the console:
+
+```
+sudo systemctl enable --now sshd
+```
 
 ## Containers
 

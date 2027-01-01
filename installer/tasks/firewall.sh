@@ -5,8 +5,8 @@
 chroot_pacman_install firewalld
 arch-chroot "$MNT" systemctl enable firewalld.service
 
-# public, the zone of every unmarked network, ships with ssh open. The ssh task
-# opens it again.
+# public, the zone of every unmarked network, ships with ssh open, and sshd
+# accepts the account password.
 arch-chroot "$MNT" firewall-offline-cmd --zone=public --remove-service-from-zone=ssh
 
 # home, the zone of a network marked as trusted, opens every unprivileged port:
