@@ -52,9 +52,7 @@ tasks() {
     if [ "$ARCH_OS_FIREWALL_ENABLED" = true ]; then
         task firewall "Set up the firewall"
     fi
-    if [ "$ARCH_OS_HOUSEKEEPING_ENABLED" = true ]; then
-        optional housekeeping "Set up housekeeping"
-    fi
+    optional housekeeping "Set up housekeeping"
     if [ "$ARCH_OS_MULTILIB_ENABLED" = true ]; then
         task multilib "Enable 32-bit support"
     fi
@@ -67,9 +65,7 @@ tasks() {
     if [ "$ARCH_OS_BOOTSPLASH_ENABLED" = true ]; then
         optional bootsplash "Install the boot splash"
     fi
-    if [ "$ARCH_OS_SHELL_ENHANCEMENT_ENABLED" = true ]; then
-        optional shell "Set up the shell enhancement"
-    fi
+    optional shell "Set up the shell enhancement"
     # After the firewall, which keeps ssh closed in public until something
     # listens. A key that cannot be fetched is added later.
     if [ "$ARCH_OS_SSH_SERVER_ENABLED" = true ]; then
@@ -138,8 +134,7 @@ check_answers() {
         ARCH_OS_DISK ARCH_OS_ENCRYPTION_ENABLED
         ARCH_OS_RECOVERY_ENABLED ARCH_OS_BOOTSPLASH_ENABLED
         ARCH_OS_MULTILIB_ENABLED ARCH_OS_AUR_HELPER_ENABLED ARCH_OS_CONTAINER_ENGINE ARCH_OS_FIREWALL_ENABLED
-        ARCH_OS_SSH_SERVER_ENABLED ARCH_OS_HOUSEKEEPING_ENABLED ARCH_OS_EDITOR ARCH_OS_SHELL_ENHANCEMENT_ENABLED
-        ARCH_OS_MANAGER_ENABLED ARCH_OS_DESKTOP
+        ARCH_OS_SSH_SERVER_ENABLED ARCH_OS_EDITOR ARCH_OS_MANAGER_ENABLED ARCH_OS_DESKTOP
     )
     if [ "$ARCH_OS_ENCRYPTION_ENABLED" = true ]; then
         names+=(ARCH_OS_DISK_PASSWORD_ENABLED ARCH_OS_SECURE_BOOT_ENABLED)

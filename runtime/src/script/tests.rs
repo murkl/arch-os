@@ -347,7 +347,7 @@ const RUN: &str = "source \"$1\"; check_machine() { :; }; on_virtual_machine() {
 #[test]
 fn a_run_passes_a_failed_optional_task_and_ends_at_any_other() {
     let own = [
-        ("editor", "echo why >&2\nexit 7\n"),
+        ("shell", "echo why >&2\nexit 7\n"),
         ("orphans", "true\nfalse\n"),
         ("snapper", "unmount_target() { false; }\n\nunmount_target\n"),
     ];
@@ -357,7 +357,7 @@ fn a_run_passes_a_failed_optional_task_and_ends_at_any_other() {
     let events = std::fs::read_to_string(dir.join("events")).unwrap();
     assert_eq!(out.status.code(), Some(1), "{}", said(&out));
     let tail = format!(
-        "start\teditor\tSet up the text editor\nend\teditor\t7\n\
+        "start\tshell\tSet up the shell enhancement\nend\tshell\t7\n\
          start\torphans\tRemove orphaned packages\n\
          fail\torphans\t1\t{0}/orphans.sh\t2\tfalse\t\nend\torphans\t1\n\
          start\tsnapper\tSet up snapshots\n\

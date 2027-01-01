@@ -512,23 +512,11 @@ msgstr "La chiave pubblica, oppure un URL che fornisce chiavi, come https://gith
 msgid "A public key such as ssh-ed25519 AAAA, or an https URL."
 msgstr "Una chiave pubblica come ssh-ed25519 AAAA, oppure un URL https."
 
-msgid "Housekeeping"
-msgstr "Manutenzione del sistema"
-
-msgid "Ranks mirrors weekly and monitors disk health."
-msgstr "Classifica i mirror ogni settimana e monitora lo stato di salute dei dischi."
-
 msgid "Text editor"
 msgstr "Editor di testo"
 
 msgid "The default editor for sudoedit, git and systemctl edit."
 msgstr "L'editor predefinito per sudoedit, git e systemctl edit."
-
-msgid "Shell enhancement"
-msgstr "Miglioramenti della shell"
-
-msgid "Zsh with completion, suggestions, Git prompt, colored listings, fuzzy search and aliases."
-msgstr "Zsh con completamento, suggerimenti, prompt Git, elenchi colorati, ricerca fuzzy e alias."
 
 msgid "System Manager"
 msgstr "System Manager"

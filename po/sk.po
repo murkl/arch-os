@@ -479,22 +479,10 @@ msgstr ""
 msgid "A public key such as ssh-ed25519 AAAA, or an https URL."
 msgstr ""
 
-msgid "Housekeeping"
-msgstr ""
-
-msgid "Ranks mirrors weekly and monitors disk health."
-msgstr ""
-
 msgid "Text editor"
 msgstr ""
 
 msgid "The default editor for sudoedit, git and systemctl edit."
-msgstr ""
-
-msgid "Shell enhancement"
-msgstr ""
-
-msgid "Zsh with completion, suggestions, Git prompt, colored listings, fuzzy search and aliases."
 msgstr ""
 
 msgid "System Manager"

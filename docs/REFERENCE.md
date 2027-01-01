@@ -179,7 +179,7 @@ Every machine gets the same base.
 | --- | --- | --- |
 | Kernel | `linux-zen` everywhere | One set of known problems, tuned for responsiveness |
 | Swap | zram | **[➜ Arch Wiki](https://wiki.archlinux.org/title/Zram)** |
-| Disk health | `smartd`, with Housekeeping | A disk at risk warns on every terminal and in every session. **[➜ Arch Wiki](https://wiki.archlinux.org/title/S.M.A.R.T.#Notifying_potential_problems)** |
+| Disk health | `smartd` | A disk at risk warns on every terminal and in every session. **[➜ Arch Wiki](https://wiki.archlinux.org/title/S.M.A.R.T.#Notifying_potential_problems)** |
 | Crash records | `systemd-pstore` | Moves crash records from the firmware to `/var/lib/systemd/pstore`. **[➜ systemd-pstore](https://www.freedesktop.org/software/systemd/man/latest/systemd-pstore.service.html)** |
 
 ### Tuning
@@ -354,7 +354,7 @@ The SSH server takes keys only, set in `/etc/ssh/sshd_config.d/10-arch-os.conf`.
 
 ## Shell
 
-**Shell enhancement** gives the account zsh with completion, suggestions and a Git prompt. The aliases work in bash too, for root as well. Prompt, highlighting, `bat`, `fzf` and `btop` use the colors of the terminal palette.
+The account gets zsh with completion, suggestions and a Git prompt. The aliases work in bash too, for root as well. Prompt, highlighting, `bat`, `fzf` and `btop` use the colors of the terminal palette.
 
 | Command | Does |
 | --- | --- |

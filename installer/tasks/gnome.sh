@@ -202,10 +202,9 @@ arch-chroot "$MNT" systemctl --global enable gcr-ssh-agent.socket
 
 apps="${MNT}/usr/local/share/applications"
 mkdir -p "$apps"
-hidden=(qv4l2 qvidcap lstopo cups)
+hidden=(qv4l2 qvidcap lstopo cups btop)
 # Left out of the group, but still a dependency of sushi's previews.
 hidden+=(org.gnome.Papers)
-[ "$ARCH_OS_SHELL_ENHANCEMENT_ENABLED" = "true" ] && hidden+=(btop)
 for name in "${hidden[@]}"; do
     cat >"${apps}/${name}.desktop" <<EOF
 # Written by Arch OS. Masks the package's entry of the same name.
@@ -282,12 +281,10 @@ toggle-fullscreen=['<Super>F11']
 EOF
 
 # A font with the glyphs of the shell enhancement's prompt.
-if [ "$ARCH_OS_SHELL_ENHANCEMENT_ENABLED" = "true" ]; then
-    cat >"${defaults}/30-arch-os-shell" <<'EOF'
+cat >"${defaults}/30-arch-os-shell" <<'EOF'
 # Written by Arch OS. A Nerd Font for the prompt's glyphs.
 [org/gnome/desktop/interface]
 monospace-font-name='FiraCode Nerd Font 11'
 EOF
-fi
 
 arch-chroot "$MNT" dconf update

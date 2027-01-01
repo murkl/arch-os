@@ -513,23 +513,11 @@ msgstr "Den publika nyckeln eller en URL som tillhandahåller nycklar, till exem
 msgid "A public key such as ssh-ed25519 AAAA, or an https URL."
 msgstr "En publik nyckel som ssh-ed25519 AAAA eller en https-URL."
 
-msgid "Housekeeping"
-msgstr "Underhåll"
-
-msgid "Ranks mirrors weekly and monitors disk health."
-msgstr "Rangordnar speglar varje vecka och övervakar diskarnas hälsa."
-
 msgid "Text editor"
 msgstr "Textredigerare"
 
 msgid "The default editor for sudoedit, git and systemctl edit."
 msgstr "Standardredigeraren för sudoedit, git och systemctl edit."
-
-msgid "Shell enhancement"
-msgstr "Skalförbättringar"
-
-msgid "Zsh with completion, suggestions, Git prompt, colored listings, fuzzy search and aliases."
-msgstr "Zsh med komplettering, förslag, Git-prompt, färgade listningar, ungefärlig sökning och alias."
 
 msgid "System Manager"
 msgstr "System Manager"
