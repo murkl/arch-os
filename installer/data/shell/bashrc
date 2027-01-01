@@ -1,8 +1,17 @@
+##############################################################################
+# BASHRC | Interactive bash
+##############################################################################
+
+# If not running interactively, don't do anything
 [[ $- != *i* ]] && return
 
-# On a console nothing else imports environment.d. The session type says so
-# also without Xwayland, where DISPLAY stays empty. The generator quotes like a
-# shell, so every value arrives as written.
+# ////////////////////////////////////////////////////////////////////////////
+# ENVIRONMENT
+# ////////////////////////////////////////////////////////////////////////////
+
+# Import environment.d on a console, where nothing else does. The session type
+# says so also without Xwayland, where DISPLAY stays empty. The generator quotes
+# like a shell, every value arrives as written.
 if [[ ${SHLVL} == 1 && ${XDG_SESSION_TYPE} == tty ]]; then
     set -a
     # shellcheck source=/dev/null
@@ -10,8 +19,17 @@ if [[ ${SHLVL} == 1 && ${XDG_SESSION_TYPE} == tty ]]; then
     set +a
 fi
 
+# Import aliases
 # shellcheck source=/dev/null
 source "${HOME}/.aliases"
+
+# Set colors (the stock ones without the backgrounds that paint every
+# world-writable directory green, as palette numbers of the terminal)
+export LS_COLORS="di=1;34:ln=36:so=35:pi=33:ex=32:bd=33;1:cd=33;1:su=31:sg=31:tw=34:ow=34"
+
+# ////////////////////////////////////////////////////////////////////////////
+# OPTIONS
+# ////////////////////////////////////////////////////////////////////////////
 
 shopt -s autocd
 shopt -s checkwinsize
@@ -21,36 +39,41 @@ shopt -s extglob
 shopt -s no_empty_cmd_completion
 shopt -s expand_aliases
 
+# Ignore upper and lowercase when TAB completion
 bind "set completion-ignore-case on"
 
+# Colorize man pages (bat)
 if command -v bat &>/dev/null; then
     export MANPAGER="bat -plman"
     export MANROFFOPT="-c"
     export BAT_THEME="ansi"
 fi
 
-# Same size and ignore list as in .zshrc.
+# History (same size and ignore list as in .zshrc)
 export HISTSIZE=100000
 export HISTFILESIZE=${HISTSIZE}
 export HISTCONTROL=ignoreboth:erasedups
 export HISTTIMEFORMAT="%F %T "
 export HISTIGNORE="&:ls:ll:la:cd:exit:clear:history:fetch:q:c"
 
-# The stock colors without the backgrounds that paint every world-writable
-# directory green. Palette numbers, so the terminal's palette decides.
-export LS_COLORS="di=1;34:ln=36:so=35:pi=33:ex=32:bd=33;1:cd=33;1:su=31:sg=31:tw=34:ow=34"
+# ////////////////////////////////////////////////////////////////////////////
+# PLUGINS
+# ////////////////////////////////////////////////////////////////////////////
 
+# Init fzf
 export FZF_DEFAULT_OPTS="--color=base16"
 # shellcheck source=/dev/null
 [ -f /usr/share/fzf/key-bindings.bash ] && source /usr/share/fzf/key-bindings.bash
 # shellcheck source=/dev/null
 [ -f /usr/share/fzf/completion.bash ] && source /usr/share/fzf/completion.bash
 
-# Ptyxis and Console open a new tab in the current folder.
+# Init vte (Ptyxis and Console open a new tab in the current folder)
 # shellcheck source=/dev/null
 [ -f /etc/profile.d/vte.sh ] && source /etc/profile.d/vte.sh
 
-# The console (TERM=linux) lacks the prompt's glyphs. TERM, unlike the
-# terminal device, holds after su, in a chroot and over ssh.
+# Init starship (the console, TERM=linux, lacks the glyphs of the prompt. TERM,
+# unlike the terminal device, holds after su, in a chroot and over ssh)
 [[ $TERM != linux ]] && command -v starship &>/dev/null && eval "$(starship init bash)"
+
+# Init zoxide
 command -v zoxide &>/dev/null && eval "$(zoxide init bash)"

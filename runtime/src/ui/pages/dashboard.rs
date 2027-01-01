@@ -1,13 +1,13 @@
 //! Dashboard: start row, answers under their headings, the way to more of them, actions and reset,
-//! in declared order.
-//! Every row opens a page.
+//! in declared order. The page behind it holds the settings it leaves out.
+//! Every row opens a page, and the filter finds the rows of both.
 
 use crate::spec::{Action, Entry, Setting};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 
+use super::Then;
 use super::message::MessagePage;
-use super::{Then, more};
 use crate::i18n::t;
 use crate::ui::list::{List, Picked, Row};
 use crate::ui::{Ctx, Does, Flow, Key, Page, Tone};
@@ -25,6 +25,8 @@ enum Item {
 
 pub struct DashboardPage {
     list: List<Item>,
+    /// The page behind the dashboard.
+    more: bool,
     /// The opening ran, on the first return to this page.
     opened: bool,
 }
@@ -33,8 +35,9 @@ pub struct DashboardPage {
 const LANGUAGE: &str = "Region";
 
 /// Row of a setting and its answer.
-pub fn answer<I>(id: I, setting: &Setting, ctx: &Ctx) -> Row<I> {
-    Row::new(id, t(&setting.title)).detail(ctx.store.display(setting), Tone::Muted)
+fn answer(setting: &'static Setting, ctx: &Ctx) -> Row<Item> {
+    Row::new(Item::Setting(setting), t(&setting.title))
+        .detail(ctx.store.display(setting), Tone::Muted)
 }
 
 /// Visible answers under their group headings, the language first in its group, shown even with
@@ -56,7 +59,7 @@ fn answers(ctx: &Ctx) -> (Vec<Row<Item>>, Option<&'static str>) {
                 placed = true;
             }
         }
-        rows.push(answer(Item::Setting(setting), setting, ctx));
+        rows.push(answer(setting, ctx));
     }
     if !placed {
         group = LANGUAGE;
@@ -66,18 +69,55 @@ fn answers(ctx: &Ctx) -> (Vec<Row<Item>>, Option<&'static str>) {
     (rows, Some(group))
 }
 
+/// The settings the dashboard leaves out, under their headings.
+fn further(ctx: &Ctx) -> Vec<Row<Item>> {
+    let mut rows = Vec::new();
+    for group in ctx
+        .store
+        .visible(true)
+        .chunk_by(|a, b| *a.group == *b.group)
+    {
+        rows.push(Row::heading(t(&group[0].group)));
+        rows.extend(group.iter().map(|s| answer(s, ctx)));
+    }
+    rows
+}
+
 impl DashboardPage {
     pub fn new() -> DashboardPage {
         DashboardPage {
             list: List::filterable(Vec::new()),
+            more: false,
             opened: false,
         }
+    }
+
+    fn more() -> DashboardPage {
+        DashboardPage {
+            more: true,
+            opened: true,
+            ..DashboardPage::new()
+        }
+    }
+
+    /// The rows of this page, then those of the other while the filter searches.
+    fn rows(&self, ctx: &Ctx) -> Vec<Row<Item>> {
+        let (mut rows, other) = match self.more {
+            true => (further(ctx), self.entries(ctx)),
+            false => (self.entries(ctx), further(ctx)),
+        };
+        if self.list.searching() {
+            // Ends the last group, whose name the filter would match too.
+            rows.push(Row::heading(""));
+            rows.extend(other);
+        }
+        rows
     }
 
     /// Blank rows separate the start, the answers and each action group, except right before
     /// headed answers. Consecutive actions of a group share one heading, a blank row right under
     /// answers ending in that group.
-    fn rows(&self, ctx: &Ctx) -> Vec<Row<Item>> {
+    fn entries(&self, ctx: &Ctx) -> Vec<Row<Item>> {
         let mut rows = Vec::new();
         let mut gap = false;
         let mut under: Option<&str> = None;
@@ -87,6 +127,8 @@ impl DashboardPage {
             let (block, last) = match entry {
                 Entry::Start => (vec![Row::new(Item::Start, t(&ctx.module.start))], None),
                 Entry::Settings => answers(ctx),
+                // It would open this page again.
+                Entry::More if self.more => continue,
                 Entry::More => (vec![Row::new(Item::More, t("More settings"))], None),
                 Entry::Reset => (vec![Row::new(Item::Reset, t("Reset all answers"))], None),
                 Entry::Action(name) => (
@@ -142,11 +184,14 @@ fn reset() -> Flow {
 
 impl Page for DashboardPage {
     fn title(&self) -> String {
-        String::new()
+        match self.more {
+            true => t("More settings"),
+            false => String::new(),
+        }
     }
 
     fn home(&self) -> bool {
-        true
+        !self.more
     }
 
     fn draw(&mut self, area: Rect, buf: &mut Buffer, ctx: &mut Ctx) {
@@ -167,12 +212,26 @@ impl Page for DashboardPage {
             ("↑↓", Does::Choose),
             ("⏎", Does::Open),
             ("f", Does::Filter),
-            ("q", Does::Quit),
+            match self.more {
+                true => ("esc", Does::Back),
+                false => ("q", Does::Quit),
+            },
         ]
     }
 
     fn key(&mut self, key: Key, ctx: &mut Ctx) -> Flow {
-        match self.list.key(key) {
+        let picked = self.list.key(key);
+        // The key may have changed what the filter searches, and the next may come before a draw.
+        let found = self.list.selected().and_then(|r| r.id);
+        self.list.set(self.rows(ctx));
+        // A row of the other page is gone once the search ends.
+        if !self.list.searching()
+            && self.list.selected().and_then(|r| r.id) != found
+            && let Some(first) = self.list.rows().iter().find_map(|r| r.id)
+        {
+            self.list.focus(&first);
+        }
+        match picked {
             Picked::Open(Item::Start) => super::start(ctx),
             Picked::Open(Item::Setting(s)) => Flow::Push(Box::new(
                 super::question::QuestionPage::setting(s, Then::Pop),
@@ -180,7 +239,7 @@ impl Page for DashboardPage {
             Picked::Open(Item::Language) => {
                 Flow::Push(Box::new(super::language::LanguagePage::new(Then::Pop)))
             }
-            Picked::Open(Item::More) => Flow::Push(Box::new(more::MorePage::new())),
+            Picked::Open(Item::More) => Flow::Push(Box::new(DashboardPage::more())),
             Picked::Open(Item::Action(action)) => super::action::open(ctx, action),
             Picked::Open(Item::Reset) => reset(),
             Picked::Used => Flow::Stay,

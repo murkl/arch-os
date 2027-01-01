@@ -1,10 +1,16 @@
-# What the Installer asks and shows. installer.sh does the work, a name() is a function in it:
+##############################################################################
+# ARCH OS INSTALLER | What it asks and shows
+##############################################################################
+
+# installer.sh does the work, a name() is a function in it:
 # docs/CONTRIBUTING.md#modules
 
 title: Installer
 start: Install now
 
-# ─── The Way In ──────────────────────────────────────────────────────────────
+# ////////////////////////////////////////////////////////////////////////////
+# THE WAY IN
+# ////////////////////////////////////////////////////////////////////////////
 
 # Each sets every setting it has an opinion on, so only personal answers remain.
 presets:
@@ -19,7 +25,7 @@ presets:
       ARCH_OS_CONTAINER_ENGINE: none
       ARCH_OS_FIREWALL_ENABLED: true
       ARCH_OS_MANAGER_ENABLED: true
-      ARCH_OS_DESKTOP: gnome
+      ARCH_OS_DESKTOP_ENABLED: true
       ARCH_OS_BROWSER: firefox
       ARCH_OS_TERMINAL: ptyxis
       ARCH_OS_BACKUP: pika-backup
@@ -37,7 +43,7 @@ presets:
       ARCH_OS_CONTAINER_ENGINE: none
       ARCH_OS_FIREWALL_ENABLED: false
       ARCH_OS_MANAGER_ENABLED: false
-      ARCH_OS_DESKTOP: none
+      ARCH_OS_DESKTOP_ENABLED: false
       ARCH_OS_BROWSER: none
       ARCH_OS_BACKUP: none
       ARCH_OS_FLATPAK: none
@@ -77,8 +83,8 @@ settings:
       type: list
       title: Language and region
       description: |
-        The system language and regional formats, such as de_DE. Font and time
-        zone default to it.
+        The system language and regional formats, such as de_DE. The time
+        zone defaults to it.
       options: options_locales()
       filter: open
       prefill: prefill_locale()
@@ -106,7 +112,7 @@ settings:
       pattern: '^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*$'
       apply: apply_timezone()
 
-  Storage:
+  System:
     - name: ARCH_OS_DISK
       type: list
       title: Disk
@@ -129,48 +135,13 @@ settings:
       when: ARCH_OS_ENCRYPTION_ENABLED == true
       default: true
 
-  System:
-    - name: ARCH_OS_DESKTOP
-      type: list
-      title: Environment
-      description: GNOME, or None for the console only.
-      options: [gnome, none]
-
-    - name: ARCH_OS_CONTAINER_ENGINE
-      type: list
-      title: Container engine
-      description: |
-        Docker uses a root daemon via sudo. Podman is daemonless and accepts
-        docker commands. Both include Compose.
-      options: [docker, podman, none]
-      default: none
+    - name: ARCH_OS_DESKTOP_ENABLED
+      type: bool
+      title: Desktop environment
+      description: Installs GNOME. Without a desktop, only the console starts.
 
 # Rarely changed, so one page further.
 more:
-  Region:
-    - name: ARCH_OS_VCONSOLE_FONT
-      type: list
-      title: Console font
-      description: |
-        The console font. Auto follows the language. Larger sizes suit HiDPI
-        screens.
-      options: options_fonts()
-      filter: open
-      default: auto
-      pattern: '^[A-Za-z0-9_.+-]+$'
-
-    - name: ARCH_OS_REFLECTOR_COUNTRY
-      type: open-list
-      title: Mirror country
-      # Worldwide by default: one country may have few mirrors, and reflector
-      # ranks by speed. https://wiki.archlinux.org/title/Reflector
-      description: |
-        The country of the package mirrors. None uses the fastest worldwide.
-      options: options_countries()
-      filter: open
-      default: none
-      pattern: '^[^"\\]*$'
-
   Boot:
     - name: ARCH_OS_KERNEL_ARGS
       type: text
@@ -207,11 +178,37 @@ more:
       when: ARCH_OS_DISK_PASSWORD_ENABLED == true
 
   System:
+    - name: ARCH_OS_CONTAINER_ENGINE
+      type: list
+      title: Container engine
+      description: |
+        Docker uses a root daemon via sudo. Podman is daemonless and accepts
+        docker commands. Both include Compose.
+      options: {docker: Docker, podman: Podman, none: None}
+      default: none
+
+    - name: ARCH_OS_REFLECTOR_COUNTRY
+      type: open-list
+      title: Mirror country
+      # Worldwide by default: one country may have few mirrors, and reflector
+      # ranks by speed. https://wiki.archlinux.org/title/Reflector
+      description: |
+        The country of the package mirrors. None uses the fastest worldwide.
+      options: options_countries()
+      filter: open
+      default: none
+      pattern: '^[^"\\]*$'
+
     - name: ARCH_OS_EDITOR
       type: list
       title: Text editor
       description: The default editor for sudoedit, git and systemctl edit.
-      options: [nano, vim, neovim, micro, helix]
+      options:
+        nano: Nano
+        vim: Vim
+        neovim: Neovim
+        micro: Micro
+        helix: Helix
       default: nano
 
     - name: ARCH_OS_MULTILIB_ENABLED
@@ -250,8 +247,13 @@ more:
       description: |
         The default browser. Epiphany is GNOME Web. Vivaldi includes proprietary
         codecs.
-      when: ARCH_OS_DESKTOP != none
-      options: [epiphany, firefox, chromium, vivaldi, none]
+      when: ARCH_OS_DESKTOP_ENABLED == true
+      options:
+        epiphany: Epiphany
+        firefox: Firefox
+        chromium: Chromium
+        vivaldi: Vivaldi
+        none: None
       default: firefox
 
     - name: ARCH_OS_FLATPAK
@@ -260,26 +262,32 @@ more:
       description: |
         Apps from Flathub, through GNOME Software or Bazaar. Required for
         Parental Controls.
-      when: ARCH_OS_DESKTOP != none
-      options: [gnome-software, bazaar, none]
+      when: ARCH_OS_DESKTOP_ENABLED == true
+      options:
+        gnome-software: GNOME Software
+        bazaar: Bazaar
+        none: None
       default: bazaar
 
     - name: ARCH_OS_TERMINAL
       type: list
       title: Terminal
       description: |
-        The terminal app. Ptyxis supports profiles and containers, Console is
-        minimal.
-      when: ARCH_OS_DESKTOP != none
-      options: [ptyxis, gnome-console]
+        The terminal app. Ptyxis supports themes, profiles and containers, GNOME
+        Console is minimal.
+      when: ARCH_OS_DESKTOP_ENABLED == true
+      options: {ptyxis: Ptyxis, gnome-console: GNOME Console}
       default: ptyxis
 
     - name: ARCH_OS_BACKUP
       type: list
       title: Backup
       description: Scheduled backups of the home folder to a drive or server.
-      when: ARCH_OS_DESKTOP != none
-      options: [pika-backup, deja-dup, none]
+      when: ARCH_OS_DESKTOP_ENABLED == true
+      options:
+        pika-backup: Pika Backup
+        deja-dup: Déjà Dup
+        none: None
       default: pika-backup
 
     - name: ARCH_OS_SAMBA_SHARE_ENABLED
@@ -289,12 +297,14 @@ more:
         Shares the home folder and a public folder via SMB, on home networks or,
         without the firewall, on all networks. Anyone there can try the account
         password.
-      when: ARCH_OS_DESKTOP != none
+      when: ARCH_OS_DESKTOP_ENABLED == true
       default: false
 
 dashboard: [start, settings, more, reset, wifi]
 
-# ─── The Work ────────────────────────────────────────────────────────────────
+# ////////////////////////////////////////////////////////////////////////////
+# THE WORK
+# ////////////////////////////////////////////////////////////////////////////
 
 # After the password, right before the work: it erases a disk.
 confirm: |
@@ -358,7 +368,9 @@ errors:
 
     Step skipped. Install the package later.
 
-# ─── Around It ───────────────────────────────────────────────────────────────
+# ////////////////////////////////////////////////////////////////////////////
+# AROUND IT
+# ////////////////////////////////////////////////////////////////////////////
 
 actions:
   # The system stays mounted after the run.

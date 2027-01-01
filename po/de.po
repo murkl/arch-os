@@ -52,7 +52,7 @@ msgid "No"
 msgstr "Nein"
 
 msgid "None"
-msgstr "Keine"
+msgstr "Ohne"
 
 msgid "Online"
 msgstr "Online"
@@ -369,8 +369,8 @@ msgstr "Bis zu 63 Kleinbuchstaben, Ziffern oder -, ohne - am Anfang oder Ende."
 msgid "Language and region"
 msgstr "Sprache und Region"
 
-msgid "The system language and regional formats, such as de_DE. Font and time zone default to it."
-msgstr "Die Systemsprache und regionale Formate, etwa de_DE. Schrift und Zeitzone richten sich als Vorgabe nach ihr."
+msgid "The system language and regional formats, such as de_DE. The time zone defaults to it."
+msgstr "Die Systemsprache und regionale Formate, etwa de_DE. Die Zeitzone richtet sich als Vorgabe nach ihr."
 
 msgid "Region"
 msgstr "Region"
@@ -384,12 +384,6 @@ msgstr "Die Tastaturbelegung für Konsole und Desktop. Ohne passende Belegung st
 msgid "Console keyboard"
 msgstr "Konsolentastatur"
 
-msgid "Console font"
-msgstr "Konsolenschrift"
-
-msgid "The console font. Auto follows the language. Larger sizes suit HiDPI screens."
-msgstr "Die Schrift der Konsole. Auto folgt der Sprache. Größere Schriften passen zu HiDPI-Bildschirmen."
-
 msgid "Time zone"
 msgstr "Zeitzone"
 
@@ -400,7 +394,7 @@ msgid "Mirror country"
 msgstr "Spiegelserver-Land"
 
 msgid "The country of the package mirrors. None uses the fastest worldwide."
-msgstr "Das Land der Spiegelserver. Keine nutzt die schnellsten weltweit."
+msgstr "Das Land der Spiegelserver. „Ohne“ nutzt die schnellsten weltweit."
 
 msgid "Disk"
 msgstr "Datenträger"
@@ -498,11 +492,11 @@ msgstr "System Manager"
 msgid "Updates, maintains and repairs Arch Linux, in the terminal or on the desktop."
 msgstr "Aktualisiert, pflegt und repariert Arch Linux, im Terminal oder auf dem Desktop."
 
-msgid "Environment"
-msgstr "Umgebung"
+msgid "Desktop environment"
+msgstr "Desktopumgebung"
 
-msgid "GNOME, or None for the console only."
-msgstr "GNOME, oder Keine nur für die Konsole."
+msgid "Installs GNOME. Without a desktop, only the console starts."
+msgstr "Installiert GNOME. Ohne Desktop startet nur die Konsole."
 
 msgid "Web browser"
 msgstr "Webbrowser"
@@ -513,8 +507,8 @@ msgstr "Der Standard-Browser. Epiphany ist GNOME Web. Vivaldi enthält propriet�
 msgid "Terminal"
 msgstr "Terminal"
 
-msgid "The terminal app. Ptyxis supports profiles and containers, Console is minimal."
-msgstr "Die Terminal-Anwendung. Ptyxis unterstützt Profile und Container, Console ist minimal."
+msgid "The terminal app. Ptyxis supports themes, profiles and containers, GNOME Console is minimal."
+msgstr "Die Terminal-Anwendung. Ptyxis unterstützt Themes, Profile und Container, GNOME Console ist minimal."
 
 msgid "Backup"
 msgstr "Datensicherung"
@@ -703,7 +697,7 @@ msgid ""
 "\n"
 "Rebuild the boot files: {{ARCH_OS_RECOVERY_BOOT}}\n"
 "\n"
-"A replaced system is kept as a snapshot. /home stays unchanged."
+"A rollback saves the current system as a snapshot. /home stays unchanged."
 msgstr ""
 "{{ARCH_OS_RECOVERY_DISK}} reparieren?\n"
 "\n"
@@ -711,10 +705,10 @@ msgstr ""
 "\n"
 "Bootdateien neu erstellen: {{ARCH_OS_RECOVERY_BOOT}}\n"
 "\n"
-"Ein ersetztes System bleibt als Snapshot erhalten. /home bleibt unverändert."
+"Ein Rollback sichert das aktuelle System als Snapshot. /home bleibt unverändert."
 
-msgid "Kernel images, initramfs and boot entries. Required after a rollback past a kernel update."
-msgstr "Kernel-Images, Initramfs und Booteinträge. Nötig nach einem Rollback über ein Kernel-Update hinweg."
+msgid "Restores kernel, initramfs and boot entries. Required after a rollback, recommended if the system no longer boots."
+msgstr "Stellt Kernel, Initramfs und Booteinträge wieder her. Nötig nach einem Rollback, empfohlen, wenn das System nicht mehr startet."
 
 msgid ""
 "Kernel image missing\n"
@@ -797,8 +791,8 @@ msgstr "Die Tastaturbelegung für diese Sitzung."
 msgid "Snapshot"
 msgstr "Snapshot"
 
-msgid "Replaces the current system. None keeps it."
-msgstr "Ersetzt das aktuelle System. Bei „Keine“ bleibt es."
+msgid "Rolls the system back to the chosen snapshot. None keeps the current system."
+msgstr "Setzt das System auf den gewählten Snapshot zurück. „Ohne“ behält das aktuelle System."
 
 msgid "Unlock and mount the system"
 msgstr "System entsperren und einhängen"

@@ -1,17 +1,27 @@
-# Puts the snapshot in place of @. The new @ is built before the old one is
-# touched, so an interrupted rollback leaves the system as it was.
+##############################################################################
+# SNAPSHOT | Roll back @ to the chosen snapshot
+##############################################################################
+
+# The new @ is built before the old one is touched, an interrupted rollback
+# leaves the system as it was
 # https://wiki.archlinux.org/title/Btrfs#Restoring_a_snapshot
 
-snapshot="$ARCH_OS_RECOVERY_SNAPSHOT"
+# Check snapshot
+snapshot="@snapshots/${ARCH_OS_RECOVERY_SNAPSHOT}/snapshot"
 if [ ! -d "${BTRFS_TOP}/${snapshot}" ]; then
-    echo "No snapshot at ${snapshot}." >&2
+    log_fail "No snapshot at ${snapshot}."
     return 1
 fi
 
-# Keeps the replaced system read-only under the next number, as snapper
-# rollback does, so the rollback can be undone from the same list.
+# ----------------------------------------------------------------------------
+
+# Keep the replaced system read-only under the next number, as snapper rollback
+# does, the rollback can be undone from the same list
 keep_replaced() {
-    local dir number=0
+    local number=0
+    local dir snapshot_dir
+
+    # Get next number
     for dir in "${BTRFS_TOP}/@snapshots/"*/; do
         dir="$(basename "$dir")"
         if [[ $dir =~ ^[0-9]+$ ]] && [ "$dir" -gt "$number" ]; then
@@ -19,53 +29,61 @@ keep_replaced() {
         fi
     done
     number=$((number + 1))
-    mkdir "${BTRFS_TOP}/@snapshots/${number}"
-    btrfs subvolume snapshot -r "${BTRFS_TOP}/@" "${BTRFS_TOP}/@snapshots/${number}/snapshot"
-    cat >"${BTRFS_TOP}/@snapshots/${number}/info.xml" <<EOF
-<?xml version="1.0"?>
-<snapshot>
-  <type>single</type>
-  <num>${number}</num>
-  <date>$(date -u '+%F %T')</date>
-  <description>rollback backup</description>
-  <cleanup>number</cleanup>
-</snapshot>
-EOF
-    chmod 640 "${BTRFS_TOP}/@snapshots/${number}/info.xml"
-    echo "kept the replaced system as snapshot ${number}"
+
+    # Create snapshot
+    snapshot_dir="${BTRFS_TOP}/@snapshots/${number}"
+    mkdir "$snapshot_dir"
+    btrfs subvolume snapshot -r "${BTRFS_TOP}/@" "${snapshot_dir}/snapshot"
+    {
+        echo '<?xml version="1.0"?>'
+        echo '<snapshot>'
+        echo '  <type>single</type>'
+        echo "  <num>${number}</num>"
+        echo "  <date>$(date -u '+%F %T')</date>"
+        echo '  <description>rollback backup</description>'
+        echo '  <cleanup>number</cleanup>'
+        echo '</snapshot>'
+    } >"${snapshot_dir}/info.xml"
+    chmod 640 "${snapshot_dir}/info.xml"
+
+    log_info "kept the replaced system as snapshot ${number}"
 }
 
-# @ cannot be replaced while mounted.
+# ----------------------------------------------------------------------------
+
+# Unmount system, a mounted @ cannot be replaced
 unmount_target
 
+# Create new @
 btrfs subvolume snapshot "${BTRFS_TOP}/${snapshot}" "${BTRFS_TOP}/@.new"
 
-# The Secure Boot keys belong to the firmware, not to a snapshot. An older
-# snapshot could sign nothing it rebuilds.
+# Copy Secure Boot keys, they belong to the firmware and an older snapshot could
+# sign nothing
 if [ -d "${BTRFS_TOP}/@/var/lib/sbctl" ]; then
     rm -rf "${BTRFS_TOP}/@.new/var/lib/sbctl"
     cp -a "${BTRFS_TOP}/@/var/lib/sbctl" "${BTRFS_TOP}/@.new/var/lib/sbctl"
 fi
 
+# Replace @
 keep_replaced
 carry_subvolumes @ @.new
 btrfs subvolume delete --recursive "${BTRFS_TOP}/@"
 mv "${BTRFS_TOP}/@.new" "${BTRFS_TOP}/@"
 mount_target
 
-# sbctl's list of files to sign came with the keys. An entry for a file the
-# snapshot lacks, such as an updater installed later, fails every signing.
-signed="${MNT}/var/lib/sbctl/files.json"
-if [ -s "$signed" ]; then
+# ----------------------------------------------------------------------------
+
+# Remove files the snapshot lacks from sbctl's list, one fails every signing
+signed_files="${MNT}/var/lib/sbctl/files.json"
+if [ -s "$signed_files" ]; then
     while IFS= read -r file; do
         arch-chroot "$MNT" test -e "$file" || arch-chroot "$MNT" sbctl remove-file "$file"
-    done < <(jq -r 'keys[]' "$signed")
+    done < <(jq -r 'keys[]' "$signed_files")
 fi
 
-# A lock left by the breaking transaction would block further repairs.
+# Remove the lock of the transaction that broke the system
 rm -f "${MNT}/var/lib/pacman/db.lck"
 
-# On disk before reporting: btrfs commits this swap only on its next
-# transaction.
+# Flush to disk, btrfs commits the swap only on its next transaction
 sync
-echo "@ is now ${snapshot}"
+log_info "@ is now ${snapshot}"

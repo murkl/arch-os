@@ -49,7 +49,9 @@ fn answers(s: &'static Setting, ctx: &Ctx) -> impl FnOnce() -> Answers + Send + 
                     Vec::new()
                 }
             },
-            (_, Options::Listed(list)) => list.iter().map(|o| (o.clone(), label(o))).collect(),
+            (_, Options::Listed(list)) => {
+                list.iter().map(|(v, name)| (v.clone(), t(name))).collect()
+            }
             (_, Options::None) => Vec::new(),
         };
         let prefill = match &s.prefill {

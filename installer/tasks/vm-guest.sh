@@ -1,48 +1,50 @@
-case "$(systemd-detect-virt || allow 1)" in
+##############################################################################
+# VM GUEST | Tools of the detected hypervisor
+##############################################################################
 
-kvm | qemu)
-    # The same guest with or without hardware virtualization. Its units are
-    # static and started by udev.
-    echo "detected QEMU"
+hypervisor="$(systemd-detect-virt || allow 1)"
+
+case "$hypervisor" in
+
+"kvm" | "qemu") # Services are static and started by udev
+    log_info "detected QEMU"
     packages=(qemu-guest-agent)
-    # Clipboard, screen size and the shared folders of GNOME Boxes, all of which
-    # need a desktop.
-    if [ "$ARCH_OS_DESKTOP" != "none" ]; then
-        packages+=(spice-vdagent phodav)
-    fi
+
+    # Clipboard, screen size & shared folders of GNOME Boxes
+    [ "$ARCH_OS_DESKTOP_ENABLED" = "true" ] && packages+=(spice-vdagent phodav)
+
     chroot_pacman_install "${packages[@]}"
     ;;
 
-vmware)
-    echo "detected VMware"
+"vmware")
+    log_info "detected VMware"
     chroot_pacman_install open-vm-tools
     arch-chroot "$MNT" systemctl enable vmtoolsd
     arch-chroot "$MNT" systemctl enable vmware-vmblock-fuse
     ;;
 
-oracle)
-    # Without a desktop, the build without X11.
-    echo "detected VirtualBox"
-    if [ "$ARCH_OS_DESKTOP" != "none" ]; then
+"oracle")
+    log_info "detected VirtualBox"
+    if [ "$ARCH_OS_DESKTOP_ENABLED" = "true" ]; then
         chroot_pacman_install virtualbox-guest-utils
     else
-        chroot_pacman_install virtualbox-guest-utils-nox
+        chroot_pacman_install virtualbox-guest-utils-nox # Without X11
     fi
     arch-chroot "$MNT" systemctl enable vboxservice
-    # Shared folders mount for the vboxsf group only.
+
+    # Add user to vboxsf group (shared folders)
     arch-chroot "$MNT" usermod -aG vboxsf "$ARCH_OS_USERNAME"
     ;;
 
-microsoft)
-    # No file copy: hv_fcopy_uio_daemon ships no unit.
-    echo "detected Hyper-V"
+"microsoft") # No file copy, hv_fcopy_uio_daemon ships no unit
+    log_info "detected Hyper-V"
     chroot_pacman_install hyperv
     arch-chroot "$MNT" systemctl enable hv_kvp_daemon
     arch-chroot "$MNT" systemctl enable hv_vss_daemon
     ;;
 
 *)
-    echo "detected $(systemd-detect-virt || allow 1), no guest tools"
+    log_info "detected ${hypervisor}, no guest tools"
     ;;
 
 esac

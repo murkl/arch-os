@@ -347,7 +347,7 @@ msgstr ""
 msgid "Language and region"
 msgstr ""
 
-msgid "The system language and regional formats, such as de_DE. Font and time zone default to it."
+msgid "The system language and regional formats, such as de_DE. The time zone defaults to it."
 msgstr ""
 
 msgid "Region"
@@ -357,12 +357,6 @@ msgid "Console keyboard"
 msgstr ""
 
 msgid "The keyboard layout for this session and the console."
-msgstr ""
-
-msgid "Console font"
-msgstr ""
-
-msgid "The console font. Auto follows the language. Larger sizes suit HiDPI screens."
 msgstr ""
 
 msgid "Time zone"
@@ -500,10 +494,10 @@ msgstr ""
 msgid "Updates, maintains and repairs Arch Linux, in the terminal or on the desktop."
 msgstr ""
 
-msgid "Environment"
+msgid "Desktop environment"
 msgstr ""
 
-msgid "GNOME, or None for the console only."
+msgid "Installs GNOME. Without a desktop, only the console starts."
 msgstr ""
 
 msgid "Desktop keyboard"
@@ -539,7 +533,7 @@ msgstr ""
 msgid "Terminal"
 msgstr ""
 
-msgid "The terminal app. Ptyxis supports profiles and containers, Console is minimal."
+msgid "The terminal app. Ptyxis supports themes, profiles and containers, GNOME Console is minimal."
 msgstr ""
 
 msgid "Backup"

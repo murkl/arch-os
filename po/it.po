@@ -371,8 +371,8 @@ msgstr "Fino a 63 lettere minuscole, cifre o -, senza - all'inizio o alla fine."
 msgid "Language and region"
 msgstr "Lingua e regione"
 
-msgid "The system language and regional formats, such as de_DE. Font and time zone default to it."
-msgstr "La lingua di sistema e i formati regionali, come it_IT. Carattere e fuso orario la seguono per impostazione predefinita."
+msgid "The system language and regional formats, such as de_DE. The time zone defaults to it."
+msgstr "La lingua di sistema e i formati regionali, come it_IT. Il fuso orario la segue per impostazione predefinita."
 
 msgid "Region"
 msgstr "Regione"
@@ -385,12 +385,6 @@ msgstr "Il layout della tastiera per la console e il desktop. Senza un layout co
 
 msgid "Console keyboard"
 msgstr "Tastiera della console"
-
-msgid "Console font"
-msgstr "Carattere della console"
-
-msgid "The console font. Auto follows the language. Larger sizes suit HiDPI screens."
-msgstr "Il carattere della console. Auto segue la lingua. Le dimensioni maggiori sono adatte agli schermi HiDPI."
 
 msgid "Time zone"
 msgstr "Fuso orario"
@@ -500,11 +494,11 @@ msgstr "System Manager"
 msgid "Updates, maintains and repairs Arch Linux, in the terminal or on the desktop."
 msgstr "Aggiorna, effettua la manutenzione e ripara Arch Linux, nel terminale o sul desktop."
 
-msgid "Environment"
-msgstr "Ambiente"
+msgid "Desktop environment"
+msgstr "Ambiente desktop"
 
-msgid "GNOME, or None for the console only."
-msgstr "GNOME, oppure Nessuno per la sola console."
+msgid "Installs GNOME. Without a desktop, only the console starts."
+msgstr "Installa GNOME. Senza desktop si avvia solo la console."
 
 msgid "Web browser"
 msgstr "Browser web"
@@ -515,8 +509,8 @@ msgstr "Il browser predefinito. Epiphany è GNOME Web. Vivaldi include codec pro
 msgid "Terminal"
 msgstr "Terminale"
 
-msgid "The terminal app. Ptyxis supports profiles and containers, Console is minimal."
-msgstr "L'applicazione del terminale. Ptyxis supporta profili e container, Console è minimale."
+msgid "The terminal app. Ptyxis supports themes, profiles and containers, GNOME Console is minimal."
+msgstr "L'applicazione del terminale. Ptyxis supporta temi, profili e container, GNOME Console è minimale."
 
 msgid "Backup"
 msgstr "Backup"
@@ -705,7 +699,7 @@ msgid ""
 "\n"
 "Rebuild the boot files: {{ARCH_OS_RECOVERY_BOOT}}\n"
 "\n"
-"A replaced system is kept as a snapshot. /home stays unchanged."
+"A rollback saves the current system as a snapshot. /home stays unchanged."
 msgstr ""
 "Riparare {{ARCH_OS_RECOVERY_DISK}}?\n"
 "\n"
@@ -713,10 +707,10 @@ msgstr ""
 "\n"
 "Ricostruisci i file di avvio: {{ARCH_OS_RECOVERY_BOOT}}\n"
 "\n"
-"Un sistema sostituito viene conservato come snapshot. /home resta invariato."
+"Un ripristino salva il sistema attuale come snapshot. /home resta invariato."
 
-msgid "Kernel images, initramfs and boot entries. Required after a rollback past a kernel update."
-msgstr "Immagini del kernel, initramfs e voci di avvio. Necessario dopo un ripristino oltre un aggiornamento del kernel."
+msgid "Restores kernel, initramfs and boot entries. Required after a rollback, recommended if the system no longer boots."
+msgstr "Ricostruisce kernel, initramfs e voci di avvio. Necessario dopo un ripristino, consigliato se il sistema non si avvia più."
 
 msgid ""
 "Kernel image missing\n"
@@ -799,8 +793,8 @@ msgstr "Il layout della tastiera per questa sessione."
 msgid "Snapshot"
 msgstr "Snapshot"
 
-msgid "Replaces the current system. None keeps it."
-msgstr "Sostituisce il sistema attuale. Con «Nessuno» resta com'è."
+msgid "Rolls the system back to the chosen snapshot. None keeps the current system."
+msgstr "Riporta il sistema allo snapshot scelto. «Nessuno» mantiene il sistema attuale."
 
 msgid "Unlock and mount the system"
 msgstr "Sblocca e monta il sistema"

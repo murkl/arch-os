@@ -1,4 +1,6 @@
-# Pull requests and main pass the linters and tests.
+##############################################################################
+# CI | Linters and tests on pull requests and main
+##############################################################################
 
 name: CI
 
@@ -7,7 +9,7 @@ on:
     branches: [main]
   pull_request:
 
-# A push cancels the pull request's older run. Runs on main never share a group.
+# Cancel the older run of a pull request, runs on main never share a group
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
@@ -19,24 +21,27 @@ jobs:
     name: Check
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    # The release's container, not pinned: the first step updates every package
-    # anyway.
+    # Same as in release.yml, not pinned, the first step updates every package
     container: archlinux:base-devel
     permissions:
       contents: read
     steps:
-      # The keyring first, since the image may lack a key newer packages are
-      # signed with.
-      - run: |
+      # Keyring first, the image may lack a key newer packages are signed with
+      - name: Update system
+        run: |
           pacman -Sy --needed --noconfirm archlinux-keyring
           pacman -Su --needed --noconfirm git make
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - run: make deps
+      - name: Install dependencies
+        run: make deps
 
-      - run: make lint
+      - name: Check format & code
+        run: make lint
 
-      - run: make test
+      - name: Run tests
+        run: make test

@@ -26,7 +26,7 @@ Each page names its keys in the footer.
 | `↑` `↓` | Chooses, also `j` `k` |
 | `⏎` | Opens, also `l` |
 | `esc` | Goes back, also `backspace` `h` |
-| `f` | Filters |
+| `f` | Filters, on the dashboard and **More settings** across both |
 | `tab` | Shows the details of a run |
 | `r` | Checks a requirement again |
 | `q` | Quits, also `ctrl+c` |
@@ -37,8 +37,7 @@ A profile fills in the answers. Both turn on disk encryption, Secure Boot and th
 
 | Setting | Desktop | Core |
 | --- | --- | --- |
-| Environment | GNOME | None |
-| Boot splash, 32-bit support, AUR helper, Firewall, System Manager | Yes | No |
+| Desktop environment, Boot splash, 32-bit support, AUR helper, Firewall, System Manager | Yes | No |
 | Web browser, Flatpak, Terminal, Backup | Firefox, Bazaar, Ptyxis, Pika Backup | Not asked |
 
 ### Answers
@@ -292,7 +291,7 @@ Some apps of the `gnome` group are left out. Add one with `sudo pacman -S <packa
 | File sharing | The home folder, and `/srv/samba/public` read-only for guests, announced under the hostname |
 | Firmware | GNOME Software installs updates, GNOME Firmware where it is left out. `fwupd-refresh.timer` keeps the metadata up to date. **[➜ Arch Wiki](https://wiki.archlinux.org/title/Fwupd)** |
 | System monitor | Resources instead of System Monitor, with GPUs and batteries. **[➜ Resources](https://apps.gnome.org/Resources/)** |
-| Terminal | Ptyxis or Console, pinned to the dock. With the AUR helper, Files opens a folder in Ptyxis. **[➜ Ptyxis](https://gitlab.gnome.org/chergert/ptyxis)** |
+| Terminal | Ptyxis or GNOME Console, pinned to the dock. With the AUR helper, Files opens a folder in Ptyxis. **[➜ Ptyxis](https://gitlab.gnome.org/chergert/ptyxis)** |
 
 Firefox gets its language pack, Firefox and GNOME Web a dictionary, GNOME Web and Vivaldi the codecs.
 

@@ -41,8 +41,8 @@ sudo pacman -S --needed git make
 
 | Addition | How |
 | --- | --- |
-| Option | Add a row under `settings:` or `more:` of the module's yaml, its list or suggestion as a function in the module's script. Name it in `check_answers` and `tasks` there |
-| Task | Add `<module>/tasks/<id>.sh` and a line in `tasks` of the module's script, at its place in the run. **[➜ Scripts](#scripts)** |
+| Option | Add a row under `settings:` or `more:` of the module's yaml, its list or suggestion as a function in the module's script. Name it in `validate_properties` and `exec_tasks` there |
+| Task | Add `<module>/tasks/<id>.sh` and a line in `exec_tasks` of the module's script, at its place in the run. **[➜ Scripts](#scripts)** |
 | Dashboard row | Add an entry under `actions:` of the module's yaml with its function in the script and name it under `dashboard:` |
 | Profile | Add an entry under `presets:` of `installer.yaml` |
 | Language | **[➜ Adding a Language](#adding-a-language)** |
@@ -82,7 +82,7 @@ A setting is one question and one environment variable. Settings are asked in fi
 | `transient` | Asked before every run, never stored |
 | `requires` | Functions that must say yes for it to be asked before a run or an action |
 | `optional` | An empty answer counts |
-| `options` | A list, or a function printing one per line. `value<TAB>label` stores the value and shows the label |
+| `options` | A map of values and names, or a function printing one per line. `value<TAB>label` stores the value and shows the label |
 | `filter` | Filter box: `collapsed` behind `f`, or `open` |
 | `default` | Initial answer |
 | `prefill` | Function printing a suggestion. Still asked |
@@ -103,7 +103,7 @@ A setting is one question and one environment variable. Settings are asked in fi
 | `errors` | Text for each status its script stops with |
 | `texts` | `NAME: text` pairs its script gets as variables, translated |
 
-`tasks` in the script holds the run, one line with ID and title per task: `task` stops the run on a failure, `optional` goes on and shows it behind **Failed optional tasks**. Conditions are an `if` around them.
+`exec_tasks` in the script holds the run, one line with ID and title per task: `task` stops the run on a failure, `optional` goes on and shows it behind **Failed optional tasks**. Conditions are an `if` around them.
 
 ### Actions
 
@@ -144,7 +144,9 @@ Tasks and actions are bash with the module's script and `runtime/lib.sh` loaded 
 - A password goes through stdin, never onto a command line
 - Loaded by the interface, the script only defines functions and constants
 - A file goes into the drop-in directory of its program where one exists
-- A short file is a heredoc in its task. A script or a long file lies in `installer/data/` and is copied with `install`: `data/shell/` and `data/editor/` go into the homes, `data/recovery/` and `data/system/` into the rest of the system. The modules themselves read the tables `data/languages` and `data/countries`
+- A function starts with its group where one fits: `exec_`, `properties_`, `validate_`, `select_`, `options_`, `prefill_`, `apply_`, `process_`, `chroot_`, `trap_`
+- `log_info` tells progress, `log_warn` a problem the task survives, `log_fail` the reason it ends
+- A short file is a block of `echo` lines in its task, `{ … } >file`. A script or a long file lies in `installer/data/` and is copied with `install`: `data/shell/` and `data/editor/` go into the homes, `data/recovery/` and `data/system/` into the rest of the system. The modules themselves read the tables `data/languages` and `data/countries`
 
 ### By Hand
 
@@ -153,7 +155,7 @@ Each script runs without the program, on the answers of its `<module>.conf` in t
 | Command | Does |
 | --- | --- |
 | `installer.sh` | Installs Arch OS. Passwords: `ARCH_OS_PASSWORD`, `ARCH_OS_DISK_PASSWORD` |
-| `recovery.sh` | Repairs the system. Password: `ARCH_OS_RECOVERY_PASSWORD`. Needs `ARCH_OS_RECOVERY_SNAPSHOT`, a path like `@snapshots/2/snapshot` or `none`, and `ARCH_OS_RECOVERY_BOOT`, `true` or `false` |
+| `recovery.sh` | Repairs the system. Password: `ARCH_OS_RECOVERY_PASSWORD`. Needs `ARCH_OS_RECOVERY_SNAPSHOT`, a number like `2` or `none`, and `ARCH_OS_RECOVERY_BOOT`, `true` or `false` |
 | `<module>.sh --plan` | Prints the tasks of the run, starts nothing |
 | `<module>.sh --task <id>` | Runs one task |
 

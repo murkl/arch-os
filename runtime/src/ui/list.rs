@@ -260,6 +260,11 @@ impl<I: Clone + PartialEq> List<I> {
         self.filter.is_some()
     }
 
+    /// The filter is open and holds text.
+    pub fn searching(&self) -> bool {
+        self.filter.as_ref().is_some_and(|f| !f.text.is_empty())
+    }
+
     pub fn open_filter(&mut self) {
         if self.filter.is_none() {
             self.filter = Some(Input::new(&t("Filter")));
@@ -355,7 +360,7 @@ impl<I: Clone + PartialEq> List<I> {
             .saturating_sub(if described { below } else { 0 }) as usize;
         self.height = height;
         let shown = self.shown();
-        let query_active = self.filter.as_ref().is_some_and(|f| !f.text.is_empty());
+        let query_active = self.searching();
         // Headings stay while a filter is empty. A filtered list is flat.
         let mut matches = vec![false; self.rows.len()];
         for &i in &shown {

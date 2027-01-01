@@ -1,20 +1,28 @@
-# https://wiki.archlinux.org/title/Plymouth
+##############################################################################
+# BOOTSPLASH | Plymouth with the Arch OS theme
+##############################################################################
+
+# Install packages (https://wiki.archlinux.org/title/Plymouth)
 chroot_pacman_install plymouth
 
-# After base and systemd in the hooks of the bootloader task.
+# Configure mkinitcpio (after base and systemd in the hooks of the bootloader)
 mkdir -p "${MNT}/etc/mkinitcpio.conf.d"
-cat >"${MNT}/etc/mkinitcpio.conf.d/20-plymouth.conf" <<'EOF'
-# Written by Arch OS.
-HOOKS=("${HOOKS[@]:0:2}" plymouth "${HOOKS[@]:2}")
-EOF
+# shellcheck disable=SC2016
+{
+    echo '# Written by Arch OS.'
+    echo 'HOOKS=("${HOOKS[@]:0:2}" plymouth "${HOOKS[@]:2}")'
+} >"${MNT}/etc/mkinitcpio.conf.d/20-plymouth.conf"
 
-# Rebuilt even without the theme, so no image lacks the hook, and the failure
-# comes last. In a subshell, since an unreachable AUR ends the build's shell.
-# Not `plymouth-set-default-theme -R`, which always exits 0.
+# Install & set theme (in a subshell, an unreachable AUR ends the shell). Not
+# with -R, which always exits 0.
 failed=0
 (chroot_aur_install plymouth-theme-arch-os) || failed=$?
 if [ "$failed" -eq 0 ]; then
     arch-chroot "$MNT" plymouth-set-default-theme arch-os
 fi
+
+# Rebuild initial ram disk (also without the theme, no image lacks the hook)
 arch-chroot "$MNT" mkinitcpio -P
+
+# Result
 [ "$failed" -eq 0 ] || exit "$failed"

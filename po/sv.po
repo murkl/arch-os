@@ -372,8 +372,8 @@ msgstr "Högst 63 gemener, siffror eller -. Får inte börja eller sluta med -."
 msgid "Language and region"
 msgstr "Språk och region"
 
-msgid "The system language and regional formats, such as de_DE. Font and time zone default to it."
-msgstr "Systemets språk och regionala format, till exempel de_DE. Teckensnitt och tidszon följer detta som standard."
+msgid "The system language and regional formats, such as de_DE. The time zone defaults to it."
+msgstr "Systemets språk och regionala format, till exempel de_DE. Tidszonen följer detta som standard."
 
 msgid "Region"
 msgstr "Region"
@@ -386,12 +386,6 @@ msgstr "Tangentbordslayout för konsolen och skrivbordet. Utan en motsvarande la
 
 msgid "Console keyboard"
 msgstr "Konsoltangentbord"
-
-msgid "Console font"
-msgstr "Konsolteckensnitt"
-
-msgid "The console font. Auto follows the language. Larger sizes suit HiDPI screens."
-msgstr "Konsolens teckensnitt. Auto följer språket. Större storlekar passar HiDPI-skärmar."
 
 msgid "Time zone"
 msgstr "Tidszon"
@@ -501,11 +495,11 @@ msgstr "System Manager"
 msgid "Updates, maintains and repairs Arch Linux, in the terminal or on the desktop."
 msgstr "Uppdaterar, underhåller och reparerar Arch Linux i terminalen eller på skrivbordet."
 
-msgid "Environment"
-msgstr "Miljö"
+msgid "Desktop environment"
+msgstr "Skrivbordsmiljö"
 
-msgid "GNOME, or None for the console only."
-msgstr "GNOME eller Ingen för enbart konsolen."
+msgid "Installs GNOME. Without a desktop, only the console starts."
+msgstr "Installerar GNOME. Utan skrivbord startar bara konsolen."
 
 msgid "Web browser"
 msgstr "Webbläsare"
@@ -516,8 +510,8 @@ msgstr "Standardwebbläsaren. Epiphany är GNOME Web. Vivaldi innehåller propri
 msgid "Terminal"
 msgstr "Terminal"
 
-msgid "The terminal app. Ptyxis supports profiles and containers, Console is minimal."
-msgstr "Terminalappen. Ptyxis stöder profiler och behållare, Console är minimal."
+msgid "The terminal app. Ptyxis supports themes, profiles and containers, GNOME Console is minimal."
+msgstr "Terminalappen. Ptyxis stöder teman, profiler och behållare, GNOME Console är minimal."
 
 msgid "Backup"
 msgstr "Säkerhetskopiering"
@@ -706,7 +700,7 @@ msgid ""
 "\n"
 "Rebuild the boot files: {{ARCH_OS_RECOVERY_BOOT}}\n"
 "\n"
-"A replaced system is kept as a snapshot. /home stays unchanged."
+"A rollback saves the current system as a snapshot. /home stays unchanged."
 msgstr ""
 "Reparera {{ARCH_OS_RECOVERY_DISK}}?\n"
 "\n"
@@ -714,10 +708,10 @@ msgstr ""
 "\n"
 "Bygg om startfilerna: {{ARCH_OS_RECOVERY_BOOT}}\n"
 "\n"
-"Ett ersatt system behålls som en ögonblicksbild. /home förblir oförändrad."
+"En återgång sparar det aktuella systemet som en ögonblicksbild. /home förblir oförändrad."
 
-msgid "Kernel images, initramfs and boot entries. Required after a rollback past a kernel update."
-msgstr "Kärnavbilder, initramfs och startposter. Krävs efter återgång till en tidpunkt före en kärnuppdatering."
+msgid "Restores kernel, initramfs and boot entries. Required after a rollback, recommended if the system no longer boots."
+msgstr "Återställer kärnan, initramfs och startposter. Krävs efter en återgång, rekommenderas om systemet inte längre startar."
 
 msgid ""
 "Kernel image missing\n"
@@ -800,8 +794,8 @@ msgstr "Tangentbordslayout för den här sessionen."
 msgid "Snapshot"
 msgstr "Ögonblicksbild"
 
-msgid "Replaces the current system. None keeps it."
-msgstr "Ersätter det aktuella systemet. Med ”Ingen” behålls det."
+msgid "Rolls the system back to the chosen snapshot. None keeps the current system."
+msgstr "Återställer systemet till den valda ögonblicksbilden. ”Ingen” behåller det aktuella systemet."
 
 msgid "Unlock and mount the system"
 msgstr "Lås upp och montera systemet"

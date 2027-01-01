@@ -1,9 +1,15 @@
 #!/bin/bash
 
+##############################################################################
+# ARCH OS MESSAGE | Adds the hook and its text to the initramfs
+##############################################################################
+
 build() {
     add_file /etc/arch-os-message
     add_runscript
 }
+
+# ----------------------------------------------------------------------------
 
 help() {
     echo "Shows /etc/arch-os-message under the Plymouth spinner. Runs after the plymouth hook."

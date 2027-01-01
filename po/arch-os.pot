@@ -324,7 +324,7 @@ msgstr ""
 msgid "Language and region"
 msgstr ""
 
-msgid "The system language and regional formats, such as de_DE. Font and time zone default to it."
+msgid "The system language and regional formats, such as de_DE. The time zone defaults to it."
 msgstr ""
 
 msgid "Region"
@@ -348,7 +348,7 @@ msgstr ""
 msgid "The target disk. All data on it is erased."
 msgstr ""
 
-msgid "Storage"
+msgid "System"
 msgstr ""
 
 msgid "Disk not found."
@@ -366,31 +366,10 @@ msgstr ""
 msgid "Signs kernel and boot loader with own keys. Enable Secure Boot after the installation."
 msgstr ""
 
-msgid "Environment"
+msgid "Desktop environment"
 msgstr ""
 
-msgid "GNOME, or None for the console only."
-msgstr ""
-
-msgid "System"
-msgstr ""
-
-msgid "Container engine"
-msgstr ""
-
-msgid "Docker uses a root daemon via sudo. Podman is daemonless and accepts docker commands. Both include Compose."
-msgstr ""
-
-msgid "Console font"
-msgstr ""
-
-msgid "The console font. Auto follows the language. Larger sizes suit HiDPI screens."
-msgstr ""
-
-msgid "Mirror country"
-msgstr ""
-
-msgid "The country of the package mirrors. None uses the fastest worldwide."
+msgid "Installs GNOME. Without a desktop, only the console starts."
 msgstr ""
 
 msgid "Kernel parameters"
@@ -424,6 +403,18 @@ msgid "Disk password"
 msgstr ""
 
 msgid "Unlocks the disk at every boot. Never saved."
+msgstr ""
+
+msgid "Container engine"
+msgstr ""
+
+msgid "Docker uses a root daemon via sudo. Podman is daemonless and accepts docker commands. Both include Compose."
+msgstr ""
+
+msgid "Mirror country"
+msgstr ""
+
+msgid "The country of the package mirrors. None uses the fastest worldwide."
 msgstr ""
 
 msgid "Text editor"
@@ -471,7 +462,7 @@ msgstr ""
 msgid "Terminal"
 msgstr ""
 
-msgid "The terminal app. Ptyxis supports profiles and containers, Console is minimal."
+msgid "The terminal app. Ptyxis supports themes, profiles and containers, GNOME Console is minimal."
 msgstr ""
 
 msgid "Backup"
@@ -634,7 +625,7 @@ msgid ""
 "\n"
 "Rebuild the boot files: {{ARCH_OS_RECOVERY_BOOT}}\n"
 "\n"
-"A replaced system is kept as a snapshot. /home stays unchanged."
+"A rollback saves the current system as a snapshot. /home stays unchanged."
 msgstr ""
 
 msgid ""
@@ -709,6 +700,9 @@ msgstr ""
 msgid "The disk with the installation to repair."
 msgstr ""
 
+msgid "Storage"
+msgstr ""
+
 msgid "Encryption password"
 msgstr ""
 
@@ -721,13 +715,13 @@ msgstr ""
 msgid "Snapshot"
 msgstr ""
 
-msgid "Replaces the current system. None keeps it."
+msgid "Rolls the system back to the chosen snapshot. None keeps the current system."
 msgstr ""
 
 msgid "Rebuild the boot files"
 msgstr ""
 
-msgid "Kernel images, initramfs and boot entries. Required after a rollback past a kernel update."
+msgid "Restores kernel, initramfs and boot entries. Required after a rollback, recommended if the system no longer boots."
 msgstr ""
 
 msgid "Console keyboard"
