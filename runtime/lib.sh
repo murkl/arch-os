@@ -33,8 +33,8 @@ export EFIVARS="/sys/firmware/efi/efivars" # Values follow four attribute bytes
 # NETWORK
 IWD="net.connman.iwd" # Read over D-Bus, iwctl prints tables for people
 
-# ERRORS (texts under errors: in both yaml files). The scripts add their own from
-# 4 on, tasks and actions from 10.
+# ERRORS (texts under errors: in both yaml files). The scripts add their own
+# from 4 on, tasks and actions from 10.
 export EXIT_OFFLINE=3
 
 # ////////////////////////////////////////////////////////////////////////////
@@ -75,7 +75,7 @@ exec_module() {
     select_passwords
 
     # Write output to terminal and logfile (the runtime keeps its own log)
-    if ! process_reported; then
+    if ! has_runtime; then
         exec > >(tee -ai "$MODULE_LOG") 2>&1 3>&1
         LOGGER=$!
         trap 'trap_exit' EXIT
@@ -255,7 +255,7 @@ process_report() {
 # ----------------------------------------------------------------------------
 
 # Whether the runtime reads the events
-process_reported() { { : >&3; } 2>/dev/null; }
+has_runtime() { { : >&3; } 2>/dev/null; }
 
 # ----------------------------------------------------------------------------
 
@@ -279,7 +279,7 @@ trap_init() {
     TASK_LINE=0
     TASK_COMMAND=""
     TASK_FUNCTION=""
-    process_reported || exec 3>&2
+    has_runtime || exec 3>&2
     trap 'trap_error $? "$LINENO" "$BASH_COMMAND"' ERR
     trap 'trap_debug "$LINENO" "$BASH_COMMAND"' DEBUG
 }

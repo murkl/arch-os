@@ -29,7 +29,7 @@ export DESKTOP_GIB=32
 export RECOVERY_IMAGE="/opt/arch-os-recovery" # Carried by the ISO
 export RECOVERY_MIB=1024                      # Twice the image, an update can grow
 
-# RETRY
+# RETRY (pacman's own timeout moves the download of a dead mirror to the next)
 export RETRIES=5
 export RETRY_WAIT=10
 AUR_RETRIES=3
@@ -223,7 +223,6 @@ process_retry() {
 
     for ((attempt = 1; attempt <= tries; attempt++)); do
 
-        # Print log if greater than first try
         [ "$attempt" -gt 1 ] && log_info "retry ${attempt}/${tries}: ${label}"
 
         # Try the command
@@ -329,8 +328,8 @@ chroot_aur_install() {
 
 # ----------------------------------------------------------------------------
 
-# Run the command as the user. env -i hides the passwords from every build
-# script and drops root's runtime directory.
+# Run the command as the user, makepkg refuses root. env -i hides the passwords
+# from every build script and drops root's runtime directory.
 chroot_user_run() {
     arch-chroot "$MNT" /usr/bin/runuser -u "$ARCH_OS_USERNAME" -- env -i \
         HOME="/home/${ARCH_OS_USERNAME}" USER="$ARCH_OS_USERNAME" LOGNAME="$ARCH_OS_USERNAME" \
@@ -545,8 +544,8 @@ desktop_variant() {
 # Desktop entry of the chosen browser, two differ from their package name
 browser_entry() {
     case "$ARCH_OS_BROWSER" in
-    epiphany) echo "org.gnome.Epiphany.desktop" ;;
-    vivaldi) echo "vivaldi-stable.desktop" ;;
+    "epiphany") echo "org.gnome.Epiphany.desktop" ;;
+    "vivaldi") echo "vivaldi-stable.desktop" ;;
     *) echo "${ARCH_OS_BROWSER}.desktop" ;;
     esac
 }

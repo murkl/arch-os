@@ -144,7 +144,7 @@ Tasks and actions are bash with the module's script and `runtime/lib.sh` loaded 
 - A password goes through stdin, never onto a command line
 - Loaded by the interface, the script only defines functions and constants
 - A file goes into the drop-in directory of its program where one exists
-- A function starts with its group: `validate_`, `select_`, `options_`, `prefill_`, `apply_`, `process_`, `chroot_`
+- A function starts with its group where one fits: `exec_`, `properties_`, `validate_`, `select_`, `options_`, `prefill_`, `apply_`, `process_`, `chroot_`, `trap_`
 - `log_info` tells progress, `log_warn` a problem the task survives, `log_fail` the reason it ends
 - A short file is a block of `echo` lines in its task, `{ … } >file`. A script or a long file lies in `installer/data/` and is copied with `install`: `data/shell/` and `data/editor/` go into the homes, `data/recovery/` and `data/system/` into the rest of the system. The modules themselves read the tables `data/languages` and `data/countries`
 

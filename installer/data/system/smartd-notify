@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 
 ##############################################################################
-# SMARTD NOTIFY | Written by Arch OS
+# SMARTD NOTIFY | Warns of a disk at risk
 ##############################################################################
 
-# smartd runs it for a disk at risk: a line on every terminal, a notification in
+# Written by Arch OS. Run by smartd: a line on every terminal, a notification in
 # every session. Its variables: smartd.conf(5).
 
 # CONFIG

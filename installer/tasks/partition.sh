@@ -5,8 +5,8 @@
 # Layout and subvolumes: docs/REFERENCE.md
 # https://wiki.archlinux.org/title/Installation_guide#Partition_the_disks
 
-# Accounts the packages of an installed Desktop create through sysusers.d, kept
-# by hand
+# Accounts the packages of an installed Desktop create through sysusers.d,
+# beyond those of the live system (kept by hand)
 PACKAGE_ACCOUNTS=(_talkd avahi colord cups docker flatpak fwupd gamemode gdm geoclue git)
 PACKAGE_ACCOUNTS+=(gnome-remote-desktop malcontent-timer-ext-agent malcontent-timerd)
 PACKAGE_ACCOUNTS+=(malcontent-webd nm-openvpn openvpn passim pcscd polkitd rpc rpcuser rtkit)

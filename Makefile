@@ -16,7 +16,7 @@ PLYMOUTH_THEME_REPO := https://github.com/murkl/plymouth-theme-arch-os
 PLYMOUTH_THEME_REF  := 0a139c0e2267a92a93bec960860dce0ea6182403
 PLYMOUTH_THEME_SRC  ?= dist/plymouth-theme-$(PLYMOUTH_THEME_REF)/src/theme
 
-# FILES (the two archiso profiles and every shell script except those of archiso)
+# FILES (the archiso profiles and every shell script except those of archiso)
 IMAGES      := iso recovery/image
 SHELL_FILES := $(wildcard \
 	runtime/*.sh \

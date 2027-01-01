@@ -9,7 +9,7 @@
 # recovery.sh --task <id>  runs one of them
 #
 # recovery.yaml holds the questions, this script the work. Three answers come
-# from the environment only: ARCH_OS_RECOVERY_SNAPSHOT (a number or none),
+# from the environment: ARCH_OS_RECOVERY_SNAPSHOT (a number or none),
 # ARCH_OS_RECOVERY_BOOT (true or false) and ARCH_OS_RECOVERY_PASSWORD, which the
 # terminal asks for otherwise. Sourced, it only defines and exports
 # (docs/CONTRIBUTING.md#scripts).

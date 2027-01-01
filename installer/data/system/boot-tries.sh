@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 
 ##############################################################################
-# BOOT TRIES | Written by Arch OS
+# BOOT TRIES | Gives the boot entries their tries again
 ##############################################################################
 
-# Gives the boot entries on the EFI partition $1 $2 tries again, after a good
-# start and at every Recovery start. An entry out of tries sorts last, so the
-# fallback starts, then the Recovery.
+# Written by Arch OS. The entries on the EFI partition $1 get $2 tries, after a
+# good start and at every Recovery start. An entry out of tries sorts last, so
+# the fallback starts, then the Recovery.
 # https://systemd.io/AUTOMATIC_BOOT_ASSESSMENT/
 
 # CONFIG

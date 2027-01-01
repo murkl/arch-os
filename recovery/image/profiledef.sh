@@ -14,8 +14,8 @@ install_dir="arch"
 # PACKAGES
 pacman_conf="pacman.conf"
 
-# FILE SYSTEM (without ztailpacking, erofs-utils 1.9.4 wrote ten modules of
-# linux 7.2.9 corrupt with it)
+# FILE SYSTEM (no ztailpacking, with it erofs-utils 1.9.4 wrote ten modules of
+# linux 7.2.9 corrupt)
 airootfs_image_type="erofs"
 airootfs_image_tool_options=("-zlzma,109")
 

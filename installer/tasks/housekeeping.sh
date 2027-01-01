@@ -45,8 +45,7 @@ printf '%s\n' "${notify/'{{TITLE}}'/"$DISK_ALERT"}" >"$notify_file"
 {
     echo '# Written by Arch OS. Every disk, without waking one in standby. A finding runs'
     echo '# the notifier instead of sending mail. https://wiki.archlinux.org/title/S.M.A.R.T.'
-    printf '%s ' 'DEVICESCAN -a -n standby,q -m <nomailer>'
-    echo '-M exec /usr/local/lib/arch-os/smartd-notify'
+    echo 'DEVICESCAN -a -n standby,q -m <nomailer> -M exec /usr/local/lib/arch-os/smartd-notify'
 } >"${MNT}/etc/smartd.conf"
 
 # Allow smartd to end without a disk that reports SMART

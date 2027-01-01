@@ -46,7 +46,7 @@ jobs:
       - name: Build images
         run: make package VERSION="$VERSION"
 
-      # An installed Recovery never sees a draft, a run started again picks it up
+      # An installed Recovery sees no draft, a run started again picks it up
       - name: Create draft release
         run: |
           gh release view "$VERSION" >/dev/null 2>&1 ||

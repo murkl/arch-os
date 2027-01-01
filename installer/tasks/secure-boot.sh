@@ -19,7 +19,8 @@ boot_chain_signed() {
 # ----------------------------------------------------------------------------
 
 # Sign Recovery (-s repeats it on updates). The boot images rely on sbctl's
-# mkinitcpio hook, it records no file signed already (sbctl 0.18, sbctl.go).
+# mkinitcpio hook, sbctl sign records no file signed already (sbctl 0.18,
+# sbctl.go).
 if [ -f "${MNT}${RECOVERY_EFI}" ]; then
     arch-chroot "$MNT" sbctl sign -s "$RECOVERY_EFI" || log_warn "signing the Recovery failed"
 fi

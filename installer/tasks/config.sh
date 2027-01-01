@@ -150,8 +150,7 @@ mkdir -p "${MNT}/etc/systemd/journald.conf.d"
 mkdir -p "${MNT}/etc/udev/rules.d"
 {
     echo '# Written by Arch OS.'
-    printf '%s, ' 'ACTION=="add|change"' 'KERNEL=="sd[a-z]*"' 'ATTR{queue/rotational}=="1"'
-    echo 'ATTR{queue/scheduler}="bfq"'
+    echo 'ACTION=="add|change", KERNEL=="sd[a-z]*", ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq"'
 } >"${MNT}/etc/udev/rules.d/60-arch-os-ioschedulers.rules"
 
 # Limit write cache of USB drives, a copy runs at their pace instead of into
@@ -159,7 +158,5 @@ mkdir -p "${MNT}/etc/udev/rules.d"
 # https://docs.kernel.org/admin-guide/abi-testing.html#abi-sys-class-bdi-bdi-strict-limit
 {
     echo '# Written by Arch OS.'
-    printf '%s, ' 'ACTION=="add|change"' 'SUBSYSTEM=="block"' 'ENV{DEVTYPE}=="disk"'
-    printf '%s, ' 'SUBSYSTEMS=="usb"' 'ATTR{bdi/strict_limit}="1"'
-    echo 'ATTR{bdi/max_ratio}="10"'
+    echo 'ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", SUBSYSTEMS=="usb", ATTR{bdi/strict_limit}="1", ATTR{bdi/max_ratio}="10"'
 } >"${MNT}/etc/udev/rules.d/70-arch-os-usb-writeback.rules"

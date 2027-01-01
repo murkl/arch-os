@@ -59,6 +59,9 @@ packages+=("${gnome_packages[@]}")
 [ "$ARCH_OS_FLATPAK" = "none" ] || packages+=(flatpak)
 [ "$ARCH_OS_FLATPAK" = "bazaar" ] && packages+=(bazaar)
 
+# No PackageKit, Arch builds GNOME Software without it, only pacman changes the
+# system. https://wiki.archlinux.org/title/Pacman/Tips_and_tricks#Graphical
+
 # Firmware updates (GNOME Firmware if GNOME Software does not handle them)
 packages+=(fwupd)
 [ "$ARCH_OS_FLATPAK" = "gnome-software" ] || packages+=(gnome-firmware)
