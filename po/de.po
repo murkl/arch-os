@@ -52,7 +52,7 @@ msgid "No"
 msgstr "Nein"
 
 msgid "None"
-msgstr "Keine"
+msgstr "Ohne"
 
 msgid "Online"
 msgstr "Online"
@@ -400,7 +400,7 @@ msgid "Mirror country"
 msgstr "Spiegelserver-Land"
 
 msgid "The country of the package mirrors. None uses the fastest worldwide."
-msgstr "Das Land der Spiegelserver. Keine nutzt die schnellsten weltweit."
+msgstr "Das Land der Spiegelserver. „Ohne“ nutzt die schnellsten weltweit."
 
 msgid "Disk"
 msgstr "Datenträger"
@@ -502,7 +502,7 @@ msgid "Desktop environment"
 msgstr "Desktopumgebung"
 
 msgid "GNOME, or None for the console only."
-msgstr "GNOME, oder Keine nur für die Konsole."
+msgstr "GNOME, oder „Ohne“ für die reine Konsole."
 
 msgid "Web browser"
 msgstr "Webbrowser"
@@ -798,7 +798,7 @@ msgid "Snapshot"
 msgstr "Snapshot"
 
 msgid "Rolls the system back to the chosen snapshot. None keeps the current system."
-msgstr "Setzt das System auf den gewählten Snapshot zurück. „Keine“ behält das aktuelle System."
+msgstr "Setzt das System auf den gewählten Snapshot zurück. „Ohne“ behält das aktuelle System."
 
 msgid "Unlock and mount the system"
 msgstr "System entsperren und einhängen"
