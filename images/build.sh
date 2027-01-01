@@ -171,7 +171,7 @@ install_bootsplash() {
     grep -q 'plymouth arch-os-message' "$hooks" || { echo "Error: no plymouth hook in '${hooks}' to add arch-os-message after" && exit 1; }
 
     # The installed system's drop-in, so a reboot prints nothing over the splash either.
-    install -D -m 644 ../product/installer/data/watchdog.conf "${profile}/airootfs/etc/systemd/system.conf.d/10-arch-os.conf"
+    install -D -m 644 ../installer/data/watchdog.conf "${profile}/airootfs/etc/systemd/system.conf.d/10-arch-os.conf"
 }
 
 mask_units() {
@@ -256,8 +256,8 @@ cp iso/pacman.conf "$RECOVERY_PROFILE/"
 
 # arch-os-seed resets the tries with the script and BOOT_TRIES of every
 # installed system.
-install -D -m 755 ../product/recovery/data/boot-tries.sh "${RECOVERY_PROFILE}/airootfs/usr/local/lib/arch-os/boot-tries.sh"
-tries="$(. ../product/lib.sh && printf '%s' "$BOOT_TRIES")"
+install -D -m 755 ../recovery/data/boot-tries.sh "${RECOVERY_PROFILE}/airootfs/usr/local/lib/arch-os/boot-tries.sh"
+tries="$(. ../lib.sh && printf '%s' "$BOOT_TRIES")"
 mkdir -p "${RECOVERY_PROFILE}/airootfs/etc/systemd/system/arch-os-seed.service.d"
 printf '[Service]\nEnvironment=BOOT_TRIES=%s\n' "$tries" >"${RECOVERY_PROFILE}/airootfs/etc/systemd/system/arch-os-seed.service.d/tries.conf"
 make_executable "$RECOVERY_PROFILE"
@@ -387,7 +387,7 @@ done
 du -h "${RECOVERY_DIR}/"*
 
 # Fits the Recovery partition, RECOVERY_MIB in lib.sh.
-room="$(. ../product/lib.sh && printf '%s' "$((RECOVERY_MIB * 1048576))")"
+room="$(. ../lib.sh && printf '%s' "$((RECOVERY_MIB * 1048576))")"
 size="$(stat -c %s "${RECOVERY_DIR}/recovery.img")"
 [ "$size" -le "$room" ] || {
     echo "Error: recovery.img takes ${size} bytes, the Recovery partition holds ${room}" >&2
@@ -442,7 +442,7 @@ fi
 
 # The Installer writes the Recovery to disk from RECOVERY_IMAGE in lib.sh.
 install_arch_os "$ISO_PROFILE"
-recovery_image="$(. ../product/lib.sh && printf '%s' "$RECOVERY_IMAGE")"
+recovery_image="$(. ../lib.sh && printf '%s' "$RECOVERY_IMAGE")"
 install -D -m 644 -t "${airootfs}${recovery_image}" "${RECOVERY_DIR}/recovery.img" "${RECOVERY_DIR}/recovery.efi"
 make_executable "$ISO_PROFILE"
 install_bootsplash "$ISO_PROFILE"

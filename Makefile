@@ -16,13 +16,13 @@ CARGO_HOME ?= $(HOME)/.cargo
 IMAGE_SCRIPTS := images/build.sh $(wildcard images/*/airootfs/usr/local/bin/*)
 
 # The modules, the lib.sh they share and the scripts they install.
-PRODUCT_SCRIPTS := $(shell find product -name '*.sh')
+PRODUCT_SCRIPTS := lib.sh $(shell find installer recovery -name '*.sh')
 
 # Shell files the Installer ships into a home.
-PRODUCT_SHELL := $(addprefix product/installer/data/,bashrc aliases)
+PRODUCT_SHELL := $(addprefix installer/data/,bashrc aliases)
 
 # Listed by name, since it has no extension.
-PRODUCT_PROGRAMS := product/installer/data/smartd-notify
+PRODUCT_PROGRAMS := installer/data/smartd-notify
 
 # The images' initramfs hook, without extension: mkinitcpio sources its build
 # part in bash, the initramfs runs its runtime part in busybox.

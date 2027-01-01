@@ -19,7 +19,7 @@ sudo pacman -S --needed git make
 | `make lint` | Checks formatting, clippy, shellcheck and msgfmt |
 | `make pot` | Collects the texts for the translators in `po/arch-os.pot` |
 | `make test` | Checks the program, the modules and the translations |
-| `make build` | Builds the program with `product/` and `po/` embedded |
+| `make build` | Builds the program with the modules, `lib.sh` and `po/` embedded |
 | `make package` | Builds the program, then the Recovery image and the ISO in `dist/` |
 | `make clean` | Removes every build output |
 
@@ -29,11 +29,11 @@ sudo pacman -S --needed git make
 
 | Path | Holds |
 | --- | --- |
-| **[product/installer](../product/installer)** | Packages, tasks, questions |
-| **[product/recovery](../product/recovery)** | Repair |
-| **[product/lib.sh](../product/lib.sh)** | Functions for YAML and scripts |
+| **[installer](../installer)** | Packages, tasks, questions |
+| **[recovery](../recovery)** | Repair |
+| **[lib.sh](../lib.sh)** | Functions for YAML and scripts |
 | **[po](../po)** | Texts for the translators and the translations |
-| **[runtime](../runtime)** | The interface in Rust, with `product/` and `po/` embedded |
+| **[runtime](../runtime)** | The interface in Rust, with the modules, `lib.sh` and `po/` embedded |
 | **[images](../images)** | ISO and Recovery image. **[➜ Images](#images)** |
 
 A folder with a `module.yaml` is a module: `arch-os installer` opens it and writes `installer.conf` and `installer.log` in the start directory. Its work is one script `tasks/<id>.sh` per task, and `data/` holds the longer files they copy.

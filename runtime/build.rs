@@ -1,37 +1,36 @@
-// Embeds product/ and po/, so the binary is the whole program. Sets the version.
+// Embeds the modules, lib.sh and po/, so the binary is the whole program. Sets the version.
 use std::path::{Path, PathBuf};
 use std::{env, fs, process::Command};
 
-/// Files below `dir`, their names led by `prefix`, in name order. Dotfiles stay in: a task may
+/// `name` in the repository, or the files below it in name order. Dotfiles stay in: a task may
 /// ship `.config/`.
-fn files(dir: &Path, prefix: &str, out: &mut Vec<String>) {
-    let mut entries: Vec<_> = fs::read_dir(dir)
-        .unwrap_or_else(|e| panic!("{}: {e}", dir.display()))
-        .map(|e| e.unwrap())
+fn files(name: &str, out: &mut Vec<String>) {
+    let path = Path::new("..").join(name);
+    if path.is_file() {
+        out.push(name.to_owned());
+        return;
+    }
+    let mut entries: Vec<_> = fs::read_dir(&path)
+        .unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+        .map(|e| e.unwrap().file_name().into_string().unwrap())
         .collect();
-    entries.sort_by_key(|e| e.file_name());
-    for e in entries {
-        let name = e.file_name().into_string().unwrap();
-        let path = format!("{prefix}{name}");
-        if e.file_type().unwrap().is_dir() {
-            files(&e.path(), &format!("{path}/"), out);
-        } else {
-            out.push(path);
-        }
+    entries.sort();
+    for entry in entries {
+        files(&format!("{name}/{entry}"), out);
     }
 }
 
 fn main() {
     let mut code = String::from("pub static FILES: &[(&str, &[u8])] = &[\n");
-    for (dir, prefix) in [("../product", ""), ("../po", "po/")] {
-        println!("cargo::rerun-if-changed={dir}");
+    for name in ["installer", "lib.sh", "recovery", "po"] {
+        println!("cargo::rerun-if-changed=../{name}");
         let mut found = Vec::new();
-        files(Path::new(dir), "", &mut found);
+        files(name, &mut found);
         // The template is for the translators.
         found.retain(|f| !f.ends_with(".pot"));
         for f in found {
             code += &format!(
-                "    (\"{prefix}{f}\", include_bytes!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/{dir}/{f}\"))),\n"
+                "    (\"{f}\", include_bytes!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/../{f}\"))),\n"
             );
         }
     }
