@@ -29,17 +29,20 @@ settings:
     - name: ARCH_OS_RECOVERY_SNAPSHOT
       type: list
       title: Snapshot
-      description: Replaces the current system. None keeps it.
+      description: |
+        Rolls the system back to the chosen snapshot. None keeps the current
+        system.
       transient: true
       options: options_snapshots()
       filter: open
+      pattern: '^([0-9]+|none)$'
 
     - name: ARCH_OS_RECOVERY_BOOT
       type: bool
       title: Rebuild the boot files
       description: |
-        Kernel images, initramfs and boot entries. Required after a rollback
-        past a kernel update.
+        Restores kernel, initramfs and boot entries. Required after a rollback,
+        recommended if the system no longer boots.
       transient: true
       prefill: prefill_boot()
 
@@ -67,7 +70,7 @@ confirm: |
 
   Rebuild the boot files: {{ARCH_OS_RECOVERY_BOOT}}
 
-  A replaced system is kept as a snapshot. /home stays unchanged.
+  A rollback saves the current system as a snapshot. /home stays unchanged.
 
 tasks:
   boot:

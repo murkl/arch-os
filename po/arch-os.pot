@@ -631,7 +631,7 @@ msgid ""
 "\n"
 "Rebuild the boot files: {{ARCH_OS_RECOVERY_BOOT}}\n"
 "\n"
-"A replaced system is kept as a snapshot. /home stays unchanged."
+"A rollback saves the current system as a snapshot. /home stays unchanged."
 msgstr ""
 
 msgid ""
@@ -721,13 +721,13 @@ msgstr ""
 msgid "Snapshot"
 msgstr ""
 
-msgid "Replaces the current system. None keeps it."
+msgid "Rolls the system back to the chosen snapshot. None keeps the current system."
 msgstr ""
 
 msgid "Rebuild the boot files"
 msgstr ""
 
-msgid "Kernel images, initramfs and boot entries. Required after a rollback past a kernel update."
+msgid "Restores kernel, initramfs and boot entries. Required after a rollback, recommended if the system no longer boots."
 msgstr ""
 
 msgid "Console keyboard"

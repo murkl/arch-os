@@ -297,15 +297,15 @@ check_disk_password() {
     unlocks "$ARCH_OS_RECOVERY_PASSWORD"
 }
 
-# Rollback choices, none first, then newest first: path, tab, then number, date
+# Rollback choices, none first, then newest first: number, tab, then number, date
 # and description from info.xml. They lie on the disk, which is closed again.
 options_snapshots() {
-    local path list
+    local number list
     echo none
     # Samples under --dry-run, so the page shows on any machine.
     if dry_run; then
-        printf '@snapshots/2/snapshot\t2   2026-08-30 21:04:17 UTC   after a system update\n'
-        printf '@snapshots/1/snapshot\t1   2026-08-29 09:12:40 UTC   first root filesystem\n'
+        printf '2\t2   2026-08-30 21:04:17 UTC   after a system update\n'
+        printf '1\t1   2026-08-29 09:12:40 UTC   first root filesystem\n'
         return 0
     fi
 
@@ -319,9 +319,9 @@ options_snapshots() {
     # offering no snapshot. Sorted by snapper's number, not btrfs order.
     list="$(btrfs subvolume list -o "${BTRFS_TOP}/@snapshots")" || return
     [ -n "$list" ] || return 0
-    while read -r path; do
-        printf '%s\t%s\n' "$path" "$(snapshot_label "$(printf '%s' "$path" | cut -d/ -f2)")"
-    done < <(awk '{ print $NF }' <<<"$list" | sort -t/ -k2 -rn)
+    while read -r number; do
+        printf '%s\t%s\n' "$number" "$(snapshot_label "$number")"
+    done < <(awk '{ print $NF }' <<<"$list" | cut -d/ -f2 | sort -rn)
 }
 
 # Field by field, so a broken info.xml loses a column, not the list.

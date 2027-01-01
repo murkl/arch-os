@@ -100,15 +100,16 @@ impl DashboardPage {
         }
     }
 
-    /// The rows of this page, or those of both while the filter searches.
+    /// The rows of this page, then those of the other while the filter searches.
     fn rows(&self, ctx: &Ctx) -> Vec<Row<Item>> {
-        let both = self.list.searching();
-        let mut rows = Vec::new();
-        if both || !self.more {
-            rows.extend(self.entries(ctx));
-        }
-        if both || self.more {
-            rows.extend(further(ctx));
+        let (mut rows, other) = match self.more {
+            true => (further(ctx), self.entries(ctx)),
+            false => (self.entries(ctx), further(ctx)),
+        };
+        if self.list.searching() {
+            // Ends the last group, whose name the filter would match too.
+            rows.push(Row::heading(""));
+            rows.extend(other);
         }
         rows
     }
@@ -221,7 +222,15 @@ impl Page for DashboardPage {
     fn key(&mut self, key: Key, ctx: &mut Ctx) -> Flow {
         let picked = self.list.key(key);
         // The key may have changed what the filter searches, and the next may come before a draw.
+        let found = self.list.selected().and_then(|r| r.id);
         self.list.set(self.rows(ctx));
+        // A row of the other page is gone once the search ends.
+        if !self.list.searching()
+            && self.list.selected().and_then(|r| r.id) != found
+            && let Some(first) = self.list.rows().iter().find_map(|r| r.id)
+        {
+            self.list.focus(&first);
+        }
         match picked {
             Picked::Open(Item::Start) => super::start(ctx),
             Picked::Open(Item::Setting(s)) => Flow::Push(Box::new(

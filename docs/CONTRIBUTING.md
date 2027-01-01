@@ -153,7 +153,7 @@ Each script runs without the program, on the answers of its `<module>.conf` in t
 | Command | Does |
 | --- | --- |
 | `installer.sh` | Installs Arch OS. Passwords: `ARCH_OS_PASSWORD`, `ARCH_OS_DISK_PASSWORD` |
-| `recovery.sh` | Repairs the system. Password: `ARCH_OS_RECOVERY_PASSWORD`. Needs `ARCH_OS_RECOVERY_SNAPSHOT`, a path like `@snapshots/2/snapshot` or `none`, and `ARCH_OS_RECOVERY_BOOT`, `true` or `false` |
+| `recovery.sh` | Repairs the system. Password: `ARCH_OS_RECOVERY_PASSWORD`. Needs `ARCH_OS_RECOVERY_SNAPSHOT`, a number like `2` or `none`, and `ARCH_OS_RECOVERY_BOOT`, `true` or `false` |
 | `<module>.sh --plan` | Prints the tasks of the run, starts nothing |
 | `<module>.sh --task <id>` | Runs one task |
 

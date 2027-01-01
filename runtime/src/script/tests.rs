@@ -264,16 +264,8 @@ fn a_repair_goes_by_what_was_asked_before_it() {
     for (snapshot, boot, tasks) in [
         ("none", spec::FALSE, &["system"][..]),
         ("none", spec::TRUE, &["system", "boot"]),
-        (
-            "@snapshots/2/snapshot",
-            spec::FALSE,
-            &["system", "snapshot"],
-        ),
-        (
-            "@snapshots/2/snapshot",
-            spec::TRUE,
-            &["system", "snapshot", "boot"],
-        ),
+        ("2", spec::FALSE, &["system", "snapshot"]),
+        ("2", spec::TRUE, &["system", "snapshot", "boot"]),
     ] {
         let mut store = Store::new(module("recovery").unwrap(), &dir, false);
         store.set("ARCH_OS_RECOVERY_DISK", "/dev/vda");

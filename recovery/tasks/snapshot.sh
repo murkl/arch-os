@@ -2,7 +2,7 @@
 # touched, so an interrupted rollback leaves the system as it was.
 # https://wiki.archlinux.org/title/Btrfs#Restoring_a_snapshot
 
-snapshot="$ARCH_OS_RECOVERY_SNAPSHOT"
+snapshot="@snapshots/${ARCH_OS_RECOVERY_SNAPSHOT}/snapshot"
 if [ ! -d "${BTRFS_TOP}/${snapshot}" ]; then
     echo "No snapshot at ${snapshot}." >&2
     return 1
