@@ -118,9 +118,9 @@ profiledef() {
     echo >>"${profile}/profiledef.sh"
 }
 
-# iso/airootfs starts the program on both images, the Recovery adds its own files
-# on top. The program holds every module and keeps its answers and log beside it,
-# in /opt/arch-os.
+# iso/airootfs starts the program and names what boots under the splash on both
+# images, the Recovery adds its own files on top. The program holds every module
+# and keeps its answers and log beside it, in /opt/arch-os.
 install_arch_os() {
     local profile="$1"
     cp -Rf iso/airootfs/* "${profile}/airootfs/"
@@ -156,13 +156,6 @@ install_bootsplash() {
     local theme="$1/airootfs/usr/share/plymouth/themes/arch-os"
     mkdir -p "${profile}/airootfs/usr/share/plymouth/themes"
     cp -RT "${PLYMOUTH_THEME_SRC}" "$theme"
-
-    # A line under the spinner names what boots. The theme draws a Plymouth
-    # message at a fixed gap below the spinner on every screen, a title only at
-    # a share of the screen height.
-    install -D -m 644 -t "${profile}/airootfs/etc/initcpio/install" bootsplash/install/arch-os-message
-    install -D -m 644 -t "${profile}/airootfs/etc/initcpio/hooks" bootsplash/hooks/arch-os-message
-    printf '%s\n' "$2" >"${profile}/airootfs/etc/arch-os-message"
 
     # By hand, since plymouth-set-default-theme would theme the build host. It
     # only writes this config and adds the hook.
@@ -249,16 +242,17 @@ rm -rf "${RECOVERY_PROFILE}/airootfs/etc/systemd/system" \
     "${RECOVERY_PROFILE}/airootfs/etc/systemd/resolved.conf.d" \
     "${RECOVERY_PROFILE}/airootfs/etc/ssh"
 
+install_arch_os "$RECOVERY_PROFILE"
+
 # Packages and kiosk: the Recovery on tty1, restarted whenever it ends, seeded
-# from the EFI partition, no login anywhere.
+# from the EFI partition, no login anywhere. After iso/airootfs, whose boot
+# message it replaces.
 cp -R recovery/. "$RECOVERY_PROFILE"
 
 # baseline's root has no password. Locked, so a login that turns up opens nothing.
 sed -i 's/^root::/root:!*:/' "${RECOVERY_PROFILE}/airootfs/etc/shadow"
 grep -q '^root:!\*:' "${RECOVERY_PROFILE}/airootfs/etc/shadow" || { echo "Error: no root line in baseline's /etc/shadow to lock" >&2 && exit 1; }
 cp iso/pacman.conf "$RECOVERY_PROFILE/"
-
-install_arch_os "$RECOVERY_PROFILE"
 
 # arch-os-seed resets the tries with the script and BOOT_TRIES of every
 # installed system.
@@ -267,7 +261,7 @@ tries="$(. ../product/lib.sh && printf '%s' "$BOOT_TRIES")"
 mkdir -p "${RECOVERY_PROFILE}/airootfs/etc/systemd/system/arch-os-seed.service.d"
 printf '[Service]\nEnvironment=BOOT_TRIES=%s\n' "$tries" >"${RECOVERY_PROFILE}/airootfs/etc/systemd/system/arch-os-seed.service.d/tries.conf"
 make_executable "$RECOVERY_PROFILE"
-install_bootsplash "$RECOVERY_PROFILE" "Booting Arch OS Recovery..."
+install_bootsplash "$RECOVERY_PROFILE"
 mask_units "$RECOVERY_PROFILE" "$RECOVERY_MASKED_UNITS"
 start_on_tty1 "$RECOVERY_PROFILE"
 name_image "$RECOVERY_PROFILE" arch-os-recovery
@@ -451,7 +445,7 @@ install_arch_os "$ISO_PROFILE"
 recovery_image="$(. ../product/lib.sh && printf '%s' "$RECOVERY_IMAGE")"
 install -D -m 644 -t "${airootfs}${recovery_image}" "${RECOVERY_DIR}/recovery.img" "${RECOVERY_DIR}/recovery.efi"
 make_executable "$ISO_PROFILE"
-install_bootsplash "$ISO_PROFILE" "Booting Arch OS Installer..."
+install_bootsplash "$ISO_PROFILE"
 mask_units "$ISO_PROFILE" "$MASKED_UNITS"
 start_on_tty1 "$ISO_PROFILE"
 

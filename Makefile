@@ -26,8 +26,8 @@ PRODUCT_PROGRAMS := product/installer/data/smartd-notify
 
 # The images' initramfs hook, without extension: mkinitcpio sources its build
 # part in bash, the initramfs runs its runtime part in busybox.
-IMAGE_HOOK_BUILD   := images/bootsplash/install/arch-os-message
-IMAGE_HOOK_RUNTIME := images/bootsplash/hooks/arch-os-message
+IMAGE_HOOK_BUILD   := images/iso/airootfs/etc/initcpio/install/arch-os-message
+IMAGE_HOOK_RUNTIME := images/iso/airootfs/etc/initcpio/hooks/arch-os-message
 
 # Empty as root, as in the workflows.
 SUDO := $(shell [ "$$(id -u)" -eq 0 ] || echo sudo)

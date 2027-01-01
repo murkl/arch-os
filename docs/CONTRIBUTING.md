@@ -197,8 +197,8 @@ Enter the code under `Language`, translate every `msgstr` and open a pull reques
 | Path | Does |
 | --- | --- |
 | `images/build.sh <arch-os> <dist-dir>` | Builds the Recovery image, then the ISO |
-| `images/iso/` | Starts the program, holds `pacman.conf` for both images and the ISO packages beyond the Recovery's |
-| `images/recovery/` | Adds packages and kiosk to baseline for the Recovery |
+| `images/iso/` | Starts the program and shows the boot message on both images, holds their `pacman.conf` and the ISO packages beyond the Recovery's |
+| `images/recovery/` | Adds packages, kiosk and its own boot message to baseline for the Recovery |
 
 - The boot splash is **[plymouth-theme-arch-os](https://github.com/murkl/plymouth-theme-arch-os)** at `PLYMOUTH_THEME_REF` in `build.sh`. `PLYMOUTH_THEME_SRC=<folder>` builds with a local one
 - A patch of the stock profiles fails the build where it finds nothing to patch
