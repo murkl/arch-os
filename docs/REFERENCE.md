@@ -1,6 +1,6 @@
 # Reference
 
-What Arch OS writes to a disk, and why.
+Commands, files and behavior of Arch OS.
 
 ## Start
 
@@ -10,6 +10,7 @@ The ISO is a hybrid image, so any USB writer works. It boots into the Installer 
 | --- | --- |
 | `arch-os installer` | Opens the Installer |
 | `arch-os recovery` | Opens the Recovery |
+| `arch-os installer --dry-run` | Shows a run without changing anything, also with `recovery` |
 | `iwctl` | Connects to Wi-Fi |
 
 When the interface stops, tty1 returns to a root login and nothing restarts it. `journalctl -b -u arch-os` shows the reason.
@@ -30,11 +31,21 @@ Each page names its keys in the footer.
 | `r` | Checks a requirement again |
 | `q` | Quits, also `ctrl+c` |
 
+### Profiles
+
+A profile fills in the answers. Both turn on disk encryption, Secure Boot and the Recovery.
+
+| Setting | Desktop | Core |
+| --- | --- | --- |
+| Environment | GNOME | None |
+| Boot splash, 32-bit support, AUR helper, Firewall, System Manager | Yes | No |
+| Web browser, Flatpak, Terminal, Backup | Firefox, Bazaar, Ptyxis, Pika Backup | Not asked |
+
 ### Answers
 
-Every answer except the passwords is saved to `installer.conf` as soon as it is given. An interrupted run resumes with them, also a second run on the ISO.
+Every answer except the passwords is saved as soon as it is given. A run started again keeps them and installs from the start.
 
-The answers and `installer.log` lie next to the Installer and in `/var/log/arch-os/` of the new system. Only root can read them. Copy `installer.conf` next to the Installer on another machine to reuse the answers there.
+On the ISO, answers and logs lie in `/opt/arch-os/` until the machine restarts, such as `installer.conf` and `recovery.log`. The new system keeps `installer.conf` and `installer.log` in `/var/log/arch-os/`, readable by root only. Copy `installer.conf` to `/opt/arch-os/` on another machine to reuse the answers there.
 
 ## Disk
 
@@ -53,14 +64,7 @@ Arch OS takes a whole disk on a UEFI machine and partitions it with GPT. It is t
 
 With **Disk encryption**, partition 2 is a LUKS2 container opened as `cryptroot`. Its password is the account password or a separate one. **[➜ Accounts](#accounts)**
 
-| LUKS2 header flag | Effect |
-| --- | --- |
-| `--allow-discards` | TRIM passes through, `fstrim.timer` needs no kernel parameter. **[➜ Arch Wiki](https://wiki.archlinux.org/title/Dm-crypt/Specialties#Discard/TRIM_support_for_solid_state_drives_(SSD))** |
-| `--perf-no_read_workqueue`, `--perf-no_write_workqueue` | On an SSD only, requests skip the queue. **[➜ Arch Wiki](https://wiki.archlinux.org/title/Dm-crypt/Specialties#Disable_workqueue_for_increased_solid_state_drive_(SSD)_performance)** |
-
-TRIM reveals which blocks are free, not their content.
-
-**Note:** _`--persistent` stores the flags in the header, so they apply on every unlock._
+TRIM passes through the encryption, which reveals which blocks are free, not their content. On an SSD, requests skip the dm-crypt queue. **[➜ Arch Wiki](https://wiki.archlinux.org/title/Dm-crypt/Specialties)**
 
 ### Btrfs Subvolumes
 
@@ -145,14 +149,16 @@ Where sbctl refuses `-f`, the Installer enrolls with `-m` alone. Keys that did n
 
 ### Turning It On
 
-After the first reboot, with **Secure Boot** among the answers:
+With **Secure Boot** among the answers, show after the first reboot whether the Installer enrolled the keys:
 
-| `sbctl status` shows | Action |
+```
+sudo grep 'Secure Boot:' /var/log/arch-os/installer.log
+```
+
+| Log shows | Action |
 | --- | --- |
-| `✓` | Restart, turn Secure Boot on in the firmware |
-| `✗` | Clear the keys in the firmware, enroll, then as with `✓` |
-
-Clear the keys to enter setup mode.
+| `keys enrolled` | Restart, turn Secure Boot on in the firmware |
+| Anything else | Clear the keys in the firmware, enroll, then turn Secure Boot on |
 
 Enroll the keys, with `-m` alone where `-f` fails:
 
@@ -180,6 +186,7 @@ Every machine gets the same base.
 | Kernel | `linux-zen` everywhere | One set of known problems, tuned for responsiveness |
 | Swap | zram | **[➜ Arch Wiki](https://wiki.archlinux.org/title/Zram)** |
 | Disk health | `smartd` | A disk at risk warns on every terminal and in every session. **[➜ Arch Wiki](https://wiki.archlinux.org/title/S.M.A.R.T.#Notifying_potential_problems)** |
+| Upkeep | systemd timers | Rank the mirrors and trim the disk weekly, scrub btrfs monthly |
 | Crash records | `systemd-pstore` | Moves crash records from the firmware to `/var/lib/systemd/pstore`. **[➜ systemd-pstore](https://www.freedesktop.org/software/systemd/man/latest/systemd-pstore.service.html)** |
 
 ### Tuning
@@ -201,7 +208,7 @@ These settings change behavior and install nothing. **[➜ Arch Wiki](https://wi
 
 ### Packages
 
-The base is enough for a usable system and small enough to need no upkeep. Everything else follows the answers: the task that enables a service installs its package.
+The base is small. Everything else follows the answers and the hardware.
 
 | Package | Why |
 | --- | --- |
@@ -229,19 +236,19 @@ With 32-bit support, each driver gets its `lib32-` counterpart.
 
 ### AUR Builds
 
-`paru`, the boot splash theme, the System Manager and the Ptyxis entry in Files come from the AUR. Each may fail without stopping the run, since the AUR can be down for days and nothing else depends on them. `paru` is built from source, as a `-bin` package breaks whenever Arch bumps `libalpm`.
+`paru`, the boot splash theme, the System Manager and the Ptyxis entry in Files come from the AUR. `paru` is built from source, as a `-bin` package breaks whenever Arch bumps `libalpm`.
 
 ### Text Editor
 
-The chosen editor gets a small configuration in the account's home and in root's, never in `/etc`. It uses built-in features only, so nothing but the package needs updates. Each editor takes its colors from the terminal palette.
+The chosen editor gets a small configuration in the account's home and in root's, without plugins. Its colors come from the terminal palette.
 
-| Editor | File | Beyond its defaults |
-| --- | --- | --- |
-| `nano` | `~/.config/nano/nanorc` | Line numbers, minibar, mouse, auto-indent, tabs of 4, soft wrap, `nano-syntax-highlighting` |
-| `vim` | `~/.vim/vimrc` | `defaults.vim`, line numbers, 4 spaces, smart-case search |
-| `neovim` | `~/.config/nvim/init.lua` | Terminal palette, line numbers, 4 spaces, smart-case search, persistent undo |
-| `micro` | `~/.config/micro/settings.json` | `simple`, 4 spaces, changes in the gutter, cursor and undo kept |
-| `helix` | `~/.config/helix/config.toml` | `base16_default`, mode colors, bar cursor, tabs, indent guides, soft wrap |
+| Editor | File |
+| --- | --- |
+| `nano` | `~/.config/nano/nanorc` |
+| `vim` | `~/.vim/vimrc` |
+| `neovim` | `~/.config/nvim/init.lua` |
+| `micro` | `~/.config/micro/settings.json` |
+| `helix` | `~/.config/helix/config.toml` |
 
 ## Accounts
 
@@ -259,12 +266,12 @@ Add more accounts in **Settings ➜ System ➜ Users ➜ Add User**. **Parental 
 
 ### Keyring
 
-GNOME asks for the keyring password after login whenever it differs from the login password. Four changes cause that.
+GNOME asks for the keyring password after login whenever it differs from the login password.
 
 | After | Keyring password to set |
 | --- | --- |
 | Changing the disk password, with automatic login | New disk password |
-| Changing the account password | New account password |
+| Changing the account password, without automatic login | New account password |
 | Turning automatic login on, with a separate disk password | Disk password |
 | Turning automatic login off, with two passwords | Account password |
 
@@ -282,19 +289,16 @@ Some apps of the `gnome` group are left out. Add one with `sudo pacman -S <packa
 | `.local` names | `nss-mdns` before the resolver, so printers, shares and machines resolve by name. **[➜ Arch Wiki](https://wiki.archlinux.org/title/Avahi#Hostname_resolution)** |
 | GNOME Boxes | Works once installed: libvirt session, KVM for every account, disks in the home folder. **[➜ GNOME Boxes](https://apps.gnome.org/Boxes/)** |
 | Extensions | From **[extensions.gnome.org](https://extensions.gnome.org)**, managed in **Extensions** |
-| File sharing | The home folder and a public folder for guests, announced under the hostname |
+| File sharing | The home folder, and `/srv/samba/public` read-only for guests, announced under the hostname |
 | Firmware | GNOME Software installs updates, GNOME Firmware where it is left out. `fwupd-refresh.timer` keeps the metadata up to date. **[➜ Arch Wiki](https://wiki.archlinux.org/title/Fwupd)** |
 | System monitor | Resources instead of System Monitor, with GPUs and batteries. **[➜ Resources](https://apps.gnome.org/Resources/)** |
 | Terminal | Ptyxis or Console, pinned to the dock. With the AUR helper, Files opens a folder in Ptyxis. **[➜ Ptyxis](https://gitlab.gnome.org/chergert/ptyxis)** |
 
-The browser gets what its language and media support need.
+Firefox gets its language pack, Firefox and GNOME Web a dictionary, GNOME Web and Vivaldi the codecs.
 
-| Browser | Extras |
-| --- | --- |
-| Firefox | `firefox-i18n-<lang>`, `hunspell-<lang>` |
-| GNOME Web | `hunspell-<lang>`, codecs, GPU decoding |
-| Chromium | None |
-| Vivaldi | Codecs |
+`Super+Q` closes a window, `Super+D` shows the desktop, `Super+F11` toggles full screen.
+
+File sharing has its own password, set to the account password. Change it with `sudo smbpasswd <name>`.
 
 ### Out of Memory
 
@@ -320,19 +324,13 @@ Every account starts with the same defaults and can change them.
 | `public` | Every network not marked | `dhcpv6-client`, `mdns` with GNOME |
 | `home` | Networks marked as trusted | firewalld's default set with `ssh`, `1025-65535`, `samba` with file sharing |
 
-No machine can tell a café's Wi-Fi from a home network, so a network is trusted only once it is marked.
-
 Mark a network as trusted, also with **[`zone-home`](#shell)**:
 
 ```
 nmcli connection modify <name> connection.zone home
 ```
 
-| Service | Zone | Why |
-| --- | --- | --- |
-| `mdns` | `public` | Replies arrive as multicast, which connection tracking cannot match |
-| `1025-65535` | `home` | Sharing, pairing and local servers listen there, some on a random port |
-| `samba`, `ssh` | `home` | On a café's Wi-Fi anyone could try the account password |
+On a café's Wi-Fi anyone could try the account password, so `ssh` and `samba` are open in `home` only. Sharing, pairing and local servers need the ports from 1025, some at random.
 
 The SSH server is installed and off. It accepts the account password, without the firewall from every network. Turn it on in **Settings ➜ System ➜ Secure Shell**, or on the console:
 
@@ -389,15 +387,7 @@ Snapper takes snapshots of `@` on two occasions and at no other time.
 | `pre` and `post` | Before and after every package transaction, through `snap-pac` | The newest 10 |
 | `last good boot` | After every **[good start](#fallback)**, through `arch-os-boot-snapshot.service` | One. The next good start replaces it |
 
-- The boot snapshot also holds changes made by hand, such as an edited file in `/etc`, and shows a system that started
-- It has no cleanup algorithm, so the limit of the package snapshots leaves it alone
-
-| Setting | Value |
-| --- | --- |
-| Timeline | Off, since it keeps every version of disk images and databases |
-| `NUMBER_LIMIT` | 10 |
-| `ALLOW_GROUPS` | None, so `sudo snapper list` lists them |
-| Cleanup | `snapper-cleanup.timer` |
+The boot snapshot also holds changes made by hand, such as an edited file in `/etc`, and shows a system that started. The timeline is off, since it keeps every version of disk images and databases. List the snapshots with `sudo snapper list`.
 
 ### Rollback
 
@@ -420,17 +410,17 @@ From the ISO it asks for keyboard and disk. On its partition it asks for neither
 - Before it writes to the EFI partition, it checks it with `fsck.fat`, as the system does at boot
 - It repairs what the Installer of its release series creates, and needs no network for that. **Connect to Wi-Fi** on the dashboard is there for an update or for a download in the shell
 - A rollback builds the new `@` before it touches the old one and keeps the old one as a snapshot, so it can be undone. The next run completes or undoes an interrupted rollback
-- `systemctl reboot --boot-loader-entry=arch-os-recovery.efi` starts it once. **Recovery** in the app grid does the same after a confirmation that opens on **Cancel**
+- `systemctl reboot --boot-loader-entry=arch-os-recovery.efi` starts it once, as **Recovery** in the app grid does
 
 **Note:** _Without disk encryption, anyone at the machine can open the system from the Recovery, as from any USB stick._
 
 ### Recovery Partition
 
-The partition holds the Recovery of the release that installed the system. The ISO carries it, and the Installer writes it to the disk. It is built from Arch's `baseline` profile: kernel, `base`, `btrfs-progs`, `arch-install-scripts`, Plymouth, the Recovery, and `iwd` with Wi-Fi firmware.
+The partition holds the Recovery of the release that installed the system. The ISO carries it, and the Installer writes it to the disk.
 
 | File | Target | Content |
 | --- | --- | --- |
-| `recovery.efi` | `/boot/EFI/Linux/arch-os-recovery.efi` | The UKI, with a firmware entry outside the boot order |
+| `recovery.efi` | `/boot/EFI/Linux/arch-os-recovery.efi` | The UKI, with a firmware entry |
 | `recovery.img` | Partition 3, byte for byte | A signed read-only erofs, never mounted by the system |
 
 The firmware entry stays outside the boot order, since Insyde firmware moves any entry there to the front for good.
@@ -441,7 +431,7 @@ Its root is verified against a key deleted after the build and copied to memory,
 
 ### Update
 
-**Update** on the dashboard checks the GitHub releases and installs after a confirmation that opens on **No**.
+**Update** on the dashboard checks the GitHub releases and installs after a confirmation.
 
 | Rule | Detail |
 | --- | --- |

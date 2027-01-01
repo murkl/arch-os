@@ -5,6 +5,6 @@
 
 # Answers and log of a run started here: docs/CONTRIBUTING.md#layout
 /*.conf
-/*.conf.answer
+/*.conf.new
 /*.log
 /*.log.old

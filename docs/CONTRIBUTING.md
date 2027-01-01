@@ -23,7 +23,7 @@ sudo pacman -S --needed git make
 | `make package` | Builds the program, then the Recovery image and the ISO in `dist/` |
 | `make clean` | Removes every build output |
 
-**Note:** _Pull requests run `make lint` and `make test`. Build the ISO and install it in a virtual machine with UEFI before a merge._
+**Note:** _Pull requests run `make lint` and `make test`._
 
 ### Layout
 
@@ -198,7 +198,7 @@ Enter the code under `Language`, translate every `msgstr` and open a pull reques
 
 ## Images
 
-`make package` builds the Recovery image, then the ISO, which carries the program and that image. Each folder is a complete **[archiso profile](https://gitlab.archlinux.org/archlinux/archiso/-/blob/master/docs/README.profile.rst)**. Images carry the version the program reports. The ISO label is `ARCH_OS_` and that version, such as `ARCH_OS_2_1_0`.
+Each folder is an **[archiso profile](https://gitlab.archlinux.org/archlinux/archiso/-/blob/master/docs/README.profile.rst)**. `make package` adds the program and the boot splash, and the Recovery image to the ISO. Images carry the version the program reports. The ISO label is `ARCH_OS_` and that version, such as `ARCH_OS_2_1_0`.
 
 | Path | Holds |
 | --- | --- |
@@ -211,7 +211,6 @@ Enter the code under `Language`, translate every `msgstr` and open a pull reques
 
 - Starter, boot message hook, `awake.conf`, `plymouthd.conf`, watchdog, console palette and the `NoExtract` lines stand in both folders. Change both
 - The boot splash is **[plymouth-theme-arch-os](https://github.com/murkl/plymouth-theme-arch-os)** at `PLYMOUTH_THEME_REF` in the `Makefile`. `make package PLYMOUTH_THEME_SRC=<folder>` builds with a local one
-- The build checks nothing. Boot and install the images in a virtual machine
 
 ### Console
 
@@ -250,11 +249,9 @@ A character outside the console font shows as a box. The font is Terminus Bold i
 2. **Build the ISO and install it** in a virtual machine with UEFI
 3. **Open a pull request and squash merge.** The change lands as one commit under the pull request's title
 
-- Only the title reaches `main`, not the commits inside the branch
-
 ### Title
 
-The title is the one line `main` keeps and the release notes list. It follows **[Conventional Commits](https://www.conventionalcommits.org)**: type, colon, change. The type decides the next version.
+The title follows **[Conventional Commits](https://www.conventionalcommits.org)** and appears in the release notes. Its type decides the next version.
 
 | Title | Version |
 | --- | --- |

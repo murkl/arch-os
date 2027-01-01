@@ -6,7 +6,7 @@ Arch OS live environment
 
 Add --dry-run to either for a run that changes nothing.
 
-Both keep their answers in /opt/arch-os, so a second run resumes. Their logs
+Both keep their answers in /opt/arch-os, so a second run reuses them. Their logs
 are /opt/arch-os/installer.log and /opt/arch-os/recovery.log.
 
 Reaching this prompt without asking for it means Arch OS stopped on its own:
