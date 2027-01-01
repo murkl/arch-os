@@ -190,12 +190,12 @@ impl Store {
             .collect()
     }
 
-    /// Settings the dashboard shows, in declaration order.
-    pub fn visible(&self) -> Vec<&'static Setting> {
+    /// Settings the dashboard shows, or the page behind it, in declaration order.
+    pub fn visible(&self, more: bool) -> Vec<&'static Setting> {
         self.module
             .settings
             .iter()
-            .filter(|s| s.kept() && self.applies(&s.when))
+            .filter(|s| s.more == more && s.kept() && self.applies(&s.when))
             .collect()
     }
 

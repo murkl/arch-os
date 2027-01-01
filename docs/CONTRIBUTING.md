@@ -41,7 +41,7 @@ sudo pacman -S --needed git make
 
 | Addition | How |
 | --- | --- |
-| Option | Add a row under `settings:` of the module's yaml, its list or suggestion as a function in the module's script. Name it in `check_answers` and `tasks` there |
+| Option | Add a row under `settings:` or `more:` of the module's yaml, its list or suggestion as a function in the module's script. Name it in `check_answers` and `tasks` there |
 | Task | Add `<module>/tasks/<id>.sh` and a line in `tasks` of the module's script, at its place in the run. **[➜ Scripts](#scripts)** |
 | Dashboard row | Add an entry under `actions:` of the module's yaml with its function in the script and name it under `dashboard:` |
 | Profile | Add an entry under `presets:` of `installer.yaml` |
@@ -57,7 +57,8 @@ sudo pacman -S --needed git make
 | `start` | **Required.** Title of the row that starts the work |
 | `presets` | Profiles, offered while there are no answers. Each has `title` and `description` and fills in `values` |
 | `settings` | Questions under their dashboard headings. **[➜ Settings](#settings)** |
-| `dashboard` | **Required.** Rows in order: `start`, `settings`, `reset` or an action |
+| `more` | The same, one page further under **More settings** |
+| `dashboard` | **Required.** Rows in order: `start`, `settings`, `more`, `reset` or an action |
 | `confirm` | Question before the work, opening on No |
 | `tasks` | Texts for the tasks of the script. **[➜ Tasks](#tasks)** |
 | `report` | Headline of a finished run |

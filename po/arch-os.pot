@@ -123,6 +123,9 @@ msgstr ""
 msgid "Failed"
 msgstr ""
 
+msgid "More settings"
+msgstr ""
+
 msgid "Reset all answers"
 msgstr ""
 
@@ -333,28 +336,16 @@ msgstr ""
 msgid "Region"
 msgstr ""
 
-msgid "Console keyboard"
+msgid "Keyboard"
 msgstr ""
 
-msgid "The keyboard layout for this session and the console."
-msgstr ""
-
-msgid "Console font"
-msgstr ""
-
-msgid "The console font. Auto follows the language. Larger sizes suit HiDPI screens."
+msgid "The keyboard layout for the console and the desktop."
 msgstr ""
 
 msgid "Time zone"
 msgstr ""
 
 msgid "Sets the system clock to local time."
-msgstr ""
-
-msgid "Mirror country"
-msgstr ""
-
-msgid "The country of the package mirrors. None uses the fastest worldwide."
 msgstr ""
 
 msgid "Disk"
@@ -375,6 +366,39 @@ msgstr ""
 msgid "Encrypts the system with LUKS."
 msgstr ""
 
+msgid "Secure Boot"
+msgstr ""
+
+msgid "Signs kernel and boot loader with own keys. Enable Secure Boot after the installation."
+msgstr ""
+
+msgid "Environment"
+msgstr ""
+
+msgid "GNOME, or None for the console only."
+msgstr ""
+
+msgid "System"
+msgstr ""
+
+msgid "Web browser"
+msgstr ""
+
+msgid "The default browser. Epiphany is GNOME Web. Vivaldi includes proprietary codecs."
+msgstr ""
+
+msgid "Console font"
+msgstr ""
+
+msgid "The console font. Auto follows the language. Larger sizes suit HiDPI screens."
+msgstr ""
+
+msgid "Mirror country"
+msgstr ""
+
+msgid "The country of the package mirrors. None uses the fastest worldwide."
+msgstr ""
+
 msgid "Separate disk password"
 msgstr ""
 
@@ -387,19 +411,13 @@ msgstr ""
 msgid "Unlocks the disk at every boot. Never saved."
 msgstr ""
 
-msgid "Secure Boot"
-msgstr ""
-
-msgid "Signs kernel and boot loader with own keys. Enable Secure Boot after the installation."
-msgstr ""
-
-msgid "Boot"
-msgstr ""
-
 msgid "Recovery"
 msgstr ""
 
 msgid "Repairs a system that no longer boots, from the boot menu."
+msgstr ""
+
+msgid "Boot"
 msgstr ""
 
 msgid "Boot splash"
@@ -418,9 +436,6 @@ msgid "32-bit support"
 msgstr ""
 
 msgid "32-bit libraries for Steam and Wine."
-msgstr ""
-
-msgid "System"
 msgstr ""
 
 msgid "AUR helper"
@@ -480,24 +495,6 @@ msgstr ""
 msgid "Updates, maintains and repairs Arch Linux, in the terminal or on the desktop."
 msgstr ""
 
-msgid "Environment"
-msgstr ""
-
-msgid "GNOME, or None for the console only."
-msgstr ""
-
-msgid "Desktop keyboard"
-msgstr ""
-
-msgid "The desktop keyboard layout. Auto follows the console."
-msgstr ""
-
-msgid "Keyboard variant"
-msgstr ""
-
-msgid "A layout variant, such as dead keys. Auto follows the console."
-msgstr ""
-
 msgid "Desktop extras"
 msgstr ""
 
@@ -508,12 +505,6 @@ msgid "Slim desktop"
 msgstr ""
 
 msgid "Leaves out rarely used GNOME apps."
-msgstr ""
-
-msgid "Web browser"
-msgstr ""
-
-msgid "The default browser. Epiphany is GNOME Web. Vivaldi includes proprietary codecs."
 msgstr ""
 
 msgid "Terminal"
@@ -794,6 +785,9 @@ msgid "Rebuild the boot files"
 msgstr ""
 
 msgid "Kernel images, initramfs and boot entries. Required after a rollback past a kernel update."
+msgstr ""
+
+msgid "Console keyboard"
 msgstr ""
 
 msgid "The keyboard layout for this session."

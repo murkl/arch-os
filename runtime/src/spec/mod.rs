@@ -83,6 +83,9 @@ pub struct Module {
     /// Under their group in the yaml, which is their dashboard heading.
     #[serde(default, deserialize_with = "settings")]
     pub settings: Vec<Setting>,
+    /// Those on the page behind the dashboard. Loading moves them to the end of `settings`.
+    #[serde(default, deserialize_with = "settings")]
+    more: Vec<Setting>,
     /// What the interface adds to tasks of the script, by their id.
     #[serde(default)]
     pub tasks: BTreeMap<String, Task>,
@@ -96,6 +99,7 @@ pub struct Module {
 pub enum Entry {
     Start,
     Settings,
+    More,
     Reset,
     Action(String),
 }
@@ -105,6 +109,7 @@ impl From<String> for Entry {
         match name.as_str() {
             "start" => Entry::Start,
             "settings" => Entry::Settings,
+            "more" => Entry::More,
             "reset" => Entry::Reset,
             _ => Entry::Action(name),
         }
@@ -170,6 +175,9 @@ pub struct Setting {
     /// Dashboard heading.
     #[serde(skip)]
     pub group: Text,
+    /// On the page behind the dashboard.
+    #[serde(skip)]
+    pub more: bool,
     /// An empty answer is one.
     #[serde(default)]
     pub optional: bool,
@@ -402,6 +410,8 @@ fn load(files: &Files, id: &str) -> Result<Module, String> {
     let mut module: Module =
         serde_saphyr::from_str(read(files, &declared)?).map_err(|e| named(e.to_string()))?;
     module.id = id.to_string();
+    let more = std::mem::take(&mut module.more).into_iter();
+    (module.settings).extend(more.map(|s| Setting { more: true, ..s }));
     for (id, action) in &mut module.actions {
         action.id = id.clone();
     }

@@ -126,6 +126,9 @@ msgstr "Tillbaka"
 msgid "Failed"
 msgstr "Misslyckades"
 
+msgid "More settings"
+msgstr "Fler inställningar"
+
 msgid "Reset all answers"
 msgstr "Återställ alla svar"
 
@@ -384,11 +387,14 @@ msgstr "Systemets språk och regionala format, till exempel de_DE. Teckensnitt o
 msgid "Region"
 msgstr "Region"
 
+msgid "Keyboard"
+msgstr "Tangentbord"
+
+msgid "The keyboard layout for the console and the desktop."
+msgstr "Tangentbordslayout för konsolen och skrivbordet."
+
 msgid "Console keyboard"
 msgstr "Konsoltangentbord"
-
-msgid "The keyboard layout for this session and the console."
-msgstr "Tangentbordslayout för sessionen och konsolen."
 
 msgid "Console font"
 msgstr "Konsolteckensnitt"
@@ -536,18 +542,6 @@ msgstr "Miljö"
 
 msgid "GNOME, or None for the console only."
 msgstr "GNOME eller Ingen för enbart konsolen."
-
-msgid "Desktop keyboard"
-msgstr "Skrivbordets tangentbord"
-
-msgid "The desktop keyboard layout. Auto follows the console."
-msgstr "Skrivbordets tangentbordslayout. Auto följer konsolen."
-
-msgid "Keyboard variant"
-msgstr "Tangentbordsvariant"
-
-msgid "A layout variant, such as dead keys. Auto follows the console."
-msgstr "En layoutvariant, till exempel med döda tangenter. Auto följer konsolen."
 
 msgid "Desktop extras"
 msgstr "Extra skrivbordsprogram"

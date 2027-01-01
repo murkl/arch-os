@@ -29,7 +29,7 @@ secure_boot_wanted && packages+=(sbctl)
 # reads this file.
 mkdir -p "${MNT}/etc"
 echo "KEYMAP=$ARCH_OS_VCONSOLE_KEYMAP" >"${MNT}/etc/vconsole.conf"
-font="$(resolved "$ARCH_OS_VCONSOLE_FONT" auto_font)"
+font="$(console_font)"
 if [ -n "$font" ]; then
     echo "FONT=${font}" >>"${MNT}/etc/vconsole.conf"
 fi

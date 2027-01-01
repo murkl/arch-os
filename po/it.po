@@ -125,6 +125,9 @@ msgstr "Indietro"
 msgid "Failed"
 msgstr "Non riuscito"
 
+msgid "More settings"
+msgstr "Altre impostazioni"
+
 msgid "Reset all answers"
 msgstr "Azzera tutte le risposte"
 
@@ -383,11 +386,14 @@ msgstr "La lingua di sistema e i formati regionali, come it_IT. Carattere e fuso
 msgid "Region"
 msgstr "Regione"
 
+msgid "Keyboard"
+msgstr "Tastiera"
+
+msgid "The keyboard layout for the console and the desktop."
+msgstr "Il layout della tastiera per la console e il desktop."
+
 msgid "Console keyboard"
 msgstr "Tastiera della console"
-
-msgid "The keyboard layout for this session and the console."
-msgstr "Il layout della tastiera per questa sessione e per la console."
 
 msgid "Console font"
 msgstr "Carattere della console"
@@ -535,18 +541,6 @@ msgstr "Ambiente"
 
 msgid "GNOME, or None for the console only."
 msgstr "GNOME, oppure Nessuno per la sola console."
-
-msgid "Desktop keyboard"
-msgstr "Tastiera del desktop"
-
-msgid "The desktop keyboard layout. Auto follows the console."
-msgstr "Il layout della tastiera del desktop. Auto segue la console."
-
-msgid "Keyboard variant"
-msgstr "Variante di tastiera"
-
-msgid "A layout variant, such as dead keys. Auto follows the console."
-msgstr "Una variante del layout, come i tasti morti. Auto segue la console."
 
 msgid "Desktop extras"
 msgstr "Extra del desktop"

@@ -1,12 +1,13 @@
-//! Dashboard: start row, answers under their headings, actions and reset, in declared order.
+//! Dashboard: start row, answers under their headings, the way to more of them, actions and reset,
+//! in declared order.
 //! Every row opens a page.
 
 use crate::spec::{Action, Entry, Setting};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 
-use super::Then;
 use super::message::MessagePage;
+use super::{Then, more};
 use crate::i18n::t;
 use crate::ui::list::{List, Picked, Row};
 use crate::ui::{Ctx, Does, Flow, Key, Page, Tone};
@@ -17,6 +18,7 @@ enum Item {
     Start,
     Setting(&'static Setting),
     Language,
+    More,
     Action(&'static Action),
     Reset,
 }
@@ -30,6 +32,11 @@ pub struct DashboardPage {
 /// The group that lists the interface language first.
 const LANGUAGE: &str = "Region";
 
+/// Row of a setting and its answer.
+pub fn answer<I>(id: I, setting: &Setting, ctx: &Ctx) -> Row<I> {
+    Row::new(id, t(&setting.title)).detail(ctx.store.display(setting), Tone::Muted)
+}
+
 /// Visible answers under their group headings, the language first in its group, shown even with
 /// the group hidden. Also returns the last group.
 fn answers(ctx: &Ctx) -> (Vec<Row<Item>>, Option<&'static str>) {
@@ -40,7 +47,7 @@ fn answers(ctx: &Ctx) -> (Vec<Row<Item>>, Option<&'static str>) {
     let mut rows = Vec::new();
     let mut group = "";
     let mut placed = false;
-    for setting in ctx.store.visible() {
+    for setting in ctx.store.visible(false) {
         if *setting.group != *group {
             group = &setting.group;
             rows.push(Row::heading(t(group)));
@@ -49,10 +56,7 @@ fn answers(ctx: &Ctx) -> (Vec<Row<Item>>, Option<&'static str>) {
                 placed = true;
             }
         }
-        rows.push(
-            Row::new(Item::Setting(setting), t(&setting.title))
-                .detail(ctx.store.display(setting), Tone::Muted),
-        );
+        rows.push(answer(Item::Setting(setting), setting, ctx));
     }
     if !placed {
         group = LANGUAGE;
@@ -83,6 +87,7 @@ impl DashboardPage {
             let (block, last) = match entry {
                 Entry::Start => (vec![Row::new(Item::Start, t(&ctx.module.start))], None),
                 Entry::Settings => answers(ctx),
+                Entry::More => (vec![Row::new(Item::More, t("More settings"))], None),
                 Entry::Reset => (vec![Row::new(Item::Reset, t("Reset all answers"))], None),
                 Entry::Action(name) => (
                     ctx.rows(std::slice::from_ref(name))
@@ -175,6 +180,7 @@ impl Page for DashboardPage {
             Picked::Open(Item::Language) => {
                 Flow::Push(Box::new(super::language::LanguagePage::new(Then::Pop)))
             }
+            Picked::Open(Item::More) => Flow::Push(Box::new(more::MorePage::new())),
             Picked::Open(Item::Action(action)) => super::action::open(ctx, action),
             Picked::Open(Item::Reset) => reset(),
             Picked::Used => Flow::Stay,

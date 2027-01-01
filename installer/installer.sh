@@ -151,7 +151,6 @@ check_answers() {
     fi
     if [ "$ARCH_OS_DESKTOP" != none ]; then
         names+=(
-            ARCH_OS_DESKTOP_KEYBOARD_LAYOUT ARCH_OS_DESKTOP_KEYBOARD_VARIANT
             ARCH_OS_DESKTOP_EXTRAS_ENABLED ARCH_OS_DESKTOP_SLIM_ENABLED
             ARCH_OS_BROWSER ARCH_OS_TERMINAL ARCH_OS_BACKUP ARCH_OS_FLATPAK_ENABLED
         )
@@ -219,12 +218,11 @@ converted_keymap() {
     ' /usr/share/X11/xkb/rules/base.lst /usr/share/systemd/kbd-model-map
 }
 
-# What auto resolves to, also shown in each list's auto row.
-
-# The console keyboard as localectl converts it, else as data/languages names
-# it, else xkb's us. A language on its own console keymap keeps its layouts,
-# since the console lacks some scripts: ar has us there and ara,us on the desktop.
-auto_layout() {
+# The desktop's layouts: the console keyboard as localectl converts it, else as
+# data/languages names it, else xkb's us. A language on its own console keymap
+# keeps its layouts, since the console lacks some scripts: ar has us there and
+# ara,us on the desktop.
+desktop_layout() {
     local layout keymap="$ARCH_OS_VCONSOLE_KEYMAP"
     if [ "$keymap" = "$(language_field 2 "$ARCH_OS_LOCALE_LANG")" ]; then
         layout="$(language_field 3 "$ARCH_OS_LOCALE_LANG")"
@@ -236,19 +234,18 @@ auto_layout() {
     printf '%s' "${layout:-us}"
 }
 
-# The variant converted with the console keyboard, while the desktop keeps the
-# layouts it came with.
-auto_variant() {
+# The variant converted with the console keyboard, empty where the desktop has
+# other layouts.
+desktop_variant() {
     local layout variant
     read -r layout variant _ <<<"$(converted_keymap "$ARCH_OS_VCONSOLE_KEYMAP")"
     if [ -n "$layout" ] && [ "$layout" = "$(desktop_layout)" ] && [ "$variant" != - ]; then
         printf '%s' "$variant"
-    else
-        printf none
     fi
 }
 
-# none, not empty: the console keeps its font, and reflector ranks every mirror.
+# What auto resolves to, also shown in the list's auto row. none, not empty: the
+# console keeps its font.
 auto_font() {
     local font
     font="$(language_field 4 "$ARCH_OS_LOCALE_LANG")"
@@ -258,16 +255,14 @@ auto_font() {
 # none is an answer and means unset.
 not_none() { [ "$1" = "none" ] || printf '%s' "$1"; }
 
-# Answer $1 as applied, auto resolved by function $2.
-resolved() {
-    local value="$1"
-    if [ -z "$value" ] || [ "$value" = "auto" ]; then
-        value="$("$2")"
+console_font() {
+    local font="$ARCH_OS_VCONSOLE_FONT"
+    if [ -z "$font" ] || [ "$font" = auto ]; then
+        font="$(auto_font)"
     fi
-    not_none "$value"
+    not_none "$font"
 }
 
-desktop_layout() { resolved "$ARCH_OS_DESKTOP_KEYBOARD_LAYOUT" auto_layout; }
 # The territory code of a country data/countries names, which reflector matches
 # like a name and which survives a renaming, as Turkey to Türkiye. A name the
 # table lacks goes as typed.
@@ -542,23 +537,6 @@ options_countries() {
 }
 
 on_virtual_machine() { systemd-detect-virt -q; }
-
-options_layouts() {
-    printf 'auto\tauto (%s)\n' "$(auto_layout)"
-    localectl list-x11-keymap-layouts
-}
-
-options_variants() {
-    local layout
-    layout="$(desktop_layout)"
-    [ -n "$layout" ] || return 0
-
-    printf 'auto\tauto (%s)\n' "$(auto_variant)"
-    echo none
-    # localectl exits 1 for a layout without variants. The layout comes from the
-    # same file, so it exists. A variant applies to the first of several.
-    localectl list-x11-keymap-variants "${layout%%,*}" 2>/dev/null || allow 1
-}
 
 booted_in_uefi() { [ -d /sys/firmware/efi ]; }
 

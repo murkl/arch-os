@@ -109,7 +109,7 @@ arch-chroot "$MNT" git config --system credential.helper /usr/lib/git-core/git-c
 # GDM reads this file through localed, the session the dconf default below,
 # both with the same layout. https://wiki.archlinux.org/title/Xorg/Keyboard_configuration
 layout="$(desktop_layout)"
-variant="$(resolved "$ARCH_OS_DESKTOP_KEYBOARD_VARIANT" auto_variant)"
+variant="$(desktop_variant)"
 # The console keyboard's model as localectl converts it, since jp106 and abnt2
 # have keys xkb's default pc105 lacks.
 read -r _ _ model <<<"$(converted_keymap "$ARCH_OS_VCONSOLE_KEYMAP")"

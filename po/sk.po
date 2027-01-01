@@ -125,6 +125,9 @@ msgstr ""
 msgid "Failed"
 msgstr ""
 
+msgid "More settings"
+msgstr ""
+
 msgid "Reset all answers"
 msgstr ""
 
@@ -350,10 +353,13 @@ msgstr ""
 msgid "Region"
 msgstr ""
 
-msgid "Console keyboard"
+msgid "Keyboard"
 msgstr ""
 
-msgid "The keyboard layout for this session and the console."
+msgid "The keyboard layout for the console and the desktop."
+msgstr ""
+
+msgid "Console keyboard"
 msgstr ""
 
 msgid "Console font"
@@ -501,18 +507,6 @@ msgid "Environment"
 msgstr ""
 
 msgid "GNOME, or None for the console only."
-msgstr ""
-
-msgid "Desktop keyboard"
-msgstr ""
-
-msgid "The desktop keyboard layout. Auto follows the console."
-msgstr ""
-
-msgid "Keyboard variant"
-msgstr ""
-
-msgid "A layout variant, such as dead keys. Auto follows the console."
 msgstr ""
 
 msgid "Desktop extras"

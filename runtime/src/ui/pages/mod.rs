@@ -6,6 +6,7 @@ pub mod gate;
 pub mod language;
 pub mod leave;
 pub mod message;
+pub mod more;
 pub mod password;
 pub mod presets;
 pub mod question;
