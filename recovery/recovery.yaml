@@ -1,4 +1,4 @@
-# The Recovery in run order. A name() is a lib.sh function: docs/CONTRIBUTING.md#modules
+# The Recovery in run order. A name() is a function in recovery.sh: docs/CONTRIBUTING.md#modules
 
 title: Recovery
 start: Repair now
@@ -96,7 +96,7 @@ tasks:
 
         Roll back to another snapshot.
 
-# The statuses lib.sh names.
+# The statuses recovery.sh names.
 errors:
   3: |
     No internet connection

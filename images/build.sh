@@ -257,7 +257,7 @@ cp iso/pacman.conf "$RECOVERY_PROFILE/"
 # arch-os-seed resets the tries with the script and BOOT_TRIES of every
 # installed system.
 install -D -m 755 ../recovery/data/boot-tries.sh "${RECOVERY_PROFILE}/airootfs/usr/local/lib/arch-os/boot-tries.sh"
-tries="$(. ../lib.sh && printf '%s' "$BOOT_TRIES")"
+tries="$(. ../recovery/recovery.sh && printf '%s' "$BOOT_TRIES")"
 mkdir -p "${RECOVERY_PROFILE}/airootfs/etc/systemd/system/arch-os-seed.service.d"
 printf '[Service]\nEnvironment=BOOT_TRIES=%s\n' "$tries" >"${RECOVERY_PROFILE}/airootfs/etc/systemd/system/arch-os-seed.service.d/tries.conf"
 make_executable "$RECOVERY_PROFILE"
@@ -386,8 +386,8 @@ done
 
 du -h "${RECOVERY_DIR}/"*
 
-# Fits the Recovery partition, RECOVERY_MIB in lib.sh.
-room="$(. ../lib.sh && printf '%s' "$((RECOVERY_MIB * 1048576))")"
+# Fits the Recovery partition, RECOVERY_MIB in installer.sh.
+room="$(. ../installer/installer.sh && printf '%s' "$((RECOVERY_MIB * 1048576))")"
 size="$(stat -c %s "${RECOVERY_DIR}/recovery.img")"
 [ "$size" -le "$room" ] || {
     echo "Error: recovery.img takes ${size} bytes, the Recovery partition holds ${room}" >&2
@@ -409,7 +409,7 @@ cp iso/pacman.conf "$ISO_PROFILE/"
 # releng's units and files for the dropped packages, and its Memtest86+ entry,
 # each one gone already where releng no longer ships it. A link releng adds for
 # a dropped package fails the dangling link check below. iwd starts on demand as
-# on the Recovery: iwd_station in lib.sh, iwctl through D-Bus.
+# on the Recovery: iwd_station in installer.sh, iwctl through D-Bus.
 airootfs="${ISO_PROFILE}/airootfs"
 rm -rf "${airootfs}/etc/systemd/system/cloud-init.target.wants" \
     "${airootfs}/etc/systemd/system/sockets.target.wants/pcscd.socket" \
@@ -440,9 +440,9 @@ if [[ $effective == *" memdisk "* || $effective == *" archiso_pxe_"* || $effecti
     exit 1
 fi
 
-# The Installer writes the Recovery to disk from RECOVERY_IMAGE in lib.sh.
+# The Installer writes the Recovery to disk from RECOVERY_IMAGE in installer.sh.
 install_arch_os "$ISO_PROFILE"
-recovery_image="$(. ../lib.sh && printf '%s' "$RECOVERY_IMAGE")"
+recovery_image="$(. ../installer/installer.sh && printf '%s' "$RECOVERY_IMAGE")"
 install -D -m 644 -t "${airootfs}${recovery_image}" "${RECOVERY_DIR}/recovery.img" "${RECOVERY_DIR}/recovery.efi"
 make_executable "$ISO_PROFILE"
 install_bootsplash "$ISO_PROFILE"

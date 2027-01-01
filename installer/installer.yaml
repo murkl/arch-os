@@ -1,4 +1,4 @@
-# The Installer in run order. A name() is a lib.sh function: docs/CONTRIBUTING.md#modules
+# The Installer in run order. A name() is a function in installer.sh: docs/CONTRIBUTING.md#modules
 
 title: Installer
 start: Install now
@@ -589,7 +589,7 @@ tasks:
 
 report: Arch OS installed
 
-# The statuses lib.sh names.
+# The statuses installer.sh names.
 errors:
   3: |
     Internet connection lost

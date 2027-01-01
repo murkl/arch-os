@@ -15,8 +15,8 @@ CARGO_HOME ?= $(HOME)/.cargo
 # Bash: image build and the images' own scripts.
 IMAGE_SCRIPTS := images/build.sh $(wildcard images/*/airootfs/usr/local/bin/*)
 
-# The modules, the lib.sh they share and the scripts they install.
-PRODUCT_SCRIPTS := lib.sh $(shell find installer recovery -name '*.sh')
+# The modules and the scripts they install.
+PRODUCT_SCRIPTS := $(shell find installer recovery -name '*.sh')
 
 # Shell files the Installer ships into a home.
 PRODUCT_SHELL := $(addprefix installer/data/,bashrc aliases)
@@ -50,7 +50,8 @@ run:
 	mkdir -p runtime/target/run
 	cd runtime/target/run && cargo run --manifest-path ../../Cargo.toml -- $(MODULE) $(ARGS)
 
-# Product scripts as the runtime runs them: bash, with lib.sh in scope.
+# Product scripts as the runtime runs them: bash, with their module's functions in
+# scope.
 lint:
 	cd runtime && cargo fmt --check
 	shfmt -d $(IMAGE_SCRIPTS) $(PRODUCT_PROGRAMS) $(PRODUCT_SCRIPTS) $(PRODUCT_SHELL) $(IMAGE_HOOK_BUILD) $(IMAGE_HOOK_RUNTIME)

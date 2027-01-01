@@ -75,6 +75,7 @@ pub fn main() -> ExitCode {
         eprintln!("{PROGRAM}: needs a terminal");
         return ExitCode::FAILURE;
     }
+    crate::script::open(start.module);
     let result = crate::term::run(start);
     crate::script::cleanup();
     match result {

@@ -1,4 +1,4 @@
-// Embeds the modules, lib.sh and po/, so the binary is the whole program. Sets the version.
+// Embeds the modules and po/, so the binary is the whole program. Sets the version.
 use std::path::{Path, PathBuf};
 use std::{env, fs, process::Command};
 
@@ -22,7 +22,7 @@ fn files(name: &str, out: &mut Vec<String>) {
 
 fn main() {
     let mut code = String::from("pub static FILES: &[(&str, &[u8])] = &[\n");
-    for name in ["installer", "lib.sh", "recovery", "po"] {
+    for name in ["installer", "recovery", "po"] {
         println!("cargo::rerun-if-changed=../{name}");
         let mut found = Vec::new();
         files(name, &mut found);

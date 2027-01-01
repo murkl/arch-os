@@ -19,7 +19,7 @@ sudo pacman -S --needed git make
 | `make lint` | Checks formatting, clippy, shellcheck and msgfmt |
 | `make pot` | Collects the texts for the translators in `po/arch-os.pot` |
 | `make test` | Checks the program, the modules and the translations |
-| `make build` | Builds the program with the modules, `lib.sh` and `po/` embedded |
+| `make build` | Builds the program with the modules and `po/` embedded |
 | `make package` | Builds the program, then the Recovery image and the ISO in `dist/` |
 | `make clean` | Removes every build output |
 
@@ -31,26 +31,25 @@ sudo pacman -S --needed git make
 | --- | --- |
 | **[installer](../installer)** | Packages, tasks, questions |
 | **[recovery](../recovery)** | Repair |
-| **[lib.sh](../lib.sh)** | Functions for YAML and scripts |
 | **[po](../po)** | Texts for the translators and the translations |
-| **[runtime](../runtime)** | The interface in Rust, with the modules, `lib.sh` and `po/` embedded |
+| **[runtime](../runtime)** | The interface in Rust, with the modules and `po/` embedded |
 | **[images](../images)** | ISO and Recovery image. **[➜ Images](#images)** |
 
-A folder with a `module.yaml` is a module: `arch-os installer` opens it and writes `installer.conf` and `installer.log` in the start directory. Its work is one script `tasks/<id>.sh` per task, and `data/` holds the longer files they copy.
+`installer/` and `recovery/` are modules, each with its declaration in `installer.yaml` and its functions in `installer.sh`, named after the folder: `arch-os installer` opens it and writes `installer.conf` and `installer.log` in the start directory. Its work is one script `tasks/<id>.sh` per task, and `data/` holds the longer files they copy.
 
 ### Extending
 
 | Addition | How |
 | --- | --- |
-| Option | Add a row under `settings:`, its list or suggestion as a function in `lib.sh`. Give dependent tasks `when:` |
+| Option | Add a row under `settings:`, its list or suggestion as a function in the module's script. Give dependent tasks `when:` |
 | Task | Add an entry under `tasks:`, at its place in the run, and `tasks/<id>.sh`. **[➜ Scripts](#scripts)** |
-| Check or row | Add an entry under `actions:` with its `lib.sh` function and name it under the module's `requires:` or `dashboard:`. Name an action of both modules in both |
+| Check or row | Add an entry under `actions:` with its function in the module's script and name it under the module's `requires:` or `dashboard:`. Name an action of both modules in both |
 | Profile | Add an entry under `presets:` |
 | Language | **[➜ Adding a Language](#adding-a-language)** |
 
 ## Modules
 
-`module.yaml` declares the pages and the order of the work. A key that runs shell code names a `lib.sh` function as `name()`. A missing function, task script, action or variable is refused at startup.
+`installer.yaml` and `recovery.yaml` declare the pages and the order of the work. A key that runs shell code names a function of the module's script as `name()`. A missing function, task script, action or variable is refused at startup.
 
 | Key | Description |
 | --- | --- |
@@ -129,7 +128,7 @@ A setting is one question and one environment variable. Settings are asked in fi
 
 ## Scripts
 
-Tasks and actions are bash with `lib.sh` loaded and an `ERR` trap: no shebang, no `set -e`, no error handling. Every answer is a variable, plus:
+Tasks and actions are bash with the module's script loaded and an `ERR` trap: no shebang, no `set -e`, no error handling. Every answer is a variable, plus:
 
 | Variable | Description |
 | --- | --- |
@@ -145,13 +144,14 @@ Tasks and actions are bash with `lib.sh` loaded and an `ERR` trap: no shebang, n
 - A shell builtin such as `command` cannot run through `arch-chroot`, `test -x` finds a program instead
 - No prompt without `tty`. All output goes to the log
 - A password goes through stdin, never onto a command line
-- `lib.sh` defines functions and constants and computes nothing while loading
+- `installer.sh` and `recovery.sh` define functions and constants and compute nothing while loading
+- What both modules need stands in both, word for word. `make test` compares the copies
 
 ### Files
 
 - A file goes into the drop-in directory of its program where one exists
 - A short file is a heredoc in its task. A script or a long file lies in `data/` and is copied with `install`
-- `boot_entries` and `boot_preset` in `lib.sh` write the boot files for both modules
+- `boot_entries` and `boot_preset` write the boot files, in both modules
 
 ### Errors
 

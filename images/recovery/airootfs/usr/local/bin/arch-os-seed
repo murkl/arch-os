@@ -9,7 +9,7 @@ OPT=/opt/arch-os
 SEED=EFI/arch-os-recovery/recovery.conf
 
 # The script every installed system runs after a good start. build.sh passes
-# BOOT_TRIES from lib.sh.
+# BOOT_TRIES from recovery.sh.
 BOOT_TRIES_SCRIPT=/usr/local/lib/arch-os/boot-tries.sh
 : "${BOOT_TRIES:?set by arch-os-seed.service.d/tries.conf}"
 
@@ -45,7 +45,7 @@ if [ -n "$esp" ]; then
     mnt="$(mktemp -d)"
     # A mount left behind keeps the next check of the partition off it.
     trap 'umount "$mnt" 2>/dev/null || true; rmdir "$mnt"' EXIT
-    # Checked first, as mount_esp in lib.sh does, since the tries are written
+    # Checked first, as mount_esp in recovery.sh does, since the tries are written
     # there next.
     fsck.fat -a "$esp" || [ "$?" -eq 1 ] || echo "checking the EFI partition ${esp} failed" >&2
     if mount -t vfat "$esp" "$mnt"; then

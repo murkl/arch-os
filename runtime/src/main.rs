@@ -1,5 +1,5 @@
-//! Terminal interface of Arch OS: settings, answers, task runs, failure reports. The modules,
-//! `lib.sh` and `po/` are embedded.
+//! Terminal interface of Arch OS: settings, answers, task runs, failure reports. The modules
+//! and `po/` are embedded.
 
 mod cli;
 mod i18n;

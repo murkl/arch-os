@@ -2,7 +2,7 @@
 //! read back as exit status or stdout.
 //!
 //! The embedded product is written out once per process, readable by this user only. Every
-//! script runs from there with lib.sh sourced first.
+//! script runs from there with the functions of its module sourced first.
 
 mod handover;
 mod session;
@@ -20,6 +20,14 @@ use crate::spec::{self, Shell};
 use crate::store::quote;
 
 static DIR: OnceLock<Result<PathBuf, String>> = OnceLock::new();
+
+/// Product path of the open module's functions.
+static LIB: OnceLock<String> = OnceLock::new();
+
+/// Opens the one module of this process, whose functions every script gets.
+pub fn open(module: &spec::Module) {
+    LIB.get_or_init(|| module.script());
+}
 
 /// The product on disk: `$XDG_RUNTIME_DIR/<program>-<pid>`, or under the temp dir.
 pub fn dir() -> Result<&'static Path, String> {
@@ -87,13 +95,10 @@ fn path(rel: &str) -> Result<PathBuf, String> {
     Ok(dir()?.join(rel))
 }
 
-/// Path of lib.sh.
+/// The open module's functions on disk.
 fn lib() -> Result<String, String> {
-    #[cfg(test)]
-    if let Some(lib) = tests::LIB.get() {
-        return Ok(lib.clone());
-    }
-    Ok(path(spec::LIB)?.display().to_string())
+    let rel = LIB.get().ok_or("no module is open")?;
+    Ok(path(rel)?.display().to_string())
 }
 
 /// A declared shell as one shell expression.
@@ -104,8 +109,8 @@ fn piece(shell: &Shell) -> Result<String, String> {
     })
 }
 
-/// A snippet, such as an option list or a suggestion. lib.sh is sourced first, so a fault in it
-/// is not blamed on the script. No trap, a non-zero status is an answer.
+/// A snippet, such as an option list or a suggestion. The functions are sourced first, so a fault
+/// in them is not blamed on the script. No trap, a non-zero status is an answer.
 const SNIPPET: &str = "[ -z \"$2\" ] || source \"$2\" || exit $?\neval \"$1\"";
 
 /// A yes or no check, wrapped in a function so `return 0` means yes.
@@ -113,8 +118,8 @@ const GUARD: &str =
     "[ -z \"$2\" ] || source \"$2\" || exit $?\neval \"rt_guard() {\n$1\n}\"\nrt_guard\nexit $?";
 
 /// A step under the ERR trap, which reports code, file, line, command and function on fd 3. `$3`
-/// is the file of the step's own lines: the script, or lib.sh for a function. A failure in a
-/// lib.sh helper reports the calling script's file and line.
+/// is the file of the step's own lines: the task script, or the module's for a function. A failure
+/// in a helper reports the calling script's file and line.
 /// - `-e` stays off, since `source` returns the status of a benign last line
 /// - `exit` leaves no report, which tells a chosen status from a failed command
 /// - The DEBUG trap records the step's last own line for a status without a failing command
@@ -146,7 +151,7 @@ const STEP: &str = concat!(
     "exit $c"
 );
 
-/// `bash -c wrapper` with the payload as `$1`, lib.sh as `$2`, then `rest`, and the answers.
+/// `bash -c wrapper` with the payload as `$1`, the functions as `$2`, then `rest`, and the answers.
 fn bash(
     wrapper: &str,
     payload: &str,
@@ -228,10 +233,10 @@ pub struct Step {
 }
 
 impl Step {
-    /// File of its own lines, relative to the product: lib.sh for a function.
+    /// File of its own lines, relative to the product: the module's script for a function.
     fn file(&self) -> String {
         match &self.run {
-            Shell::Call(_) => spec::LIB.to_string(),
+            Shell::Call(_) => LIB.get().cloned().unwrap_or_default(),
             Shell::File(rel) => rel.clone(),
         }
     }
@@ -275,7 +280,7 @@ pub struct Failure {
     pub action: bool,
     pub script: String,
     pub line: u32,
-    /// The lib.sh function of `line`, when the script is lib.sh.
+    /// The function of `line`, when the script is the module's.
     pub function: String,
     pub code: i32,
     pub command: String,
@@ -381,23 +386,20 @@ mod tests {
     use super::*;
     use std::time::Duration;
 
-    /// The tests' lib.sh, once a test asked for it.
-    pub static LIB: OnceLock<String> = OnceLock::new();
-
-    /// Sources two failing helpers before every script, in place of the product's lib.sh.
+    /// Sources two failing helpers before every script, in place of a module's functions.
     /// Written once: tests run in parallel, and a rewrite empties a file another test's
     /// script is reading.
     fn use_fixture() {
         LIB.get_or_init(|| {
-            let path = dir().unwrap().join("fixture-lib.sh");
+            let rel = "fixture.sh";
             let helpers =
                 "broken() {\n    false\n}\nundecided() {\n    [ a = b ] && echo never\n}\n";
-            std::fs::write(&path, helpers).unwrap();
-            path.display().to_string()
+            std::fs::write(path(rel).unwrap(), helpers).unwrap();
+            rel.into()
         });
     }
 
-    /// A script step with the tests' lib.sh.
+    /// A script step with the tests' helpers.
     fn step(body: &str) -> Step {
         use_fixture();
         let name = format!("t{}", unique());
@@ -437,9 +439,50 @@ mod tests {
         panic!("the script did not end");
     }
 
+    /// Functions, constants and data files both modules need stand in both, so a change to one
+    /// copy alone fails here.
+    #[test]
+    fn what_both_modules_hold_is_the_same() {
+        const DEFINED: &str = r#"
+            set -- "$1" "$(compgen -v | sort)"
+            source "$1"
+            for name in $(comm -13 <(echo "$2") <(compgen -v | sort)); do printf '%s\0' "$(declare -p "$name")"; done
+            for name in $(compgen -A function); do printf '%s\0' "$(declare -f "$name")"; done"#;
+        let mut seen = std::collections::HashMap::new();
+        let mut shared = 0;
+        for module in &spec::loaded().modules {
+            let out = Command::new("bash")
+                .args(["-c", DEFINED, "--"])
+                .arg(path(&module.script()).unwrap())
+                .output()
+                .unwrap();
+            assert!(out.status.success(), "{}", said(&out));
+            let defined = String::from_utf8(out.stdout).unwrap();
+            // `declare -x NAME="value"` or `name () { … }`.
+            let defined = defined.split_terminator('\0').map(|text| {
+                let head = text.split(['=', '(']).next().unwrap();
+                let name = head.split_whitespace().last().unwrap();
+                (name.to_string(), text.as_bytes().to_vec())
+            });
+            let data = format!("{}/data/", module.id);
+            let files = (crate::embedded::FILES.iter()).filter_map(|(f, bytes)| {
+                Some((f.strip_prefix(&data)?.to_string(), bytes.to_vec()))
+            });
+            for (name, body) in defined.chain(files) {
+                if let Some(first) = seen.get(&name) {
+                    shared += 1;
+                    assert!(*first == body, "{name} differs in {}", module.id);
+                }
+                seen.insert(name, body);
+            }
+        }
+        assert!(shared > 0, "nothing was compared");
+    }
+
     /// DRY_RUN comes from the run, never from the caller's environment.
     #[test]
     fn a_script_sees_only_the_runs_own_flag() {
+        use_fixture();
         let flag = |env: &[(String, String)]| {
             let cmd = bash(SNIPPET, "", &[], env).unwrap();
             cmd.get_envs()
@@ -524,7 +567,7 @@ mod tests {
                     f.command.as_str(),
                     f.deliberate
                 ),
-                ("fixture-lib.sh", line, function, command, false),
+                ("fixture.sh", line, function, command, false),
                 "{f:?}"
             );
         }

@@ -1,7 +1,7 @@
 //! The declarations of the modules, read once. Nothing outside this module knows the yaml.
 //!
-//! `lib.sh` lies beside the modules, each a folder with a `module.yaml` and a `tasks/<task>.sh`
-//! per task.
+//! Each module is a folder with its declaration in `<module>.yaml`, its functions in
+//! `<module>.sh` and a `tasks/<task>.sh` per task.
 
 mod condition;
 pub mod text;
@@ -17,9 +17,6 @@ use serde::{Deserialize, Deserializer};
 
 use text::Text;
 
-pub const LIB: &str = "lib.sh";
-const MODULE: &str = "module.yaml";
-
 /// The variables the runtime sets.
 pub const DRY_RUN: &str = "DRY_RUN";
 pub const CONF: &str = "MODULE_CONF";
@@ -33,7 +30,7 @@ pub const FALSE: &str = "false";
 /// The answer that picks nothing, shown like an empty one.
 pub const NONE: &str = "none";
 
-/// The lib.sh function behind the header's status.
+/// The function behind the header's status, in every module.
 const ONLINE: &str = "check_online";
 /// The actions offered on leaving and after a successful run.
 pub const LEAVE: [&str; 2] = ["restart", "shutdown"];
@@ -41,7 +38,7 @@ pub const SUCCESS: [&str; 1] = ["chroot"];
 
 // ─── The model ───────────────────────────────────────────────────────────────
 
-/// A lib.sh function, the only shell the yaml names, or a task script by its product path.
+/// A function of the module, the only shell the yaml names, or a task script by its product path.
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 #[serde(try_from = "String")]
 pub enum Shell {
@@ -268,7 +265,7 @@ pub struct Task {
 pub struct Action {
     #[serde(skip)]
     pub id: String,
-    /// A lib.sh function, exit 0 is success.
+    /// A function of the module, exit 0 is success.
     pub run: Shell,
     pub title: Text,
     /// Text under its row. Choosing the row is the consent, so it states what leaves the
@@ -279,7 +276,7 @@ pub struct Action {
     pub group: Option<Text>,
     /// Shown on failure: as the page that blocks the run, or as the headline.
     pub error: Option<Text>,
-    /// lib.sh functions that must succeed for this one to be offered.
+    /// Functions that must succeed for this one to be offered.
     #[serde(default)]
     pub requires: Vec<Shell>,
     /// Opened on failure: the first one this machine offers.
@@ -298,6 +295,11 @@ pub struct Action {
 }
 
 impl Module {
+    /// Path of its functions in the product.
+    pub fn script(&self) -> String {
+        format!("{0}/{0}.sh", self.id)
+    }
+
     pub fn setting(&self, name: &str) -> Option<&Setting> {
         self.settings.iter().find(|s| s.name == name)
     }
@@ -443,12 +445,14 @@ fn yaml<'a, T: Deserialize<'a>>(files: &Files<'a>, path: &str) -> Result<T, Stri
 }
 
 pub fn load(files: &Files) -> Result<Loaded, String> {
-    let functions = functions(read(files, LIB)?);
     let mut modules = Vec::new();
     for (path, _) in files {
-        let Some((id, MODULE)) = path.split_once('/') else {
+        let Some((id, name)) = path.split_once('/') else {
             continue;
         };
+        if name.strip_suffix(".yaml") != Some(id) {
+            continue;
+        }
         let mut module: Module = yaml(files, path)?;
         module.id = id.to_string();
         for (id, action) in &mut module.actions {
@@ -459,6 +463,7 @@ pub fn load(files: &Files) -> Result<Loaded, String> {
             read(files, &script)?;
             task.script = Shell::File(script);
         }
+        let functions = functions(read(files, &module.script())?);
         check(&module, &functions).map_err(|e| format!("{path}: {e}"))?;
         modules.push(module);
     }
@@ -468,7 +473,7 @@ pub fn load(files: &Files) -> Result<Loaded, String> {
     })
 }
 
-/// Refuses what would only fail mid-run: a function missing in lib.sh, a condition or a text on
+/// Refuses what would only fail mid-run: a missing function, a condition or a text on
 /// an unknown variable and a named action that does not exist.
 fn check(module: &Module, functions: &BTreeSet<String>) -> Result<(), String> {
     let online = Shell::Call(ONLINE.to_string());
@@ -482,7 +487,7 @@ fn check(module: &Module, functions: &BTreeSet<String>) -> Result<(), String> {
         _ => None,
     });
     if let Some(name) = missing {
-        return Err(format!("{name}() is not a function in {LIB}"));
+        return Err(format!("{name}() is not a function in {}", module.script()));
     }
     let names: BTreeSet<&str> = module.declared().collect();
     let mut conditions = (module.questions().map(|s| &s.when))
@@ -515,7 +520,7 @@ fn check(module: &Module, functions: &BTreeSet<String>) -> Result<(), String> {
     }
 }
 
-/// Functions lib.sh defines, parsed, not run.
+/// Functions a script defines, parsed, not run.
 fn functions(lib: &str) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
     for line in lib.lines() {
