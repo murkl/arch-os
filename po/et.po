@@ -509,18 +509,6 @@ msgstr ""
 msgid "GNOME, or None for the console only."
 msgstr ""
 
-msgid "Desktop extras"
-msgstr ""
-
-msgid "Codecs, fonts, printing, network protocols, development tools and everyday apps."
-msgstr ""
-
-msgid "Slim desktop"
-msgstr ""
-
-msgid "Leaves out rarely used GNOME apps."
-msgstr ""
-
 msgid "Web browser"
 msgstr ""
 

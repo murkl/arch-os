@@ -495,18 +495,6 @@ msgstr ""
 msgid "Updates, maintains and repairs Arch Linux, in the terminal or on the desktop."
 msgstr ""
 
-msgid "Desktop extras"
-msgstr ""
-
-msgid "Codecs, fonts, printing, network protocols, development tools and everyday apps."
-msgstr ""
-
-msgid "Slim desktop"
-msgstr ""
-
-msgid "Leaves out rarely used GNOME apps."
-msgstr ""
-
 msgid "Terminal"
 msgstr ""
 

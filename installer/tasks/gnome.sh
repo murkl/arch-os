@@ -22,7 +22,7 @@ packages+=(gst-plugin-pipewire power-profiles-daemon)
 packages+=(ttf-liberation)
 
 # gnome-shell's calendar server links against it, but Arch pulls it in only
-# through apps the slim desktop leaves out.
+# through apps left out below.
 packages+=(evolution-data-server)
 
 # Bazaar builds on Flatpak, the same condition as its setting.
@@ -39,13 +39,14 @@ mapfile -t desktop < <(arch-chroot "$MNT" pacman -Sgq gnome)
 # browser task installs the chosen browser, GNOME Web included. The terminal and
 # the system monitor are added below.
 left_out=(epiphany gnome-console gnome-system-monitor)
-# Malcontent depends on Flatpak.
-[ "$ARCH_OS_FLATPAK_ENABLED" = "true" ] || left_out+=(malcontent)
-[ "$bazaar" = "true" ] && left_out+=(gnome-software)
-[ "$ARCH_OS_DESKTOP_SLIM_ENABLED" = "true" ] && left_out+=(gnome-calendar gnome-maps gnome-contacts
+# For a slim desktop.
+left_out+=(gnome-calendar gnome-maps gnome-contacts
     gnome-font-viewer gnome-characters gnome-clocks gnome-connections gnome-music grilo-plugins gnome-menus
     gnome-weather gnome-calculator gnome-logs gnome-disk-utility simple-scan baobab snapshot loupe decibels
     showtime papers)
+# Malcontent depends on Flatpak.
+[ "$ARCH_OS_FLATPAK_ENABLED" = "true" ] || left_out+=(malcontent)
+[ "$bazaar" = "true" ] && left_out+=(gnome-software)
 mapfile -t desktop < <(printf '%s\n' "${desktop[@]}" | grep -vxF -f <(printf '%s\n' "${left_out[@]}"))
 # No PackageKit: Arch builds GNOME Software without it, so only pacman changes
 # the system.
@@ -201,10 +202,9 @@ arch-chroot "$MNT" systemctl --global enable gcr-ssh-agent.socket
 
 apps="${MNT}/usr/local/share/applications"
 mkdir -p "$apps"
-hidden=(qv4l2 qvidcap lstopo)
+hidden=(qv4l2 qvidcap lstopo cups)
 # Left out of the group, but still a dependency of sushi's previews.
-[ "$ARCH_OS_DESKTOP_SLIM_ENABLED" = "true" ] && hidden+=(org.gnome.Papers)
-[ "$ARCH_OS_DESKTOP_EXTRAS_ENABLED" = "true" ] && hidden+=(cups)
+hidden+=(org.gnome.Papers)
 [ "$ARCH_OS_SHELL_ENHANCEMENT_ENABLED" = "true" ] && hidden+=(btop)
 for name in "${hidden[@]}"; do
     cat >"${apps}/${name}.desktop" <<EOF
@@ -249,19 +249,18 @@ cat >"${defaults}/10-arch-os-keyboard" <<EOF
 sources=[${sources}]
 EOF
 
-if [ "$ARCH_OS_DESKTOP_EXTRAS_ENABLED" = "true" ]; then
-    dock=()
-    [ "$ARCH_OS_MANAGER_ENABLED" = "true" ] && dock+=(system-manager.desktop)
-    case "$ARCH_OS_TERMINAL" in
-    ptyxis) dock+=(org.gnome.Ptyxis.desktop) ;;
-    gnome-console) dock+=(org.gnome.Console.desktop) ;;
-    esac
-    [ "$ARCH_OS_BROWSER" != "none" ] && dock+=("$(browser_entry)")
-    store=org.gnome.Software.desktop
-    [ "$bazaar" = "true" ] && store=io.github.kolunmi.Bazaar.desktop
-    dock+=(org.gnome.Nautilus.desktop "$store" org.gnome.Settings.desktop)
-    favorites="$(printf "'%s', " "${dock[@]}")"
-    cat >"${defaults}/20-arch-os-extras" <<EOF
+dock=()
+[ "$ARCH_OS_MANAGER_ENABLED" = "true" ] && dock+=(system-manager.desktop)
+case "$ARCH_OS_TERMINAL" in
+ptyxis) dock+=(org.gnome.Ptyxis.desktop) ;;
+gnome-console) dock+=(org.gnome.Console.desktop) ;;
+esac
+[ "$ARCH_OS_BROWSER" != "none" ] && dock+=("$(browser_entry)")
+store=org.gnome.Software.desktop
+[ "$bazaar" = "true" ] && store=io.github.kolunmi.Bazaar.desktop
+dock+=(org.gnome.Nautilus.desktop "$store" org.gnome.Settings.desktop)
+favorites="$(printf "'%s', " "${dock[@]}")"
+cat >"${defaults}/20-arch-os-extras" <<EOF
 # Written by Arch OS.
 [org/gnome/shell]
 favorite-apps=[${favorites%, }]
@@ -281,7 +280,6 @@ close=['<Super>q']
 show-desktop=['<Super>d']
 toggle-fullscreen=['<Super>F11']
 EOF
-fi
 
 # A font with the glyphs of the shell enhancement's prompt.
 if [ "$ARCH_OS_SHELL_ENHANCEMENT_ENABLED" = "true" ]; then

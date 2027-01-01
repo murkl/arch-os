@@ -543,18 +543,6 @@ msgstr "Miljö"
 msgid "GNOME, or None for the console only."
 msgstr "GNOME eller Ingen för enbart konsolen."
 
-msgid "Desktop extras"
-msgstr "Extra skrivbordsprogram"
-
-msgid "Codecs, fonts, printing, network protocols, development tools and everyday apps."
-msgstr "Kodekar, teckensnitt, utskrifter, nätverksprotokoll, utvecklingsverktyg och vardagsappar."
-
-msgid "Slim desktop"
-msgstr "Avskalat skrivbord"
-
-msgid "Leaves out rarely used GNOME apps."
-msgstr "Utelämnar GNOME-appar som sällan används."
-
 msgid "Web browser"
 msgstr "Webbläsare"
 

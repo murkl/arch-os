@@ -540,18 +540,6 @@ msgstr "Umgebung"
 msgid "GNOME, or None for the console only."
 msgstr "GNOME, oder Keine nur für die Konsole."
 
-msgid "Desktop extras"
-msgstr "Desktop-Extras"
-
-msgid "Codecs, fonts, printing, network protocols, development tools and everyday apps."
-msgstr "Codecs, Schriften, Drucken, Netzwerkprotokolle, Entwicklerwerkzeuge und Anwendungen für den Alltag."
-
-msgid "Slim desktop"
-msgstr "Schlanker Desktop"
-
-msgid "Leaves out rarely used GNOME apps."
-msgstr "Lässt selten genutzte GNOME-Anwendungen weg."
-
 msgid "Web browser"
 msgstr "Webbrowser"
 

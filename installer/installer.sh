@@ -93,9 +93,7 @@ tasks() {
         if [ "$ARCH_OS_TERMINAL" = ptyxis ] && [ "$ARCH_OS_AUR_HELPER_ENABLED" = true ]; then
             optional terminal "Add the terminal to Files"
         fi
-        if [ "$ARCH_OS_DESKTOP_EXTRAS_ENABLED" = true ]; then
-            optional extras "Install the desktop extras"
-        fi
+        optional extras "Install the desktop extras"
         if [ "$ARCH_OS_FLATPAK_ENABLED" = true ]; then
             optional flatpak "Set up Flatpak"
         fi
@@ -110,7 +108,7 @@ tasks() {
         if [ "$ARCH_OS_RECOVERY_ENABLED" = true ]; then
             optional recovery-app "Add the Recovery to the apps"
         fi
-        if [ "$ARCH_OS_DESKTOP_EXTRAS_ENABLED" = true ] && [ "$ARCH_OS_SAMBA_SHARE_ENABLED" = true ]; then
+        if [ "$ARCH_OS_SAMBA_SHARE_ENABLED" = true ]; then
             optional samba "Set up file sharing"
         fi
     fi
@@ -151,11 +149,9 @@ check_answers() {
     fi
     if [ "$ARCH_OS_DESKTOP" != none ]; then
         names+=(
-            ARCH_OS_DESKTOP_EXTRAS_ENABLED ARCH_OS_DESKTOP_SLIM_ENABLED
-            ARCH_OS_BROWSER ARCH_OS_TERMINAL ARCH_OS_BACKUP ARCH_OS_FLATPAK_ENABLED
+            ARCH_OS_BROWSER ARCH_OS_TERMINAL ARCH_OS_BACKUP ARCH_OS_FLATPAK_ENABLED ARCH_OS_SAMBA_SHARE_ENABLED
         )
         if [ "$ARCH_OS_FLATPAK_ENABLED" = true ]; then names+=(ARCH_OS_BAZAAR_ENABLED); fi
-        if [ "$ARCH_OS_DESKTOP_EXTRAS_ENABLED" = true ]; then names+=(ARCH_OS_SAMBA_SHARE_ENABLED); fi
     fi
 
     # The new system keeps a copy of the file.
