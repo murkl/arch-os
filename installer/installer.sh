@@ -1,6 +1,350 @@
-# shellcheck shell=bash
-# The Installer's functions, sourced before each of its scripts. Defines and
-# exports, runs nothing on load: docs/CONTRIBUTING.md#scripts
+#!/bin/bash
+# The Installer: the run in order, then the functions its tasks call.
+# installer.yaml says what is asked, this script what is done, installer.conf
+# holds the answers.
+#
+#   installer.sh              installs with the installer.conf of the start directory
+#   installer.sh --plan       prints the tasks of that run as kind, task, title
+#   installer.sh --task <id>  runs one of them
+#
+# Passwords come from ARCH_OS_PASSWORD and ARCH_OS_DISK_PASSWORD, else from the
+# terminal. Sourced, it defines and exports, runs nothing:
+# docs/CONTRIBUTING.md#scripts
+
+# ////////////////////////////////////////////////////////////////////////////
+# MAIN
+# ////////////////////////////////////////////////////////////////////////////
+
+main() {
+    set -Eeo pipefail
+    # An interrupted optional task ends the run instead of being passed.
+    trap 'exit 130' INT
+
+    load_answers
+    # DRY_RUN=true from the caller installs nothing either.
+    if dry_run; then set -- --plan; fi
+    case "${1:-}" in
+    "") install_system ;;
+    --plan) DRY_RUN=true tasks ;;
+    --task) run_task "$2" ;;
+    *)
+        echo "usage: $0 [--plan | --task <id>]" >&2
+        exit 64
+        ;;
+    esac
+}
+
+install_system() {
+    check_answers
+    check_machine
+
+    echo "Installing Arch OS on ${ARCH_OS_DISK}. All data on the disk is erased."
+    ask_password ARCH_OS_PASSWORD "Password"
+    if [ "$ARCH_OS_ENCRYPTION_ENABLED" = true ] && [ "$ARCH_OS_DISK_PASSWORD_ENABLED" = true ]; then
+        ask_password ARCH_OS_DISK_PASSWORD "Disk password"
+    fi
+
+    # The runtime keeps the log. By hand, output and reports go to the terminal
+    # and the log. The wait brings the last lines out before the prompt, bounded,
+    # since a process a task left behind may hold the pipe.
+    if ! reports_read; then
+        exec > >(tee -ai "$MODULE_LOG") 2>&1 3>&1
+        LOGGER=$!
+        trap 'exec &>/dev/null 3>&-; timeout 5 tail -f -s 0.1 --pid="$LOGGER" /dev/null || true' EXIT
+    fi
+
+    FAILED=()
+    tasks
+    if [ "${#FAILED[@]}" -gt 0 ]; then printf 'Failed optional task: %s\n' "${FAILED[@]}"; fi
+    echo "Arch OS installed"
+}
+
+# The heading of a disk warning on the new system. The runtime hands it over
+# translated.
+export DISK_ALERT="${DISK_ALERT:-Disk at risk}"
+
+# In run order. A failed task ends the run, a failed optional one is passed, so a
+# package Arch drops costs that task, not the installation.
+tasks() {
+    # ─── Live system ready, disk partitioned and mounted
+    task mirrors "Rank the mirrors and refresh the keyring"
+    # The one step that destroys data, after everything that can fail before it.
+    task partition "Partition and format the disk"
+
+    # ─── Base system, configured and bootable
+    task pacstrap "Install the base system"
+    task config "Configure the system"
+    task network "Set up the hostname and network"
+    # After config: the initramfs embeds every modprobe.d file and the console
+    # keyboard.
+    task bootloader "Install the boot loader"
+    if [ "$ARCH_OS_RECOVERY_ENABLED" = true ]; then
+        task recovery "Install the Recovery"
+    fi
+    task user "Create the user account"
+
+    # ─── What the answers enable
+    if [ "$ARCH_OS_CONTAINER_ENGINE" != none ]; then
+        optional containers "Install the container engine"
+    fi
+    optional editor "Set up the text editor"
+    if [ "$ARCH_OS_FIREWALL_ENABLED" = true ]; then
+        task firewall "Set up the firewall"
+    fi
+    if [ "$ARCH_OS_HOUSEKEEPING_ENABLED" = true ]; then
+        optional housekeeping "Set up housekeeping"
+    fi
+    if [ "$ARCH_OS_MULTILIB_ENABLED" = true ]; then
+        task multilib "Enable 32-bit support"
+    fi
+    # The next two build from the AUR, after multilib, which upgrades the system
+    # they build against. The AUR can be down for days, and nothing else needs
+    # them. Without bootsplash, Plymouth draws its own logo.
+    if [ "$ARCH_OS_AUR_HELPER_ENABLED" = true ]; then
+        optional aur "Install the AUR helper"
+    fi
+    if [ "$ARCH_OS_BOOTSPLASH_ENABLED" = true ]; then
+        optional bootsplash "Install the boot splash"
+    fi
+    if [ "$ARCH_OS_SHELL_ENHANCEMENT_ENABLED" = true ]; then
+        optional shell "Set up the shell enhancement"
+    fi
+    # After the firewall, which keeps ssh closed in public until something
+    # listens. A key that cannot be fetched is added later.
+    if [ "$ARCH_OS_SSH_SERVER_ENABLED" = true ]; then
+        optional ssh "Enable the SSH server"
+    fi
+    if [ "$ARCH_OS_VIRTUAL_MACHINE" = true ]; then
+        optional vm-guest "Install the VM guest tools"
+    fi
+
+    # ─── Desktop and its apps, GNOME first
+    if [ "$ARCH_OS_DESKTOP" != none ]; then
+        task gnome "Install GNOME"
+        if [ "$ARCH_OS_BACKUP" != none ]; then
+            optional backup "Install the backup app"
+        fi
+        if [ "$ARCH_OS_BROWSER" != none ]; then
+            optional browser "Install the web browser"
+        fi
+        # Files itself opens only Console. The extension comes from the AUR, and
+        # the AUR helper keeps it updated.
+        if [ "$ARCH_OS_TERMINAL" = ptyxis ] && [ "$ARCH_OS_AUR_HELPER_ENABLED" = true ]; then
+            optional terminal "Add the terminal to Files"
+        fi
+        if [ "$ARCH_OS_DESKTOP_EXTRAS_ENABLED" = true ]; then
+            optional extras "Install the desktop extras"
+        fi
+        if [ "$ARCH_OS_FLATPAK_ENABLED" = true ]; then
+            optional flatpak "Set up Flatpak"
+        fi
+        task graphics "Install the graphics drivers"
+    fi
+    # From the AUR, after the desktop its menu entry goes into. Its first start
+    # sets up a missing entry anyway.
+    if [ "$ARCH_OS_MANAGER_ENABLED" = true ]; then
+        optional manager "Install the System Manager"
+    fi
+    if [ "$ARCH_OS_DESKTOP" != none ]; then
+        if [ "$ARCH_OS_RECOVERY_ENABLED" = true ]; then
+            optional recovery-app "Add the Recovery to the apps"
+        fi
+        if [ "$ARCH_OS_DESKTOP_EXTRAS_ENABLED" = true ] && [ "$ARCH_OS_SAMBA_SHARE_ENABLED" = true ]; then
+            optional samba "Set up file sharing"
+        fi
+    fi
+
+    # ─── Final touches
+    optional orphans "Remove orphaned packages"
+    task snapper "Set up snapshots"
+    # After every package change, so its check sees the final boot chain. Without
+    # enrolled keys the system boots with Secure Boot off.
+    if secure_boot_wanted; then
+        optional secure-boot "Set up Secure Boot"
+    fi
+    # Last, so the log is complete.
+    task copy-config "Copy the answers and the log into the system"
+}
+
+# ////////////////////////////////////////////////////////////////////////////
+# THE ANSWERS
+# ////////////////////////////////////////////////////////////////////////////
+
+# The answers and what is read off the machine, exported for every task.
+load_answers() {
+    export MODULE_CONF="${MODULE_CONF:-${PWD}/installer.conf}"
+    export MODULE_LOG="${MODULE_LOG:-${PWD}/installer.log}"
+    export MODULE_LANGUAGE="${MODULE_LANGUAGE:-en}"
+    if [ ! -f "$MODULE_CONF" ]; then
+        echo "${MODULE_CONF} not found" >&2
+        exit 1
+    fi
+    set -a
+    # shellcheck source=/dev/null
+    source "$MODULE_CONF"
+    ARCH_OS_VIRTUAL_MACHINE="$(value_virtual_machine)"
+    set +a
+}
+
+# Every answer the run reads, under the conditions installer.yaml asks it. Kernel
+# parameters may stay empty.
+check_answers() {
+    local name missing=() names=(
+        ARCH_OS_USERNAME ARCH_OS_HOSTNAME
+        ARCH_OS_LOCALE_LANG ARCH_OS_VCONSOLE_KEYMAP ARCH_OS_VCONSOLE_FONT ARCH_OS_TIMEZONE ARCH_OS_REFLECTOR_COUNTRY
+        ARCH_OS_DISK ARCH_OS_ENCRYPTION_ENABLED
+        ARCH_OS_RECOVERY_ENABLED ARCH_OS_BOOTSPLASH_ENABLED
+        ARCH_OS_MULTILIB_ENABLED ARCH_OS_AUR_HELPER_ENABLED ARCH_OS_CONTAINER_ENGINE ARCH_OS_FIREWALL_ENABLED
+        ARCH_OS_SSH_SERVER_ENABLED ARCH_OS_HOUSEKEEPING_ENABLED ARCH_OS_EDITOR ARCH_OS_SHELL_ENHANCEMENT_ENABLED
+        ARCH_OS_MANAGER_ENABLED ARCH_OS_DESKTOP
+    )
+    if [ "$ARCH_OS_ENCRYPTION_ENABLED" = true ]; then
+        names+=(ARCH_OS_DISK_PASSWORD_ENABLED ARCH_OS_SECURE_BOOT_ENABLED)
+    fi
+    if [ "$ARCH_OS_SSH_SERVER_ENABLED" = true ]; then
+        names+=(ARCH_OS_SSH_KEY)
+    fi
+    if [ "$ARCH_OS_DESKTOP" != none ]; then
+        names+=(
+            ARCH_OS_DESKTOP_KEYBOARD_LAYOUT ARCH_OS_DESKTOP_KEYBOARD_VARIANT
+            ARCH_OS_DESKTOP_EXTRAS_ENABLED ARCH_OS_DESKTOP_SLIM_ENABLED
+            ARCH_OS_BROWSER ARCH_OS_TERMINAL ARCH_OS_BACKUP ARCH_OS_FLATPAK_ENABLED
+        )
+        if [ "$ARCH_OS_FLATPAK_ENABLED" = true ]; then names+=(ARCH_OS_BAZAAR_ENABLED); fi
+        if [ "$ARCH_OS_DESKTOP_EXTRAS_ENABLED" = true ]; then names+=(ARCH_OS_SAMBA_SHARE_ENABLED); fi
+    fi
+
+    for name in "${names[@]}"; do
+        [ -n "${!name:-}" ] || missing+=("$name")
+    done
+    if [ "${#missing[@]}" -gt 0 ]; then
+        echo "${MODULE_CONF} lacks ${missing[*]}" >&2
+        exit 1
+    fi
+    # The new system keeps a copy of the file.
+    if grep -qE 'ARCH_OS_(DISK_)?PASSWORD=' "$MODULE_CONF"; then
+        echo "${MODULE_CONF} holds a password. Remove it and enter it when asked." >&2
+        exit 1
+    fi
+}
+
+# Password $1 from the environment, else typed twice under title $2.
+ask_password() {
+    local first="" second
+    [ -z "${!1:-}" ] || return 0
+    if [ ! -t 0 ]; then
+        echo "${1} not set and no terminal to enter it" >&2
+        exit 1
+    fi
+    while [ -z "$first" ]; do
+        IFS= read -rsp "${2}: " first
+        echo
+        IFS= read -rsp "Repeat: " second
+        echo
+        if [ "$first" != "$second" ]; then
+            echo "The two entries do not match."
+            first=""
+        fi
+    done
+    export "${1}=${first}"
+}
+
+# ////////////////////////////////////////////////////////////////////////////
+# CHECKS
+# ////////////////////////////////////////////////////////////////////////////
+
+# What the machine must offer. The first no ends the run. Internet last, after
+# the keyboard a Wi-Fi password is typed on.
+check_machine() {
+    require on_arch_live_image "Arch Linux live system required. Boot from the Arch OS ISO."
+    require is_root "Root privileges required. Log in as root and start again."
+    require booted_in_uefi "UEFI required. Switch the firmware to UEFI mode and start again."
+    require secure_boot_off "Secure Boot enabled. Disable it in the firmware settings and start again."
+    require check_online "No internet connection. Plug in a cable to continue."
+}
+
+# Ends with message $2 where function $1 says no.
+require() {
+    "$1" && return 0
+    echo "$2" >&2
+    exit 1
+}
+
+# ////////////////////////////////////////////////////////////////////////////
+# TASK
+# ////////////////////////////////////////////////////////////////////////////
+
+task() { step task "$@"; }
+optional() { step optional "$@"; }
+
+# Task $2 with title $3 in a process of its own, so nothing it sets reaches the
+# next one. No stdin: a task never asks.
+step() {
+    local kind="$1" id="$2" title="$3" status=0
+    if dry_run; then
+        printf '%s\t%s\t%s\n' "$kind" "$id" "$title"
+        return 0
+    fi
+    report start "$id" "$title"
+    bash "${BASH_SOURCE[0]}" --task "$id" </dev/null || status=$?
+    report end "$id" "$status"
+    [ "$status" -ne 0 ] || return 0
+    [ "$kind" = optional ] || exit "$status"
+    FAILED+=("$title")
+}
+
+# One event of the run on fd 3, its fields split by tabs:
+#   start  task  title
+#   fail   task  status  file  line  command
+#   end    task  status
+# A task that chose its status with exit ends without a fail.
+report() {
+    local IFS=$'\t'
+    printf '%s\n' "$*" >&3
+}
+
+# Whether the runtime reads the events.
+reports_read() { { : >&3; } 2>/dev/null; }
+
+run_task() {
+    TASK="$1"
+    TASK_FILE="$(dirname "${BASH_SOURCE[0]}")/tasks/${1}.sh"
+    TASK_LINE=0 TASK_COMMAND=""
+    reports_read || exec 3>&2
+    # The DEBUG trap keeps the task's last own line, for a last line that fails
+    # without a failed command, such as `[ a = b ] && echo never`. Under -e a
+    # syntax error would end the shell before the ERR trap.
+    set +e -T
+    trap 'task_failed $? "$LINENO" "$BASH_COMMAND"' ERR
+    trap '[ "${BASH_SOURCE[0]}" != "$TASK_FILE" ] || { TASK_LINE=$LINENO TASK_COMMAND=$BASH_COMMAND; }' DEBUG
+    # shellcheck source=/dev/null
+    source "$TASK_FILE"
+}
+
+# ////////////////////////////////////////////////////////////////////////////
+# TRAP
+# ////////////////////////////////////////////////////////////////////////////
+
+# Reports a command that failed with status $1 at line $2 as $3, and ends the
+# task. Within a helper, the task's line that called it counts. Inside $(…) or
+# ( … ) only the subshell ends, and the enclosing command decides.
+task_failed() {
+    [ "$BASH_SUBSHELL" -eq 0 ] || exit "$1"
+    local frame line="$2" command="$3"
+    for ((frame = 1; frame < ${#BASH_SOURCE[@]}; frame++)); do
+        [ "${BASH_SOURCE[frame]}" != "$TASK_FILE" ] || break
+        line="${BASH_LINENO[frame]}"
+    done
+    if [ "$frame" -eq "${#BASH_SOURCE[@]}" ]; then
+        line="$TASK_LINE" command="$TASK_COMMAND"
+    fi
+    report fail "$TASK" "$1" "$TASK_FILE" "$line" "${command//[$'\n\t']/ }"
+    exit "$1"
+}
+
+# ////////////////////////////////////////////////////////////////////////////
+# THE BASICS
+# ////////////////////////////////////////////////////////////////////////////
 
 dry_run() { [ "$DRY_RUN" = "true" ]; }
 
@@ -782,3 +1126,10 @@ booted_in_uefi() { [ -d /sys/firmware/efi ]; }
 
 # The firmware's own flag, which no tool can reword.
 secure_boot_off() { [ "$(efi_global SecureBoot)" != 1 ]; }
+
+# ////////////////////////////////////////////////////////////////////////////
+# START
+# ////////////////////////////////////////////////////////////////////////////
+
+# Run, not sourced.
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then main "$@"; fi

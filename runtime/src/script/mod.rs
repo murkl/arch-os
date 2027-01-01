@@ -382,6 +382,9 @@ fn short(p: &str) -> String {
 }
 
 #[cfg(test)]
+mod installer;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use std::time::Duration;

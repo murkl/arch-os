@@ -41,8 +41,8 @@ sudo pacman -S --needed git make
 
 | Addition | How |
 | --- | --- |
-| Option | Add a row under `settings:`, its list or suggestion as a function in the module's script. Give dependent tasks `when:` |
-| Task | Add an entry under `tasks:`, at its place in the run, and `tasks/<id>.sh`. **[➜ Scripts](#scripts)** |
+| Option | Add a row under `settings:`, its list or suggestion as a function in the module's script. Give dependent tasks `when:`, in the Installer also name it in `check_answers` and `tasks` of `installer.sh` |
+| Task | Add an entry under `tasks:`, at its place in the run, and `tasks/<id>.sh`, in the Installer also a line in `tasks` of `installer.sh`. **[➜ Scripts](#scripts)** |
 | Check or row | Add an entry under `actions:` with its function in the module's script and name it under the module's `requires:` or `dashboard:`. Name an action of both modules in both |
 | Profile | Add an entry under `presets:` |
 | Language | **[➜ Adding a Language](#adding-a-language)** |
@@ -146,6 +146,17 @@ Tasks and actions are bash with the module's script loaded and an `ERR` trap: no
 - A password goes through stdin, never onto a command line
 - `installer.sh` and `recovery.sh` define functions and constants and compute nothing while loading
 - What both modules need stands in both, word for word. `make test` compares the copies
+- The run in `installer.yaml` and in `installer.sh` is the same. `make test` compares them
+
+### By Hand
+
+`installer.sh` runs without the program, on the answers of an `installer.conf` in the start directory.
+
+| Command | Does |
+| --- | --- |
+| `installer.sh` | Installs Arch OS, asks for passwords missing in `ARCH_OS_PASSWORD` and `ARCH_OS_DISK_PASSWORD` |
+| `installer.sh --plan` | Prints the tasks of the run, starts nothing |
+| `installer.sh --task <id>` | Runs one task |
 
 ### Files
 
