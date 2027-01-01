@@ -65,6 +65,9 @@ packages+=(gnome-extensions-app)
 # Here and not in an optional task, so no desktop comes without a terminal.
 packages+=("$ARCH_OS_TERMINAL")
 
+# The monospace font set below, with the glyphs of the shell enhancement's prompt.
+packages+=(ttf-firacode-nerd)
+
 # Shows GPUs and batteries, which System Monitor lacks.
 packages+=(resources)
 
@@ -260,7 +263,6 @@ bazaar) dock+=(io.github.kolunmi.Bazaar.desktop) ;;
 esac
 dock+=(org.gnome.Settings.desktop)
 favorites="$(printf "'%s', " "${dock[@]}")"
-# The monospace font has the glyphs of the shell enhancement's prompt.
 cat >"${defaults}/20-arch-os-extras" <<EOF
 # Written by Arch OS.
 [org/gnome/shell]

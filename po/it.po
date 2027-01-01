@@ -380,8 +380,8 @@ msgstr "Regione"
 msgid "Keyboard"
 msgstr "Tastiera"
 
-msgid "The keyboard layout for the console and the desktop."
-msgstr "Il layout della tastiera per la console e il desktop."
+msgid "The keyboard layout for the console and the desktop. Without a matching layout, the desktop starts with US."
+msgstr "Il layout della tastiera per la console e il desktop. Senza un layout corrispondente, il desktop parte con US."
 
 msgid "Console keyboard"
 msgstr "Tastiera della console"

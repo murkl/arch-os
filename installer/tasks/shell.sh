@@ -3,10 +3,6 @@ data="$(installer_data)/shell"
 
 packages=(git starship eza bat zoxide fd fzf fastfetch mc btop bash-completion
     zsh zsh-autosuggestions zsh-syntax-highlighting zsh-history-substring-search)
-
-# The prompt's glyphs for a terminal in a window. The console has none,
-# see data/shell/bashrc.
-[ "$ARCH_OS_DESKTOP" != "none" ] && packages+=(ttf-firacode-nerd)
 chroot_pacman_install "${packages[@]}"
 
 # zsh for the account only: root's shell on a broken boot works without zsh and

@@ -273,7 +273,7 @@ GNOME asks for the keyring password after login whenever it differs from the log
 
 ## GNOME
 
-Some apps of the `gnome` group are left out. Add one with `sudo pacman -S <package>`.
+Some apps of the `gnome` group are left out. Add one with `sudo pacman -S <package>`. Papers is installed but hidden, delete `/usr/local/share/applications/org.gnome.Papers.desktop` to show it.
 
 | Part | What |
 | --- | --- |
@@ -334,7 +334,7 @@ nmcli connection modify <name> connection.zone home
 | `1025-65535` | `home` | Sharing, pairing and local servers listen there, some on a random port |
 | `samba`, `ssh` | `home` | On a café's Wi-Fi anyone could try the account password |
 
-The SSH server is installed and off. Turn it on in **Settings ➜ System ➜ Secure Shell**, or on the console:
+The SSH server is installed and off. It accepts the account password, without the firewall from every network. Turn it on in **Settings ➜ System ➜ Secure Shell**, or on the console:
 
 ```
 sudo systemctl enable --now sshd

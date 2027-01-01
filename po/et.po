@@ -350,7 +350,7 @@ msgstr ""
 msgid "Keyboard"
 msgstr ""
 
-msgid "The keyboard layout for the console and the desktop."
+msgid "The keyboard layout for the console and the desktop. Without a matching layout, the desktop starts with US."
 msgstr ""
 
 msgid "Console keyboard"

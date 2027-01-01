@@ -381,8 +381,8 @@ msgstr "Region"
 msgid "Keyboard"
 msgstr "Tangentbord"
 
-msgid "The keyboard layout for the console and the desktop."
-msgstr "Tangentbordslayout för konsolen och skrivbordet."
+msgid "The keyboard layout for the console and the desktop. Without a matching layout, the desktop starts with US."
+msgstr "Tangentbordslayout för konsolen och skrivbordet. Utan en motsvarande layout startar skrivbordet med US."
 
 msgid "Console keyboard"
 msgstr "Konsoltangentbord"

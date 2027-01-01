@@ -87,7 +87,9 @@ settings:
     - name: ARCH_OS_VCONSOLE_KEYMAP
       type: list
       title: Keyboard
-      description: The keyboard layout for the console and the desktop.
+      description: |
+        The keyboard layout for the console and the desktop. Without a matching
+        layout, the desktop starts with US.
       first: true
       options: options_keymaps()
       prefill: prefill_keymap()

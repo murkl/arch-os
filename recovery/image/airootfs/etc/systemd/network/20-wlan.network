@@ -1,5 +1,5 @@
 # DHCP for the wireless card once iwd joined a network, as on the Arch ISO, see
-# src/work/network.rs. Metric above the cable's, as there.
+# iwd_station in runtime/lib.sh. Metric above the cable's, as there.
 [Match]
 Type=wlan
 

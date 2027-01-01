@@ -209,7 +209,7 @@ Enter the code under `Language`, translate every `msgstr` and open a pull reques
 | `profiledef.sh` | Name, compression and file permissions |
 | `iso/efiboot/`, `recovery/image/cmdline` | Boot menu and kernel parameters |
 
-- Starter, boot message hook, `awake.conf` and console palette stand in both folders. Change both
+- Starter, boot message hook, `awake.conf`, `plymouthd.conf`, watchdog, console palette and the `NoExtract` lines stand in both folders. Change both
 - The boot splash is **[plymouth-theme-arch-os](https://github.com/murkl/plymouth-theme-arch-os)** at `PLYMOUTH_THEME_REF` in the `Makefile`. `make package PLYMOUTH_THEME_SRC=<folder>` builds with a local one
 - The build checks nothing. Boot and install the images in a virtual machine
 
