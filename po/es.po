@@ -470,7 +470,7 @@ msgstr ""
 msgid "Updates, maintains and repairs Arch Linux, in the terminal or on the desktop."
 msgstr ""
 
-msgid "Environment"
+msgid "Desktop environment"
 msgstr ""
 
 msgid "GNOME, or None for the console only."

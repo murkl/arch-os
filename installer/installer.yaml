@@ -132,18 +132,9 @@ settings:
   System:
     - name: ARCH_OS_DESKTOP
       type: list
-      title: Environment
+      title: Desktop environment
       description: GNOME, or None for the console only.
       options: [gnome, none]
-
-    - name: ARCH_OS_CONTAINER_ENGINE
-      type: list
-      title: Container engine
-      description: |
-        Docker uses a root daemon via sudo. Podman is daemonless and accepts
-        docker commands. Both include Compose.
-      options: [docker, podman, none]
-      default: none
 
 # Rarely changed, so one page further.
 more:
@@ -207,6 +198,15 @@ more:
       when: ARCH_OS_DISK_PASSWORD_ENABLED == true
 
   System:
+    - name: ARCH_OS_CONTAINER_ENGINE
+      type: list
+      title: Container engine
+      description: |
+        Docker uses a root daemon via sudo. Podman is daemonless and accepts
+        docker commands. Both include Compose.
+      options: [docker, podman, none]
+      default: none
+
     - name: ARCH_OS_EDITOR
       type: list
       title: Text editor

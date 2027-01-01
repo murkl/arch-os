@@ -498,8 +498,8 @@ msgstr "System Manager"
 msgid "Updates, maintains and repairs Arch Linux, in the terminal or on the desktop."
 msgstr "Aktualisiert, pflegt und repariert Arch Linux, im Terminal oder auf dem Desktop."
 
-msgid "Environment"
-msgstr "Umgebung"
+msgid "Desktop environment"
+msgstr "Desktopumgebung"
 
 msgid "GNOME, or None for the console only."
 msgstr "GNOME, oder Keine nur für die Konsole."

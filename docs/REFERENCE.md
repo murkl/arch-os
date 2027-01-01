@@ -37,7 +37,7 @@ A profile fills in the answers. Both turn on disk encryption, Secure Boot and th
 
 | Setting | Desktop | Core |
 | --- | --- | --- |
-| Environment | GNOME | None |
+| Desktop environment | GNOME | None |
 | Boot splash, 32-bit support, AUR helper, Firewall, System Manager | Yes | No |
 | Web browser, Flatpak, Terminal, Backup | Firefox, Bazaar, Ptyxis, Pika Backup | Not asked |
 
