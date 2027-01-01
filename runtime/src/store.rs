@@ -208,17 +208,19 @@ impl Store {
             (Kind::Bool, _) => value == spec::TRUE || value == spec::FALSE,
             // A custom entry is what an open list is for.
             (Kind::OpenList, _) => true,
-            (_, Options::Listed(options)) => options.iter().any(|o| o == value),
+            (_, Options::Listed(options)) => options.iter().any(|(v, _)| v == value),
             _ => true,
         };
         (!allowed || !s.matches(value)).then(|| why(s))
     }
 
-    /// A bool in words, an empty answer or none as a dash.
+    /// A bool in words, a listed answer by its name, an empty answer or none as a dash.
     pub fn display(&self, s: &Setting) -> String {
-        match self.get(&s.name) {
-            "" | spec::NONE => DASH.into(),
-            value => label(value),
+        match (self.get(&s.name), &s.options) {
+            ("" | spec::NONE, _) => DASH.into(),
+            (value, Options::Listed(options)) => (options.iter().find(|(v, _)| v == value))
+                .map_or_else(|| value.into(), |(_, name)| name.clone()),
+            (value, _) => label(value),
         }
     }
 

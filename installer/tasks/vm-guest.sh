@@ -7,7 +7,7 @@ kvm | qemu)
     packages=(qemu-guest-agent)
     # Clipboard, screen size and the shared folders of GNOME Boxes, all of which
     # need a desktop.
-    if [ "$ARCH_OS_DESKTOP" != "none" ]; then
+    if [ "$ARCH_OS_DESKTOP_ENABLED" = "true" ]; then
         packages+=(spice-vdagent phodav)
     fi
     chroot_pacman_install "${packages[@]}"
@@ -23,7 +23,7 @@ vmware)
 oracle)
     # Without a desktop, the build without X11.
     echo "detected VirtualBox"
-    if [ "$ARCH_OS_DESKTOP" != "none" ]; then
+    if [ "$ARCH_OS_DESKTOP_ENABLED" = "true" ]; then
         chroot_pacman_install virtualbox-guest-utils
     else
         chroot_pacman_install virtualbox-guest-utils-nox

@@ -190,7 +190,7 @@ fn the_required_answers_are_those_of_the_yaml() {
     for profile in [None, Some(0), Some(1)] {
         for s in installer().settings.iter().filter(|s| !s.kind.secret()) {
             let mut values = match (&s.options, s.kind) {
-                (Options::Listed(listed), _) => listed.clone(),
+                (Options::Listed(listed), _) => listed.iter().map(|(v, _)| v.clone()).collect(),
                 (_, Kind::Bool) => [spec::TRUE, spec::FALSE].map(String::from).to_vec(),
                 _ => Vec::new(),
             };

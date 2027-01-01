@@ -24,7 +24,7 @@ fi
 # The smallest disk docs/README.md names for the profile. A smaller one fills up
 # halfway, with its data already gone.
 need="$CORE_GIB"
-[ "$ARCH_OS_DESKTOP" = none ] || need="$DESKTOP_GIB"
+[ "$ARCH_OS_DESKTOP_ENABLED" = false ] || need="$DESKTOP_GIB"
 if [ "$(lsblk -bdno SIZE "$ARCH_OS_DISK")" -lt $((need << 30)) ]; then
     echo "${ARCH_OS_DISK} holds less than ${need} GiB" >&2
     exit 12

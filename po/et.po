@@ -341,7 +341,7 @@ msgstr ""
 msgid "Language and region"
 msgstr ""
 
-msgid "The system language and regional formats, such as de_DE. Font and time zone default to it."
+msgid "The system language and regional formats, such as de_DE. The time zone defaults to it."
 msgstr ""
 
 msgid "Region"
@@ -354,12 +354,6 @@ msgid "The keyboard layout for the console and the desktop. Without a matching l
 msgstr ""
 
 msgid "Console keyboard"
-msgstr ""
-
-msgid "Console font"
-msgstr ""
-
-msgid "The console font. Auto follows the language. Larger sizes suit HiDPI screens."
 msgstr ""
 
 msgid "Time zone"
@@ -473,7 +467,7 @@ msgstr ""
 msgid "Desktop environment"
 msgstr ""
 
-msgid "GNOME, or None for the console only."
+msgid "Installs GNOME. Without a desktop, only the console starts."
 msgstr ""
 
 msgid "Web browser"
@@ -485,7 +479,7 @@ msgstr ""
 msgid "Terminal"
 msgstr ""
 
-msgid "The terminal app. Ptyxis supports profiles and containers, Console is minimal."
+msgid "The terminal app. Ptyxis supports themes, profiles and containers, GNOME Console is minimal."
 msgstr ""
 
 msgid "Backup"

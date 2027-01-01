@@ -372,8 +372,8 @@ msgstr "Högst 63 gemener, siffror eller -. Får inte börja eller sluta med -."
 msgid "Language and region"
 msgstr "Språk och region"
 
-msgid "The system language and regional formats, such as de_DE. Font and time zone default to it."
-msgstr "Systemets språk och regionala format, till exempel de_DE. Teckensnitt och tidszon följer detta som standard."
+msgid "The system language and regional formats, such as de_DE. The time zone defaults to it."
+msgstr "Systemets språk och regionala format, till exempel de_DE. Tidszonen följer detta som standard."
 
 msgid "Region"
 msgstr "Region"
@@ -386,12 +386,6 @@ msgstr "Tangentbordslayout för konsolen och skrivbordet. Utan en motsvarande la
 
 msgid "Console keyboard"
 msgstr "Konsoltangentbord"
-
-msgid "Console font"
-msgstr "Konsolteckensnitt"
-
-msgid "The console font. Auto follows the language. Larger sizes suit HiDPI screens."
-msgstr "Konsolens teckensnitt. Auto följer språket. Större storlekar passar HiDPI-skärmar."
 
 msgid "Time zone"
 msgstr "Tidszon"
@@ -504,8 +498,8 @@ msgstr "Uppdaterar, underhåller och reparerar Arch Linux i terminalen eller på
 msgid "Desktop environment"
 msgstr "Skrivbordsmiljö"
 
-msgid "GNOME, or None for the console only."
-msgstr "GNOME eller Ingen för enbart konsolen."
+msgid "Installs GNOME. Without a desktop, only the console starts."
+msgstr "Installerar GNOME. Utan skrivbord startar bara konsolen."
 
 msgid "Web browser"
 msgstr "Webbläsare"
@@ -516,8 +510,8 @@ msgstr "Standardwebbläsaren. Epiphany är GNOME Web. Vivaldi innehåller propri
 msgid "Terminal"
 msgstr "Terminal"
 
-msgid "The terminal app. Ptyxis supports profiles and containers, Console is minimal."
-msgstr "Terminalappen. Ptyxis stöder profiler och behållare, Console är minimal."
+msgid "The terminal app. Ptyxis supports themes, profiles and containers, GNOME Console is minimal."
+msgstr "Terminalappen. Ptyxis stöder teman, profiler och behållare, GNOME Console är minimal."
 
 msgid "Backup"
 msgstr "Säkerhetskopiering"

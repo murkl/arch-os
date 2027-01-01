@@ -1,6 +1,6 @@
 packages=(reflector smartmontools)
 # notify-send, for a disk warning on the desktop.
-[ "$ARCH_OS_DESKTOP" != "none" ] && packages+=(libnotify)
+[ "$ARCH_OS_DESKTOP_ENABLED" = "true" ] && packages+=(libnotify)
 chroot_pacman_install "${packages[@]}"
 
 # Overwritten in place, since reflector.service names this path in its command

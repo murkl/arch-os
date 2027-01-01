@@ -369,8 +369,8 @@ msgstr "Bis zu 63 Kleinbuchstaben, Ziffern oder -, ohne - am Anfang oder Ende."
 msgid "Language and region"
 msgstr "Sprache und Region"
 
-msgid "The system language and regional formats, such as de_DE. Font and time zone default to it."
-msgstr "Die Systemsprache und regionale Formate, etwa de_DE. Schrift und Zeitzone richten sich als Vorgabe nach ihr."
+msgid "The system language and regional formats, such as de_DE. The time zone defaults to it."
+msgstr "Die Systemsprache und regionale Formate, etwa de_DE. Die Zeitzone richtet sich als Vorgabe nach ihr."
 
 msgid "Region"
 msgstr "Region"
@@ -383,12 +383,6 @@ msgstr "Die Tastaturbelegung für Konsole und Desktop. Ohne passende Belegung st
 
 msgid "Console keyboard"
 msgstr "Konsolentastatur"
-
-msgid "Console font"
-msgstr "Konsolenschrift"
-
-msgid "The console font. Auto follows the language. Larger sizes suit HiDPI screens."
-msgstr "Die Schrift der Konsole. Auto folgt der Sprache. Größere Schriften passen zu HiDPI-Bildschirmen."
 
 msgid "Time zone"
 msgstr "Zeitzone"
@@ -501,8 +495,8 @@ msgstr "Aktualisiert, pflegt und repariert Arch Linux, im Terminal oder auf dem 
 msgid "Desktop environment"
 msgstr "Desktopumgebung"
 
-msgid "GNOME, or None for the console only."
-msgstr "GNOME, oder „Ohne“ für die reine Konsole."
+msgid "Installs GNOME. Without a desktop, only the console starts."
+msgstr "Installiert GNOME. Ohne Desktop startet nur die Konsole."
 
 msgid "Web browser"
 msgstr "Webbrowser"
@@ -513,8 +507,8 @@ msgstr "Der Standard-Browser. Epiphany ist GNOME Web. Vivaldi enthält propriet�
 msgid "Terminal"
 msgstr "Terminal"
 
-msgid "The terminal app. Ptyxis supports profiles and containers, Console is minimal."
-msgstr "Die Terminal-Anwendung. Ptyxis unterstützt Profile und Container, Console ist minimal."
+msgid "The terminal app. Ptyxis supports themes, profiles and containers, GNOME Console is minimal."
+msgstr "Die Terminal-Anwendung. Ptyxis unterstützt Themes, Profile und Container, GNOME Console ist minimal."
 
 msgid "Backup"
 msgstr "Datensicherung"

@@ -324,7 +324,7 @@ msgstr ""
 msgid "Language and region"
 msgstr ""
 
-msgid "The system language and regional formats, such as de_DE. Font and time zone default to it."
+msgid "The system language and regional formats, such as de_DE. The time zone defaults to it."
 msgstr ""
 
 msgid "Region"
@@ -369,19 +369,7 @@ msgstr ""
 msgid "Desktop environment"
 msgstr ""
 
-msgid "GNOME, or None for the console only."
-msgstr ""
-
-msgid "Console font"
-msgstr ""
-
-msgid "The console font. Auto follows the language. Larger sizes suit HiDPI screens."
-msgstr ""
-
-msgid "Mirror country"
-msgstr ""
-
-msgid "The country of the package mirrors. None uses the fastest worldwide."
+msgid "Installs GNOME. Without a desktop, only the console starts."
 msgstr ""
 
 msgid "Kernel parameters"
@@ -421,6 +409,12 @@ msgid "Container engine"
 msgstr ""
 
 msgid "Docker uses a root daemon via sudo. Podman is daemonless and accepts docker commands. Both include Compose."
+msgstr ""
+
+msgid "Mirror country"
+msgstr ""
+
+msgid "The country of the package mirrors. None uses the fastest worldwide."
 msgstr ""
 
 msgid "Text editor"
@@ -468,7 +462,7 @@ msgstr ""
 msgid "Terminal"
 msgstr ""
 
-msgid "The terminal app. Ptyxis supports profiles and containers, Console is minimal."
+msgid "The terminal app. Ptyxis supports themes, profiles and containers, GNOME Console is minimal."
 msgstr ""
 
 msgid "Backup"

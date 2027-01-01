@@ -71,7 +71,7 @@ tasks() {
     fi
 
     # ─── Desktop and its apps, GNOME first
-    if [ "$ARCH_OS_DESKTOP" != none ]; then
+    if [ "$ARCH_OS_DESKTOP_ENABLED" = true ]; then
         task gnome "Install GNOME"
         if [ "$ARCH_OS_BACKUP" != none ]; then
             optional backup "Install the backup app"
@@ -92,7 +92,7 @@ tasks() {
     if [ "$ARCH_OS_MANAGER_ENABLED" = true ]; then
         optional manager "Install the System Manager"
     fi
-    if [ "$ARCH_OS_DESKTOP" != none ]; then
+    if [ "$ARCH_OS_DESKTOP_ENABLED" = true ]; then
         if [ "$ARCH_OS_RECOVERY_ENABLED" = true ]; then
             optional recovery-app "Add the Recovery to the apps"
         fi
@@ -122,16 +122,16 @@ tasks() {
 check_answers() {
     local names=(
         ARCH_OS_USERNAME ARCH_OS_HOSTNAME
-        ARCH_OS_LOCALE_LANG ARCH_OS_VCONSOLE_KEYMAP ARCH_OS_VCONSOLE_FONT ARCH_OS_TIMEZONE ARCH_OS_REFLECTOR_COUNTRY
+        ARCH_OS_LOCALE_LANG ARCH_OS_VCONSOLE_KEYMAP ARCH_OS_TIMEZONE ARCH_OS_REFLECTOR_COUNTRY
         ARCH_OS_DISK ARCH_OS_ENCRYPTION_ENABLED
         ARCH_OS_RECOVERY_ENABLED ARCH_OS_BOOTSPLASH_ENABLED
         ARCH_OS_MULTILIB_ENABLED ARCH_OS_AUR_HELPER_ENABLED ARCH_OS_CONTAINER_ENGINE ARCH_OS_FIREWALL_ENABLED
-        ARCH_OS_EDITOR ARCH_OS_MANAGER_ENABLED ARCH_OS_DESKTOP
+        ARCH_OS_EDITOR ARCH_OS_MANAGER_ENABLED ARCH_OS_DESKTOP_ENABLED
     )
     if [ "$ARCH_OS_ENCRYPTION_ENABLED" = true ]; then
         names+=(ARCH_OS_DISK_PASSWORD_ENABLED ARCH_OS_SECURE_BOOT_ENABLED)
     fi
-    if [ "$ARCH_OS_DESKTOP" != none ]; then
+    if [ "$ARCH_OS_DESKTOP_ENABLED" = true ]; then
         names+=(ARCH_OS_BROWSER ARCH_OS_TERMINAL ARCH_OS_BACKUP ARCH_OS_FLATPAK ARCH_OS_SAMBA_SHARE_ENABLED)
     fi
 
@@ -221,24 +221,11 @@ desktop_variant() {
     fi
 }
 
-# What auto resolves to, also shown in the list's auto row. none, not empty: the
-# console keeps its font.
-auto_font() {
-    local font
-    font="$(language_field 4 "$ARCH_OS_LOCALE_LANG")"
-    printf '%s' "${font:-none}"
-}
-
 # none is an answer and means unset.
 not_none() { [ "$1" = "none" ] || printf '%s' "$1"; }
 
-console_font() {
-    local font="$ARCH_OS_VCONSOLE_FONT"
-    if [ -z "$font" ] || [ "$font" = auto ]; then
-        font="$(auto_font)"
-    fi
-    not_none "$font"
-}
+# Empty where the console keeps its own font.
+console_font() { not_none "$(language_field 4 "$ARCH_OS_LOCALE_LANG")"; }
 
 # The territory code of a country data/countries names, which reflector matches
 # like a name and which survives a renaming, as Turkey to Türkiye. A name the
@@ -480,14 +467,6 @@ prefill_locale() {
         return 0
     fi
     printf 'en_US'
-}
-
-# kbd's fonts, which every installation has, not the console font folder, which
-# also holds the ISO's own fonts.
-options_fonts() {
-    printf 'auto\tauto (%s)\n' "$(auto_font)"
-    echo none
-    pacman -Qlq kbd | sed -n 's|^/usr/share/kbd/consolefonts/\([^/]*\)\.psfu\{0,1\}\(\.gz\)\{0,1\}$|\1|p' | sort -u
 }
 
 options_timezones() { timedatectl list-timezones; }

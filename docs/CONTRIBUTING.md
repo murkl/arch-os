@@ -82,7 +82,7 @@ A setting is one question and one environment variable. Settings are asked in fi
 | `transient` | Asked before every run, never stored |
 | `requires` | Functions that must say yes for it to be asked before a run or an action |
 | `optional` | An empty answer counts |
-| `options` | A list, or a function printing one per line. `value<TAB>label` stores the value and shows the label |
+| `options` | A map of values and names, or a function printing one per line. `value<TAB>label` stores the value and shows the label |
 | `filter` | Filter box: `collapsed` behind `f`, or `open` |
 | `default` | Initial answer |
 | `prefill` | Function printing a suggestion. Still asked |

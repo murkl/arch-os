@@ -7,6 +7,7 @@ pub mod text;
 pub use condition::When;
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::marker::PhantomData;
 use std::sync::OnceLock;
 
 use regex_lite::Regex;
@@ -151,14 +152,14 @@ pub enum Filter {
     Open,
 }
 
-/// The answers of a list: written out, or printed by a function.
+/// The answers of a list: each value with its name, or printed by a function.
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(untagged)]
 pub enum Options {
     #[default]
     None,
     From(Shell),
-    Listed(Vec<String>),
+    Listed(#[serde(deserialize_with = "written")] Vec<(String, String)>),
 }
 
 /// A setting and the rules for a valid answer. The rules hold for typed and hand-edited answers
@@ -367,11 +368,13 @@ pub fn module(id: &str) -> Option<&'static Module> {
 
 // ─── Reading ─────────────────────────────────────────────────────────────────
 
-/// The groups in written order, which is the order of the dashboard.
-fn settings<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Setting>, D::Error> {
-    struct Visit;
-    impl<'de> Visitor<'de> for Visit {
-        type Value = Vec<(String, Vec<Setting>)>;
+/// A map in written order.
+fn written<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
+    d: D,
+) -> Result<Vec<(String, T)>, D::Error> {
+    struct Visit<T>(PhantomData<T>);
+    impl<'de, T: Deserialize<'de>> Visitor<'de> for Visit<T> {
+        type Value = Vec<(String, T)>;
         fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
             f.write_str("a map")
         }
@@ -379,7 +382,12 @@ fn settings<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Setting>, D::Error> {
             std::iter::from_fn(|| map.next_entry().transpose()).collect()
         }
     }
-    let groups = d.deserialize_map(Visit)?;
+    d.deserialize_map(Visit(PhantomData))
+}
+
+/// The groups in written order, which is the order of the dashboard.
+fn settings<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Setting>, D::Error> {
+    let groups: Vec<(String, Vec<Setting>)> = written(d)?;
     let settings = groups.into_iter().flat_map(|(name, mut group)| {
         (group.iter_mut()).for_each(|s| s.group = Text::from(name.clone()));
         group
