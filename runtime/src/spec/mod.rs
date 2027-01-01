@@ -36,8 +36,8 @@ const LIB: &str = "runtime/lib.sh";
 
 /// The functions the interface calls beyond those the yaml names.
 pub const ONLINE: &str = "check_online";
-pub const MACHINE: &str = "check_machine";
-const ACTION: &str = "run_action";
+pub const MACHINE: &str = "validate_machine";
+const ACTION: &str = "process_action";
 /// The status a script stops with for want of internet, `EXIT_OFFLINE` there.
 pub const OFFLINE: i32 = 3;
 /// The actions offered on leaving, after a successful run and where the gate finds no internet.

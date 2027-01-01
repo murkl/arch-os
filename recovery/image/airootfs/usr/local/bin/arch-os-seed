@@ -1,37 +1,55 @@
 #!/usr/bin/env bash
-# Seeds the answers of the Recovery partition once per boot: language, keyboard
-# and disk. What cannot be read is asked instead.
+
+##############################################################################
+# ARCH OS SEED | Answers of the Recovery partition, once per boot
+##############################################################################
+
+# Language, keyboard and disk. What cannot be read is asked instead.
+
+# CONFIG
 set -eu
 
-OPT=/opt/arch-os
-
-# Written by installer/tasks/recovery.sh, which spells the same path.
-SEED=EFI/arch-os-recovery/recovery.conf
-
-# The script every installed system runs after a good start. arch-os-seed.service
-# passes BOOT_TRIES.
-BOOT_TRIES_SCRIPT=/usr/local/lib/arch-os/boot-tries.sh
+# ENVIRONMENT
 : "${BOOT_TRIES:?set by arch-os-seed.service}"
 
-# Set by systemd-boot, or by the stub of a UKI the firmware started, to the EFI
-# partition booted from.
-LOADER_DEVICE=/sys/firmware/efi/efivars/LoaderDevicePartUUID-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
+# FILES
+OPT="/opt/arch-os"
+CONFIG="${OPT}/recovery.conf"
+SEED="EFI/arch-os-recovery/recovery.conf" # Written by installer/tasks/recovery.sh
 
-# The EFI partition booted from. Not the Recovery partition the initramfs found
-# by UUID: every installation of a release shares it, so with two disks it may
-# be the other. Empty on other boots. Read to the end, so
-# lsblk is never cut off mid-line.
+# BOOT
+# The script every installed system runs after a good start
+BOOT_TRIES_SCRIPT="/usr/local/lib/arch-os/boot-tries.sh"
+# The EFI partition booted from, set by systemd-boot or by the stub of a UKI the
+# firmware started
+LOADER_DEVICE="/sys/firmware/efi/efivars/LoaderDevicePartUUID-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f"
+
+# ////////////////////////////////////////////////////////////////////////////
+# FUNCTIONS
+# ////////////////////////////////////////////////////////////////////////////
+
+# The EFI partition booted from, empty on other boots. Not derived from the
+# Recovery partition the initramfs found by UUID: every installation of a
+# release shares it, with two disks it may be the other.
 booted_esp() {
     local uuid
     [ -r "$LOADER_DEVICE" ] || return 0
     uuid="$(tail -c +5 "$LOADER_DEVICE" | tr -d '\0' | tr '[:upper:]' '[:lower:]')"
     [[ $uuid =~ ^[0-9a-f-]+$ ]] || return 0
-    lsblk -rno PATH,PARTUUID | awk -v uuid="$uuid" '!found && $2 == uuid { print $1; found = 1 }'
+
+    # Read to the end, so lsblk is never cut off mid-line
+    lsblk -rno PATH,PARTUUID |
+        awk -v uuid="$uuid" '!found && $2 == uuid { print $1; found = 1 }'
 }
 
-rm -f "${OPT}/recovery.conf"
+# ////////////////////////////////////////////////////////////////////////////
+# SEED
+# ////////////////////////////////////////////////////////////////////////////
 
-# The disk of that partition holds the system to repair.
+# Remove old config
+rm -f "$CONFIG"
+
+# Get disk, the one of that partition holds the system to repair
 esp="$(booted_esp)"
 disk=""
 if [ -n "$esp" ]; then
@@ -39,17 +57,26 @@ if [ -n "$esp" ]; then
     [ -z "$disk" ] || disk="/dev/${disk}"
 fi
 
-# Mounted briefly, since the Recovery may write to it. Resetting the tries makes
-# the next start try the system again.
+# ----------------------------------------------------------------------------
+
 if [ -n "$esp" ]; then
+
+    # Unmount at exit, a mount left behind keeps the next check of the partition
+    # off it
     mnt="$(mktemp -d)"
-    # A mount left behind keeps the next check of the partition off it.
     trap 'umount "$mnt" 2>/dev/null || true; rmdir "$mnt"' EXIT
-    # Checked first, as mount_esp in recovery.sh does, since the tries are written
-    # there next.
+
+    # Check partition as mount_esp in recovery.sh does, the tries are written
+    # there next (exits 1 for errors it fixed)
     fsck.fat -a "$esp" || [ "$?" -eq 1 ] || echo "checking the EFI partition ${esp} failed" >&2
+
+    # Mount briefly, the Recovery may write to it
     if mount -t vfat "$esp" "$mnt"; then
-        [ ! -f "${mnt}/${SEED}" ] || cp "${mnt}/${SEED}" "${OPT}/recovery.conf"
+
+        # Copy answers
+        [ ! -f "${mnt}/${SEED}" ] || cp "${mnt}/${SEED}" "$CONFIG"
+
+        # Reset tries, the next start tries the system again
         if ! "$BOOT_TRIES_SCRIPT" "$mnt" "$BOOT_TRIES"; then
             echo "resetting the tries of the boot entries failed" >&2
         fi
@@ -61,5 +88,7 @@ else
     echo "boot partition unknown, the Recovery asks for the disk" >&2
 fi
 
-# Derived here, not seeded: a name like /dev/sda holds for one boot only.
-[ -z "$disk" ] || printf "ARCH_OS_RECOVERY_DISK='%s'\n" "$disk" >>"${OPT}/recovery.conf"
+# ----------------------------------------------------------------------------
+
+# Set disk (not seeded, a name like /dev/sda holds for one boot only)
+[ -z "$disk" ] || printf "ARCH_OS_RECOVERY_DISK='%s'\n" "$disk" >>"$CONFIG"

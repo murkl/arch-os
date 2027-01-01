@@ -1,81 +1,97 @@
-# Restores each kernel image from its module folder, where Arch installs it,
-# then rebuilds everything booted from it.
+##############################################################################
+# BOOT | Kernel images, initramfs, boot loader and entries
+##############################################################################
 
-# UKIs where the system's preset builds them, initramfs images otherwise.
-kind=image
-grep -qs '^default_uki=' "${MNT}/etc/mkinitcpio.d/${KERNEL}.preset" && kind=uki
+# Kind of the boot images, a UKI if the preset of the system builds one
+kind="image"
+grep -qs '^default_uki=' "${MNT}/etc/mkinitcpio.d/${KERNEL}.preset" && kind="uki"
 
-# The command line from the existing entries, whatever their try count, the
-# fallback's where the main one is lost. A UKI carries its own.
+# ----------------------------------------------------------------------------
+
+# Get kernel command line (a UKI carries its own)
 cmdline=""
-if [ "$kind" = image ]; then
-    for entry in "${MNT}/boot/loader/entries/main.conf" "${MNT}/boot/loader/entries/main+"*.conf \
-        "${MNT}/boot/loader/entries/main-fallback.conf" "${MNT}/boot/loader/entries/main-fallback+"*.conf; do
+if [ "$kind" = "image" ]; then
+
+    # From the boot entries, main before fallback, whatever their try count
+    entries="${MNT}/boot/loader/entries"
+    for entry in "${entries}/main.conf" "${entries}/main+"*.conf \
+        "${entries}/main-fallback.conf" "${entries}/main-fallback+"*.conf; do
         [ -e "$entry" ] || continue
         cmdline="$(awk '!found && sub(/^options[[:space:]]+/, "") { print; found = 1 }' "$entry")"
         [ -z "$cmdline" ] || break
     done
-    # The Installer's record in the system, where the entries are lost.
+
+    # From the record of the Installer
     if [ -z "$cmdline" ] && [ -s "${MNT}/etc/kernel/cmdline" ]; then
         cmdline="$(<"${MNT}/etc/kernel/cmdline")"
     fi
+
     if [ -z "$cmdline" ]; then
-        echo "no boot entry of the system has an options line" >&2
+        log_fail "no boot entry of the system has an options line"
         exit 1
     fi
 fi
 
-# The Installer's layout, with entries that fall back to the Recovery. The
-# preset first, since the kernels and mkinitcpio follow where it says.
+# ----------------------------------------------------------------------------
+
+# Create mkinitcpio preset (first, it says where the kernels go)
 boot_preset "$MNT" "$kind"
 
-# Each kernel image from beside its modules to where its preset builds from. A
-# copy in /boot it no longer reads goes. Exit 10: modules without their image,
-# as an interrupted removal leaves.
+# Restore each kernel image from its module folder, where Arch installs it
 for dir in "${MNT}/usr/lib/modules/"*/; do
     [ -e "${dir}kernel" ] || continue
     version="$(basename "$dir")"
+
+    # Modules without their image, left by an interrupted removal
     if [ ! -f "${dir}vmlinuz" ] || [ ! -s "${dir}pkgbase" ]; then
-        echo "No kernel image beside the modules of ${version}." >&2
+        log_fail "No kernel image beside the modules of ${version}."
         exit 10
     fi
+
+    # Replace the old image once the new one is complete
     pkgbase="$(<"${dir}pkgbase")"
     image="${MNT}$(kernel_image "$MNT" "$pkgbase")"
     mkdir -p "$(dirname "$image")"
-    # Replaces the old image only once complete.
     cp "${dir}vmlinuz" "${image}.new"
     sync "${image}.new"
     mv -f "${image}.new" "$image"
+
+    # Remove a copy in /boot the preset no longer reads
     [ "$image" = "${MNT}/boot/vmlinuz-${pkgbase}" ] || rm -f "${MNT}/boot/vmlinuz-${pkgbase}"
-    # An interrupted update leaves this to a hook that never ran, and the images
-    # and the system would load no module.
+
+    # Create module list, left out by an interrupted update
     arch-chroot "$MNT" depmod "$version"
-    echo "restored vmlinuz-${pkgbase} from the modules of ${version}"
+    log_info "restored vmlinuz-${pkgbase} from the modules of ${version}"
 done
 
-[ "$kind" = image ] || mkdir -p "${MNT}${UKI_DIR}"
+# Rebuild initial ram disk
+[ "$kind" = "image" ] || mkdir -p "${MNT}${UKI_DIR}"
 arch-chroot "$MNT" mkinitcpio -P
 
-# Secure Boot refuses a rebuilt UKI until it is signed. A moved one is signed
-# at its new path before an entry points at it.
+# ----------------------------------------------------------------------------
+
+# Sign boot images (a moved UKI at its new path, before an entry points at it)
 if [ -x "${MNT}/usr/bin/sbctl" ]; then
-    if [ "$kind" = uki ]; then
+    if [ "$kind" = "uki" ]; then
         while read -r image; do
             arch-chroot "$MNT" sbctl sign -s "$image"
         done < <(images_of uki)
     fi
-    arch-chroot "$MNT" sbctl sign-all || echo "signing the boot chain failed. Enroll or sign by hand before turning Secure Boot back on." >&2
+    arch-chroot "$MNT" sbctl sign-all ||
+        log_warn "signing the boot chain failed." \
+            "Enroll or sign by hand before turning Secure Boot back on."
 fi
 
-# The loader too, which a full partition or a cleaning firmware may remove.
-# Installed from the live system as the Installer does, signed at its source by
-# sbctl. A firmware refusing its entry still starts the fallback path.
+# Install systemd-boot, which a full partition or the firmware may have removed
+# (--graceful, a refused firmware entry still starts the fallback path)
 bootctl --root="$MNT" --esp-path=/boot --variables=yes --graceful install
 
+# Create boot entries
 boot_entries "$MNT" "$kind" "$cmdline"
 
-# UKIs in EFI/Linux go, since the loader lists them there beside the counted
-# entries.
+# ----------------------------------------------------------------------------
+
+# Remove UKIs in EFI/Linux, systemd-boot lists them beside the counted entries
 signed="$([ ! -x "${MNT}/usr/bin/sbctl" ] || arch-chroot "$MNT" sbctl list-files --json)"
 for old in "/boot/EFI/Linux/arch-${KERNEL}.efi" "/boot/EFI/Linux/arch-${KERNEL}-fallback.efi"; do
     if grep -qF "\"${old}\"" <<<"$signed"; then
@@ -83,13 +99,12 @@ for old in "/boot/EFI/Linux/arch-${KERNEL}.efi" "/boot/EFI/Linux/arch-${KERNEL}-
     fi
     if [ -e "${MNT}${old}" ]; then
         rm -f "${MNT}${old}"
-        echo "removed ${old}, which the entries replace"
+        log_info "removed ${old}, which the entries replace"
     fi
 done
 
 clear_loader_default
 
-# On disk before reporting: on the FAT EFI partition, a power cut leaves
-# unwritten files empty.
+# Flush to disk, a power cut leaves unwritten files empty on FAT
 sync
-echo "boot rebuilt"
+log_info "boot rebuilt"

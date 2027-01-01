@@ -1,13 +1,18 @@
-# A record of the system, so beside its logs instead of in the home. The answer
-# file holds no password.
-dir="${MNT}/var/log/arch-os"
-install -d -m 755 "$dir"
-install -m 600 "$MODULE_CONF" "${dir}/installer.conf"
-# The copy ends with the outcome. Written directly, as printed output reaches
-# the log only after the copy.
-printf '%s INFO  Arch OS installed\n' "$(date '+%Y-%m-%d %H:%M:%S')" >>"$MODULE_LOG"
-install -m 600 "$MODULE_LOG" "${dir}/installer.log"
+##############################################################################
+# COPY CONFIG | Answers and log of the installation
+##############################################################################
 
-# Flushed before the run reports success: a power cut otherwise leaves empty
-# boot files on the EFI partition.
+# Create log dir
+log_dir="${MNT}/var/log/arch-os"
+install -d -m 755 "$log_dir"
+
+# Copy answers (they hold no password)
+install -m 600 "$MODULE_CONF" "${log_dir}/installer.conf"
+
+# Copy log with the result (written directly, output reaches the log only after
+# the copy)
+echo "$(date '+%Y-%m-%d %H:%M:%S') INFO  Arch OS installed" >>"$MODULE_LOG"
+install -m 600 "$MODULE_LOG" "${log_dir}/installer.log"
+
+# Flush to disk, a power cut would leave empty boot files on the EFI partition
 sync

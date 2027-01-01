@@ -443,11 +443,14 @@ fn used() -> Vec<String> {
         let path = format!("{}/../{}", env!("CARGO_MANIFEST_DIR"), module.script());
         let script = std::fs::read_to_string(path).unwrap();
         ids.extend(crate::script::titles(&script).into_iter().map(|t| t.title));
-        // `require <function> "<message>"`, what the machine lacks.
-        let required = script.lines().filter_map(|line| {
-            let line = line.trim_start().strip_prefix("require ")?;
-            Some(literal_at(line.split_once('"')?.1).0)
-        });
+        // `validate_require <function> "<message>"`, what the machine lacks.
+        let required = script
+            .split("validate_require ")
+            .skip(1)
+            .filter_map(|call| {
+                let (_, message) = call.split_once('"')?;
+                Some(literal_at(message).0)
+            });
         ids.extend(required);
     }
     let mut seen = std::collections::HashSet::new();

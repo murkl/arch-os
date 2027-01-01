@@ -1,5 +1,8 @@
-# A version tag builds the images as that version and attaches them to a draft
-# release. Publishing is by hand, once these files booted and installed.
+##############################################################################
+# RELEASE | A version tag builds the images and attaches them to a draft
+##############################################################################
+
+# Publishing is by hand, once these files booted and installed
 
 name: Release
 
@@ -14,7 +17,7 @@ jobs:
     name: Release
     runs-on: ubuntu-24.04
     timeout-minutes: 90
-    # Not pinned: the first step updates every package anyway.
+    # Not pinned, the first step updates every package
     container:
       image: archlinux:base-devel
       options: --privileged # mkarchiso mounts inside its work folder
@@ -23,25 +26,29 @@ jobs:
     env:
       VERSION: ${{ github.ref_name }}
     steps:
-      # The keyring first, since the image may lack a key newer packages are
-      # signed with.
-      - run: |
+      # Keyring first, the image may lack a key newer packages are signed with
+      - name: Update system
+        run: |
           pacman -Sy --needed --noconfirm archlinux-keyring
           pacman -Su --needed --noconfirm git make github-cli
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - run: make deps
+      - name: Install dependencies
+        run: make deps
 
-      - run: make test
+      - name: Run tests
+        run: make test
 
-      - run: make package VERSION="$VERSION"
+      - name: Build images
+        run: make package VERSION="$VERSION"
 
-      # An installed Recovery never sees a draft. A run started again picks the
-      # draft up.
-      - run: |
+      # An installed Recovery never sees a draft, a run started again picks it up
+      - name: Create draft release
+        run: |
           gh release view "$VERSION" >/dev/null 2>&1 ||
             gh release create "$VERSION" --draft --verify-tag --title "$VERSION" --generate-notes
           gh release upload "$VERSION" --clobber \

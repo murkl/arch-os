@@ -1,10 +1,16 @@
-# What the Recovery asks and offers. A name() is a function in recovery.sh, which
-# also holds the run: docs/CONTRIBUTING.md#modules
+##############################################################################
+# ARCH OS RECOVERY | What it asks and offers
+##############################################################################
+
+# recovery.sh does the work, a name() is a function in it:
+# docs/CONTRIBUTING.md#modules
 
 title: Recovery
 start: Repair now
 
-# ─── The Questions ───────────────────────────────────────────────────────────
+# ////////////////////////////////////////////////////////////////////////////
+# THE QUESTIONS
+# ////////////////////////////////////////////////////////////////////////////
 
 # Answered beforehand on its own partition, see recovery/image/.
 settings:
@@ -24,7 +30,7 @@ settings:
       description: Unlocks the disk. Never saved.
       requires: [disk_encrypted()]
       error: Wrong password.
-      check: check_disk_password()
+      check: validate_disk_password()
 
     - name: ARCH_OS_RECOVERY_SNAPSHOT
       type: list
@@ -61,7 +67,9 @@ settings:
 # No reset: each of the two answers has its own row.
 dashboard: [start, settings, wifi, update]
 
-# ─── The Run ─────────────────────────────────────────────────────────────────
+# ////////////////////////////////////////////////////////////////////////////
+# THE RUN
+# ////////////////////////////////////////////////////////////////////////////
 
 confirm: |
   Repair {{ARCH_OS_RECOVERY_DISK}}?
@@ -101,7 +109,9 @@ errors:
 
     Use the Recovery of the release this system was installed with.
 
-# ─── Around It ───────────────────────────────────────────────────────────────
+# ////////////////////////////////////////////////////////////////////////////
+# AROUND IT
+# ////////////////////////////////////////////////////////////////////////////
 
 actions:
   # The system stays mounted after the run.
@@ -144,7 +154,7 @@ actions:
         description: Unlocks the disk. Never saved.
         requires: [disk_encrypted()]
         error: Wrong password.
-        check: check_update_password()
+        check: validate_update_password()
     confirm: |
       Install the newest Recovery?
 

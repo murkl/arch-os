@@ -183,7 +183,7 @@ fn the_required_answers_are_those_of_the_yaml() {
         source "$1"
         for dir in "$2"/*/; do
             MODULE_CONF="${dir}installer.conf"
-            (load_answers && check_answers) 2>"${dir}lacks"
+            (properties_source && validate_properties) 2>"${dir}lacks"
         done"#;
     let root = folder("answers");
     let mut cases = Vec::new();
@@ -333,7 +333,7 @@ fn lib(dir: &Path) {
 }
 
 /// The run on a machine that passes every check.
-const RUN: &str = "source \"$1\"; check_machine() { :; }; on_virtual_machine() { false; }; ";
+const RUN: &str = "source \"$1\"; validate_machine() { :; }; on_virtual_machine() { false; }; ";
 
 #[test]
 fn a_run_passes_a_failed_optional_task_and_ends_at_any_other() {

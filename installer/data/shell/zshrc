@@ -1,11 +1,24 @@
-# See .bashrc.
+##############################################################################
+# ZSHRC | Interactive zsh
+##############################################################################
+
+# ////////////////////////////////////////////////////////////////////////////
+# ENVIRONMENT
+# ////////////////////////////////////////////////////////////////////////////
+
+# Import environment.d on a console (see .bashrc)
 if [[ ${SHLVL} == 1 && ${XDG_SESSION_TYPE} == tty ]]; then
     set -a
     source <(/usr/lib/systemd/user-environment-generators/30-systemd-environment-d-generator)
     set +a
 fi
 
+# Import aliases
 source "${HOME}/.aliases"
+
+# ////////////////////////////////////////////////////////////////////////////
+# HISTORY
+# ////////////////////////////////////////////////////////////////////////////
 
 HISTFILE="${HOME}/.zsh_history"
 HISTSIZE=100000
@@ -18,7 +31,7 @@ setopt HIST_FIND_NO_DUPS
 setopt HIST_VERIFY
 setopt EXTENDED_HISTORY
 
-# Same ignore list as in .bashrc.
+# Same ignore list as in .bashrc
 zshaddhistory() {
     emulate -L zsh
     case ${1%%$'\n'} in
@@ -27,19 +40,25 @@ zshaddhistory() {
     return 0
 }
 
+# ////////////////////////////////////////////////////////////////////////////
+# OPTIONS
+# ////////////////////////////////////////////////////////////////////////////
+
 setopt AUTO_CD
 setopt EXTENDED_GLOB
-# An unmatched pattern stays literal, such as HEAD^ or a URL with a ?.
-setopt NO_NOMATCH
-# A pasted command with a # comment runs instead of failing with "bad pattern".
-setopt INTERACTIVE_COMMENTS
+setopt NO_NOMATCH           # An unmatched pattern stays literal, such as HEAD^
+setopt INTERACTIVE_COMMENTS # A pasted command may carry a # comment
 unsetopt BEEP
 
-# No CORRECT: a prompt at every typo gets in the way.
+# No CORRECT, a prompt at every typo gets in the way
+
+# ////////////////////////////////////////////////////////////////////////////
+# KEYS
+# ////////////////////////////////////////////////////////////////////////////
 
 bindkey -e # Emacs keys, as in bash
 
-# Words are letters and digits only: gnome-extensions-app is three words.
+# Words are letters and digits only, gnome-extensions-app is three words
 WORDCHARS=''
 
 # zsh binds none of Home, End, Delete or the word jumps by itself. terminfo
@@ -92,6 +111,10 @@ if ((${+terminfo[smkx]} && ${+terminfo[rmkx]})); then
     add-zle-hook-widget -Uz zle-line-finish zle_application_mode_stop
 fi
 
+# ////////////////////////////////////////////////////////////////////////////
+# COMPLETION
+# ////////////////////////////////////////////////////////////////////////////
+
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
 zstyle ':completion:*' menu select
 # A long list scrolls in place instead of asking whether to show all of it.
@@ -107,29 +130,35 @@ autoload -Uz compinit
     compinit -d "$dump"
 }
 
+# ////////////////////////////////////////////////////////////////////////////
+# PLUGINS
+# ////////////////////////////////////////////////////////////////////////////
+
+# Colorize man pages (bat)
 if command -v bat &>/dev/null; then
     export MANPAGER="bat -plman"
     export MANROFFOPT="-c"
     export BAT_THEME="ansi"
 fi
 
-# See .bashrc.
+# Set colors (see .bashrc)
 export LS_COLORS="di=1;34:ln=36:so=35:pi=33:ex=32:bd=33;1:cd=33;1:su=31:sg=31:tw=34:ow=34"
 
+# Init autosuggestions
 [[ -f /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh ]] &&
     source /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
 
+# Init fzf (before the syntax highlighting, which wraps its widgets too)
 export FZF_DEFAULT_OPTS="--color=base16"
-
-# Before the syntax highlighting, which wraps fzf's widgets too.
 [[ -f /usr/share/fzf/key-bindings.zsh ]] && source /usr/share/fzf/key-bindings.zsh
 [[ -f /usr/share/fzf/completion.zsh ]] && source /usr/share/fzf/completion.zsh
 
-# After every plugin with widgets, except history-substring-search, which comes
-# after it.
+# Init syntax highlighting (after every plugin with widgets, except
+# history-substring-search, which comes after it)
 [[ -f /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]] &&
     source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 
+# Init history search
 if [[ -f /usr/share/zsh/plugins/zsh-history-substring-search/zsh-history-substring-search.zsh ]]; then
     source /usr/share/zsh/plugins/zsh-history-substring-search/zsh-history-substring-search.zsh
     bindkey '^[[A' history-substring-search-up
@@ -153,13 +182,18 @@ ZSH_HIGHLIGHT_STYLES[comment]='fg=8'
 HISTORY_SUBSTRING_SEARCH_HIGHLIGHT_FOUND=''
 HISTORY_SUBSTRING_SEARCH_HIGHLIGHT_NOT_FOUND='fg=red'
 
+# Init zoxide
 command -v zoxide &>/dev/null && eval "$(zoxide init zsh)"
 
-# See .bashrc.
+# Init vte (see .bashrc)
 [[ -f /etc/profile.d/vte.sh ]] && source /etc/profile.d/vte.sh
 
-# In a repository the title starts at the project, like the prompt, since a
-# narrow tab cuts off the end.
+# ////////////////////////////////////////////////////////////////////////////
+# PROMPT
+# ////////////////////////////////////////////////////////////////////////////
+
+# Set terminal title (in a repository it starts at the project, like the prompt,
+# a narrow tab cuts off the end)
 _terminal_title() {
     emulate -L zsh
     local root=$PWD
@@ -176,5 +210,5 @@ _terminal_title() {
 autoload -Uz add-zsh-hook
 add-zsh-hook precmd _terminal_title
 
-# See .bashrc.
+# Init starship (see .bashrc)
 [[ $TERM != linux ]] && command -v starship &>/dev/null && eval "$(starship init zsh)"

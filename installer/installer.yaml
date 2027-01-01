@@ -1,10 +1,16 @@
-# What the Installer asks and shows. installer.sh does the work, a name() is a function in it:
+##############################################################################
+# ARCH OS INSTALLER | What it asks and shows
+##############################################################################
+
+# installer.sh does the work, a name() is a function in it:
 # docs/CONTRIBUTING.md#modules
 
 title: Installer
 start: Install now
 
-# ─── The Way In ──────────────────────────────────────────────────────────────
+# ////////////////////////////////////////////////////////////////////////////
+# THE WAY IN
+# ////////////////////////////////////////////////////////////////////////////
 
 # Each sets every setting it has an opinion on, so only personal answers remain.
 presets:
@@ -296,7 +302,9 @@ more:
 
 dashboard: [start, settings, more, reset, wifi]
 
-# ─── The Work ────────────────────────────────────────────────────────────────
+# ////////////////////////////////////////////////////////////////////////////
+# THE WORK
+# ////////////////////////////////////////////////////////////////////////////
 
 # After the password, right before the work: it erases a disk.
 confirm: |
@@ -360,7 +368,9 @@ errors:
 
     Step skipped. Install the package later.
 
-# ─── Around It ───────────────────────────────────────────────────────────────
+# ////////////////////////////////////////////////////////////////////////////
+# AROUND IT
+# ////////////////////////////////////////////////////////////////////////////
 
 actions:
   # The system stays mounted after the run.

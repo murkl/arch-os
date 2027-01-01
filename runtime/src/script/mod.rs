@@ -97,7 +97,7 @@ fn path(rel: &str) -> Result<PathBuf, String> {
 const CALL: &str = "source \"$1\" && \"$2\"";
 
 /// Calls it as a task of its own, which reports where it failed.
-const ACT: &str = "source \"$1\" && run_action \"$2\"";
+const ACT: &str = "source \"$1\" && process_action \"$2\"";
 
 /// Bash with the script, or `-c` and what to do with it, and the answers.
 fn bash(args: &[&str], env: &[(String, String)]) -> Result<Command, String> {
@@ -282,7 +282,7 @@ impl Failure {
             logged: crate::log::size(),
             ..Failure::default()
         };
-        // As `report` in runtime/lib.sh writes it.
+        // As `process_report` in runtime/lib.sh writes it.
         let fail = ending.fail.unwrap_or_default();
         if let ["fail", _, code, file, line, command, function] =
             fail.split('\t').collect::<Vec<_>>()[..]

@@ -1,44 +1,53 @@
+##############################################################################
+# PACSTRAP | Base system
+##############################################################################
+
 # Package choice: docs/REFERENCE.md
 # https://wiki.archlinux.org/title/Installation_guide#Install_essential_packages
 
-# sudo: base-devel brings it only with the AUR. mkinitcpio: the kernel takes the
-# first initramfs provider pacman lists, and the bootloader task configures
-# mkinitcpio. dosfstools: systemd checks the EFI partition, which boot counting
-# writes at every boot. pacman-contrib: paccache, since pacman keeps every
-# version it downloads.
-packages=("$KERNEL" base sudo mkinitcpio zram-generator networkmanager btrfs-progs snapper dosfstools pacman-contrib)
+# Core packages
+packages=("$KERNEL" base sudo)
+packages+=(mkinitcpio) # Named, pacman would pick any initramfs provider
+packages+=(zram-generator networkmanager)
+packages+=(btrfs-progs snapper)
+packages+=(dosfstools)     # Check of the EFI partition at boot
+packages+=(pacman-contrib) # paccache, pacman keeps every version
 
-# A guest needs firmware only for a passed-through GPU. Many laptops load their
-# sound firmware from sof-firmware, which linux-firmware leaves out.
+# Firmware (a VM needs it only for a passed through GPU)
 if ! on_virtual_machine || [ -n "$(graphics_cards)" ]; then
     packages+=(linux-firmware sof-firmware wireless-regdb)
 else
-    echo "virtual machine without a GPU of its own, skipping linux-firmware"
+    log_info "virtual machine without a GPU of its own, skipping linux-firmware"
 fi
 
-# base ships no editor, no manuals and no ssh client.
+# Editor, manuals & ssh client
 packages+=("$ARCH_OS_EDITOR" man-db man-pages openssh)
 
-# A guest's microcode is its host's.
+# Microcode (a VM has the one of its host)
 # https://wiki.archlinux.org/title/Microcode
-ucode="$(microcode)"
-[ -n "$ucode" ] && ! on_virtual_machine && packages+=("$ucode")
+microcode="$(microcode)"
+[ -n "$microcode" ] && ! on_virtual_machine && packages+=("$microcode")
+
+# Secure Boot
 secure_boot_wanted && packages+=(sbctl)
 
-# Before pacstrap: the kernel install builds an initramfs whose sd-vconsole hook
-# reads this file.
-mkdir -p "${MNT}/etc"
-echo "KEYMAP=$ARCH_OS_VCONSOLE_KEYMAP" >"${MNT}/etc/vconsole.conf"
-font="$(console_font)"
-if [ -n "$font" ]; then
-    echo "FONT=${font}" >>"${MNT}/etc/vconsole.conf"
-fi
+# ----------------------------------------------------------------------------
 
-# The longest download, the most likely to hit a stalling mirror.
-if ! retried "$RETRIES" pacstrap pacstrap -K "$MNT" "${packages[@]}"; then
-    echo "installing the base system failed after ${RETRIES} attempts" >&2
+# Set console keymap & font (before pacstrap, the kernel install builds an
+# initramfs that reads it)
+font="$(console_font)"
+mkdir -p "${MNT}/etc"
+{
+    echo "KEYMAP=${ARCH_OS_VCONSOLE_KEYMAP}"
+    if [ -n "$font" ]; then echo "FONT=${font}"; fi
+} >"${MNT}/etc/vconsole.conf"
+
+# Install core packages (the longest download, a mirror may stall)
+if ! process_retry "$RETRIES" pacstrap pacstrap -K "$MNT" "${packages[@]}"; then
+    log_fail "installing the base system failed after ${RETRIES} attempts"
     check_online || exit "$EXIT_OFFLINE"
     exit 1
 fi
 
+# Generate /etc/fstab
 genfstab -U "$MNT" >>"${MNT}/etc/fstab"

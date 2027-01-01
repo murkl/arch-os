@@ -1,14 +1,21 @@
-# NetworkManager hands firewalld every connection's zone, and libvirt and
-# podman open their ports in it. Docker passes it, see the containers task.
+##############################################################################
+# FIREWALL | firewalld with the zones public and home
+##############################################################################
+
 # Zones: docs/REFERENCE.md#firewall
 # https://wiki.archlinux.org/title/Firewalld
+
+# Install packages
 chroot_pacman_install firewalld
+
+# Enable service
 arch-chroot "$MNT" systemctl enable firewalld.service
 
-# public, the zone of every unmarked network, ships with ssh open, and sshd
-# accepts the account password.
+# Close ssh in public, the zone of every unmarked network (sshd accepts the
+# account password)
 arch-chroot "$MNT" firewall-offline-cmd --zone=public --remove-service-from-zone=ssh
 
-# home, the zone of a network marked as trusted, opens every unprivileged port:
-# sharing, pairing and local servers work there without a rule each.
-arch-chroot "$MNT" firewall-offline-cmd --zone=home --add-port=1025-65535/tcp --add-port=1025-65535/udp
+# Open unprivileged ports in home, the zone of a trusted network (sharing,
+# pairing and local servers need no rule each)
+arch-chroot "$MNT" firewall-offline-cmd --zone=home \
+    --add-port=1025-65535/tcp --add-port=1025-65535/udp

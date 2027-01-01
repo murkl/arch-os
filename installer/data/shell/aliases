@@ -1,39 +1,67 @@
-# Color only on a terminal, so `ls | grep` reads plain names. Icons need a font
-# the console lacks.
+##############################################################################
+# ALIASES | For bash and zsh
+##############################################################################
+
+# ////////////////////////////////////////////////////////////////////////////
+# FILES
+# ////////////////////////////////////////////////////////////////////////////
+
+# List (color only on a terminal, `ls | grep` reads plain names, icons need a
+# font the console lacks)
 alias ls="ls -h --color=auto --group-directories-first"
-command -v eza &>/dev/null && alias ls="eza --color=auto --group-directories-first"
-command -v eza &>/dev/null && [ "$TERM" != linux ] && alias ls="eza --icons=auto --color=auto --group-directories-first"
-command -v eza &>/dev/null && alias lt="ls -Tal"
+if command -v eza &>/dev/null; then
+    alias ls="eza --color=auto --group-directories-first"
+    [ "$TERM" != linux ] && alias ls="eza --icons=auto --color=auto --group-directories-first"
+    alias lt="ls -Tal"
+fi
 alias ll="ls -l"
 alias la="ls -la"
 
+# Change directory
+alias ..="cd .."
+alias ...="cd ../.."
+
+# Open with the default app
+command -v xdg-open &>/dev/null && alias open="xdg-open"
+
+# Edit as root (sudoedit edits a copy with the account's editor and
+# configuration, the editor never runs as root)
+alias sv="sudoedit"
+
+# ////////////////////////////////////////////////////////////////////////////
+# TERMINAL
+# ////////////////////////////////////////////////////////////////////////////
+
+# Colors
 alias diff="diff --color=auto"
 alias grep="grep --color=auto"
 alias ip="ip -color=auto"
 
-alias logs="systemctl --failed; echo; journalctl -p 3 -b"
+# Shortcuts
 alias q="exit"
 alias c="clear"
 command -v fastfetch &>/dev/null && alias fetch="fastfetch"
 command -v system-manager &>/dev/null && alias sm="system-manager"
-# Not as root: pacdiff -s calls sudoedit, which opens the account's editor.
-alias pacnew="env DIFFPROG=\$EDITOR pacdiff -s"
-command -v meld &>/dev/null && alias pacnew="env DIFFPROG=meld pacdiff -s"
-command -v xdg-open &>/dev/null && alias open="xdg-open"
 
-# Marks the active Ethernet and Wi-Fi networks as trusted or not.
-command -v firewall-cmd &>/dev/null && alias zone-home="nmcli -g TYPE,UUID connection show --active | sed -n 's/^802-[^:]*://p' | xargs -I{} nmcli connection modify {} connection.zone home"
-command -v firewall-cmd &>/dev/null && alias zone-public="nmcli -g TYPE,UUID connection show --active | sed -n 's/^802-[^:]*://p' | xargs -I{} nmcli connection modify {} connection.zone ''"
+# ////////////////////////////////////////////////////////////////////////////
+# SYSTEM
+# ////////////////////////////////////////////////////////////////////////////
 
-alias ..="cd .."
-alias ...="cd ../.."
+# Failed services & errors since boot
+alias logs="systemctl --failed; echo; journalctl -p 3 -b"
 
-# sudoedit edits a copy with the account's editor and configuration, so the
-# editor never runs as root.
-alias sv="sudoedit"
+# Trust the active Ethernet and Wi-Fi networks or not
+if command -v firewall-cmd &>/dev/null; then
+    alias zone-home="nmcli -g TYPE,UUID connection show --active | sed -n 's/^802-[^:]*://p' | xargs -I{} nmcli connection modify {} connection.zone home"
+    alias zone-public="nmcli -g TYPE,UUID connection show --active | sed -n 's/^802-[^:]*://p' | xargs -I{} nmcli connection modify {} connection.zone ''"
+fi
 
-# paru asks for the password itself. Checked at each start, so the aliases
-# follow paru.
+# ////////////////////////////////////////////////////////////////////////////
+# PACKAGES
+# ////////////////////////////////////////////////////////////////////////////
+
+# Install, upgrade, remove & search (paru asks for the password itself, checked
+# at each start, the aliases follow paru)
 if command -v paru &>/dev/null; then
     alias paci='paru -S'
     alias pacu='paru -Syu'
@@ -45,11 +73,18 @@ else
     alias pacr='sudo pacman -Rns'
     alias pacs='pacman -Ss'
 fi
+
+# List installed packages
 alias pacls='pacman -Qs'
 alias pacl='pacman -Qe'
 alias pacla='pacman -Qm'
 alias pacli='pacman -Qi'
 
-# Three versions of installed packages, none of removed ones. The weekly timer
-# runs only the first part.
+# Merge new configs (not as root, pacdiff -s calls sudoedit, which opens the
+# account's editor)
+alias pacnew="env DIFFPROG=\$EDITOR pacdiff -s"
+command -v meld &>/dev/null && alias pacnew="env DIFFPROG=meld pacdiff -s"
+
+# Clean package cache (three versions of installed packages, none of removed
+# ones, the weekly timer runs only the first part)
 command -v paccache &>/dev/null && alias pacrc="sudo paccache -r && sudo paccache -ruk0"
