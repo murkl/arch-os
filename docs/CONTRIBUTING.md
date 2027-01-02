@@ -181,6 +181,7 @@ A script stops on an expected problem with `exit` and a status worded under `err
 **The English sentence is the key.** `po/arch-os.pot` holds every text on screen, and each language has one catalog, `po/<code>.po`. A text without a translation or marked as `fuzzy` shows in English. A language appears once 80% of its texts are translated, so an unfinished catalog can be merged.
 
 - `make test` fails until `make pot` has collected every text. A reworded text shows in English until the catalog follows
+- Merge Weblate's open pull request before changing a text, then edit only `po/arch-os.pot` and `po/de.po`. Weblate updates the other catalogs
 - A placeholder such as `{{ARCH_OS_DISK}}` stays as it is. Blank lines between paragraphs stay too
 - A text of several paragraphs is one entry: `msgid ""`, then one line per paragraph, with `\n` as in the file
 
