@@ -3,10 +3,12 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: arch-os\n"
+"PO-Revision-Date: 2027-01-02 10:53+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
 
 #. The language's own name, such as Deutsch or Français.
 msgid "English"
@@ -135,6 +137,9 @@ msgstr "Alle Antworten zurücksetzen?"
 msgid "Deletes all answers and their file, then starts at the first question."
 msgstr "Löscht alle Antworten samt Datei und beginnt bei der ersten Frage."
 
+msgid "Checking"
+msgstr "Wird geprüft"
+
 msgid "Changes the language on screen and nothing else."
 msgstr "Ändert die Sprache auf dem Bildschirm und sonst nichts."
 
@@ -176,9 +181,6 @@ msgstr "Die beiden Eingaben stimmen nicht überein."
 
 msgid "Repeat"
 msgstr "Wiederholen"
-
-msgid "Checking"
-msgstr "Wird geprüft"
 
 msgid "This password was not accepted."
 msgstr "Dieses Passwort wurde nicht angenommen."
@@ -303,21 +305,6 @@ msgstr ""
 "\n"
 "Die Schlüssel in den Firmware-Einstellungen löschen, dann sudo sbctl enroll-keys -m -f ausführen, oder nur mit -m, falls -f fehlschlägt."
 
-msgid "No internet connection. Plug in a cable to continue."
-msgstr "Keine Internetverbindung. Ein Kabel einstecken, um fortzufahren."
-
-msgid "Arch Linux live system required. Boot from the Arch OS ISO."
-msgstr "Arch-Linux-Live-System erforderlich. Vom Arch-OS-ISO starten."
-
-msgid "Root privileges required. Log in as root and start again."
-msgstr "Root-Rechte erforderlich. Als root anmelden und erneut starten."
-
-msgid "Secure Boot enabled. Disable it in the firmware settings and start again."
-msgstr "Secure Boot aktiviert. In den Firmware-Einstellungen deaktivieren und erneut starten."
-
-msgid "UEFI required. Switch the firmware to UEFI mode and start again."
-msgstr "UEFI erforderlich. Die Firmware auf UEFI-Modus umstellen und erneut starten."
-
 msgid ""
 "Connection to {{ARCH_OS_WIFI_SSID}} failed\n"
 "\n"
@@ -381,20 +368,11 @@ msgstr "Tastatur"
 msgid "The keyboard layout for the console and the desktop. Without a matching layout, the desktop starts with US."
 msgstr "Die Tastaturbelegung für Konsole und Desktop. Ohne passende Belegung startet der Desktop mit US."
 
-msgid "Console keyboard"
-msgstr "Konsolentastatur"
-
 msgid "Time zone"
 msgstr "Zeitzone"
 
 msgid "Sets the system clock to local time."
 msgstr "Stellt die Systemuhr auf Ortszeit."
-
-msgid "Mirror country"
-msgstr "Spiegelserver-Land"
-
-msgid "The country of the package mirrors. None uses the fastest worldwide."
-msgstr "Das Land der Spiegelserver. „Ohne“ nutzt die schnellsten weltweit."
 
 msgid "Disk"
 msgstr "Datenträger"
@@ -402,8 +380,8 @@ msgstr "Datenträger"
 msgid "The target disk. All data on it is erased."
 msgstr "Der Zieldatenträger. Alle Daten darauf werden gelöscht."
 
-msgid "Storage"
-msgstr "Speicher"
+msgid "System"
+msgstr "System"
 
 msgid "Disk not found."
 msgstr "Datenträger nicht gefunden."
@@ -414,23 +392,23 @@ msgstr "Verschlüsselung"
 msgid "Encrypts the system with LUKS."
 msgstr "Verschlüsselt das System mit LUKS."
 
-msgid "Separate disk password"
-msgstr "Eigenes Datenträgerpasswort"
-
-msgid "Asks for a disk password at boot, before the login. For shared machines."
-msgstr "Fragt beim Start nach einem Datenträgerpasswort, vor der Anmeldung. Für gemeinsam genutzte Rechner."
-
-msgid "Disk password"
-msgstr "Datenträgerpasswort"
-
-msgid "Unlocks the disk at every boot. Never saved."
-msgstr "Entsperrt den Datenträger bei jedem Start. Wird nie gespeichert."
-
 msgid "Secure Boot"
 msgstr "Secure Boot"
 
 msgid "Signs kernel and boot loader with own keys. Enable Secure Boot after the installation."
 msgstr "Signiert Kernel und Bootloader mit eigenen Schlüsseln. Secure Boot nach der Installation aktivieren."
+
+msgid "Desktop environment"
+msgstr "Desktopumgebung"
+
+msgid "Installs GNOME. Without a desktop, only the console starts."
+msgstr "Installiert GNOME. Ohne Desktop startet nur die Konsole."
+
+msgid "Kernel parameters"
+msgstr "Kernel-Parameter"
+
+msgid "Additional kernel parameters, separated by spaces."
+msgstr "Zusätzliche Kernel-Parameter, durch Leerzeichen getrennt."
 
 msgid "Boot"
 msgstr "Boot"
@@ -447,26 +425,17 @@ msgstr "Bootsplash"
 msgid "Shows a logo instead of boot messages."
 msgstr "Zeigt beim Start ein Logo statt Meldungen."
 
-msgid "Kernel parameters"
-msgstr "Kernel-Parameter"
+msgid "Separate disk password"
+msgstr "Eigenes Datenträgerpasswort"
 
-msgid "Additional kernel parameters, separated by spaces."
-msgstr "Zusätzliche Kernel-Parameter, durch Leerzeichen getrennt."
+msgid "Asks for a disk password at boot, before the login. For shared machines."
+msgstr "Fragt beim Start nach einem Datenträgerpasswort, vor der Anmeldung. Für gemeinsam genutzte Rechner."
 
-msgid "32-bit support"
-msgstr "32-Bit-Unterstützung"
+msgid "Disk password"
+msgstr "Datenträgerpasswort"
 
-msgid "32-bit libraries for Steam and Wine."
-msgstr "32-Bit-Bibliotheken für Steam und Wine."
-
-msgid "System"
-msgstr "System"
-
-msgid "AUR helper"
-msgstr "AUR-Helper"
-
-msgid "Paru as AUR helper. The build takes about 15 minutes."
-msgstr "Paru als AUR-Helper. Der Bau dauert etwa 15 Minuten."
+msgid "Unlocks the disk at every boot. Never saved."
+msgstr "Entsperrt den Datenträger bei jedem Start. Wird nie gespeichert."
 
 msgid "Container engine"
 msgstr "Container-Engine"
@@ -474,11 +443,11 @@ msgstr "Container-Engine"
 msgid "Docker uses a root daemon via sudo. Podman is daemonless and accepts docker commands. Both include Compose."
 msgstr "Docker nutzt einen Root-Daemon über sudo. Podman kommt ohne Daemon aus und versteht docker-Befehle. Beide enthalten Compose."
 
-msgid "Firewall"
-msgstr "Firewall"
+msgid "Mirror country"
+msgstr "Spiegelserver-Land"
 
-msgid "Blocks incoming connections except, with GNOME, printer discovery. Networks marked home also allow SSH, ports from 1025 and file sharing. Mark one as home: nmcli connection modify <name> connection.zone home"
-msgstr "Blockiert eingehende Verbindungen außer, mit GNOME, der Druckersuche. Als Heimnetz markierte Netze erlauben zusätzlich SSH, die Ports ab 1025 und die Dateifreigabe. Als Heimnetz markieren: nmcli connection modify <name> connection.zone home"
+msgid "The country of the package mirrors. None uses the fastest worldwide."
+msgstr "Das Land der Spiegelserver. „Ohne“ nutzt die schnellsten weltweit."
 
 msgid "Text editor"
 msgstr "Texteditor"
@@ -486,23 +455,41 @@ msgstr "Texteditor"
 msgid "The default editor for sudoedit, git and systemctl edit."
 msgstr "Der Standard-Editor für sudoedit, git und systemctl edit."
 
+msgid "32-bit support"
+msgstr "32-Bit-Unterstützung"
+
+msgid "32-bit libraries for Steam and Wine."
+msgstr "32-Bit-Bibliotheken für Steam und Wine."
+
+msgid "AUR helper"
+msgstr "AUR-Helper"
+
+msgid "Paru as AUR helper. The build takes about 15 minutes."
+msgstr "Paru als AUR-Helper. Der Bau dauert etwa 15 Minuten."
+
+msgid "Firewall"
+msgstr "Firewall"
+
+msgid "Blocks incoming connections except, with GNOME, printer discovery. Networks marked home also allow SSH, ports from 1025 and file sharing. Mark one as home: nmcli connection modify <name> connection.zone home"
+msgstr "Blockiert eingehende Verbindungen außer, mit GNOME, der Druckersuche. Als Heimnetz markierte Netze erlauben zusätzlich SSH, die Ports ab 1025 und die Dateifreigabe. Als Heimnetz markieren: nmcli connection modify <name> connection.zone home"
+
 msgid "System Manager"
 msgstr "System Manager"
 
 msgid "Updates, maintains and repairs Arch Linux, in the terminal or on the desktop."
 msgstr "Aktualisiert, pflegt und repariert Arch Linux, im Terminal oder auf dem Desktop."
 
-msgid "Desktop environment"
-msgstr "Desktopumgebung"
-
-msgid "Installs GNOME. Without a desktop, only the console starts."
-msgstr "Installiert GNOME. Ohne Desktop startet nur die Konsole."
-
 msgid "Web browser"
 msgstr "Webbrowser"
 
 msgid "The default browser. Epiphany is GNOME Web. Vivaldi includes proprietary codecs."
 msgstr "Der Standard-Browser. Epiphany ist GNOME Web. Vivaldi enthält proprietäre Codecs."
+
+msgid "Flatpak"
+msgstr "Flatpak"
+
+msgid "Apps from Flathub, through GNOME Software or Bazaar. Required for Parental Controls."
+msgstr "Anwendungen von Flathub, über GNOME Software oder Bazaar. Nötig für die Kindersicherung."
 
 msgid "Terminal"
 msgstr "Terminal"
@@ -516,12 +503,6 @@ msgstr "Datensicherung"
 msgid "Scheduled backups of the home folder to a drive or server."
 msgstr "Geplante Datensicherungen des persönlichen Ordners auf ein Laufwerk oder einen Server."
 
-msgid "Flatpak"
-msgstr "Flatpak"
-
-msgid "Apps from Flathub, through GNOME Software or Bazaar. Required for Parental Controls."
-msgstr "Anwendungen von Flathub, über GNOME Software oder Bazaar. Nötig für die Kindersicherung."
-
 msgid "File sharing"
 msgstr "Dateifreigabe"
 
@@ -530,6 +511,36 @@ msgstr "Gibt den persönlichen Ordner und einen öffentlichen Ordner per SMB fre
 
 msgid "Network"
 msgstr "Netzwerk"
+
+msgid "Disk at risk"
+msgstr "Datenträger gefährdet"
+
+msgid "Open a shell"
+msgstr "Shell öffnen"
+
+msgid "Opens a shell in the system on the disk. Type exit to leave."
+msgstr "Öffnet eine Shell im System auf dem Datenträger. Mit exit verlassen."
+
+msgid "Restart"
+msgstr "Neu starten"
+
+msgid "Restarts this machine."
+msgstr "Startet den Rechner neu."
+
+msgid "Shut down"
+msgstr "Herunterfahren"
+
+msgid "Turns this machine off."
+msgstr "Schaltet den Rechner aus."
+
+msgid "Connect to Wi-Fi"
+msgstr "Mit WLAN verbinden"
+
+msgid "Connects to a Wi-Fi network."
+msgstr "Verbindet mit einem WLAN."
+
+msgid "Configuration"
+msgstr "Konfiguration"
 
 msgid "Rank the mirrors and refresh the keyring"
 msgstr "Spiegelserver sortieren und Schlüsselbund aktualisieren"
@@ -566,9 +577,6 @@ msgstr "Firewall einrichten"
 
 msgid "Set up housekeeping"
 msgstr "Systempflege einrichten"
-
-msgid "Disk at risk"
-msgstr "Datenträger gefährdet"
 
 msgid "Enable 32-bit support"
 msgstr "32-Bit-Unterstützung aktivieren"
@@ -624,35 +632,40 @@ msgstr "Secure Boot einrichten"
 msgid "Copy the answers and the log into the system"
 msgstr "Antworten und Protokoll ins System kopieren"
 
-msgid "Open a shell"
-msgstr "Shell öffnen"
+msgid "Arch Linux live system required. Boot from the Arch OS ISO."
+msgstr "Arch-Linux-Live-System erforderlich. Vom Arch-OS-ISO starten."
 
-msgid "Opens a shell in the system on the disk. Type exit to leave."
-msgstr "Öffnet eine Shell im System auf dem Datenträger. Mit exit verlassen."
+msgid "Root privileges required. Log in as root and start again."
+msgstr "Root-Rechte erforderlich. Als root anmelden und erneut starten."
 
-msgid "Restart"
-msgstr "Neu starten"
+msgid "UEFI required. Switch the firmware to UEFI mode and start again."
+msgstr "UEFI erforderlich. Die Firmware auf UEFI-Modus umstellen und erneut starten."
 
-msgid "Restarts this machine."
-msgstr "Startet den Rechner neu."
+msgid "Secure Boot enabled. Disable it in the firmware settings and start again."
+msgstr "Secure Boot aktiviert. In den Firmware-Einstellungen deaktivieren und erneut starten."
 
-msgid "Shut down"
-msgstr "Herunterfahren"
-
-msgid "Turns this machine off."
-msgstr "Schaltet den Rechner aus."
-
-msgid "Connect to Wi-Fi"
-msgstr "Mit WLAN verbinden"
-
-msgid "Connects to a Wi-Fi network."
-msgstr "Verbindet mit einem WLAN."
-
-msgid "Configuration"
-msgstr "Konfiguration"
+msgid "No internet connection. Plug in a cable to continue."
+msgstr "Keine Internetverbindung. Ein Kabel einstecken, um fortzufahren."
 
 msgid "Repair now"
 msgstr "Jetzt reparieren"
+
+msgid ""
+"Repair {{ARCH_OS_RECOVERY_DISK}}?\n"
+"\n"
+"Snapshot: {{ARCH_OS_RECOVERY_SNAPSHOT}}\n"
+"\n"
+"Rebuild the boot files: {{ARCH_OS_RECOVERY_BOOT}}\n"
+"\n"
+"A rollback saves the current system as a snapshot. /home stays unchanged."
+msgstr ""
+"{{ARCH_OS_RECOVERY_DISK}} reparieren?\n"
+"\n"
+"Snapshot: {{ARCH_OS_RECOVERY_SNAPSHOT}}\n"
+"\n"
+"Bootdateien neu erstellen: {{ARCH_OS_RECOVERY_BOOT}}\n"
+"\n"
+"Ein Rollback sichert das aktuelle System als Snapshot. /home bleibt unverändert."
 
 msgid ""
 "No internet connection\n"
@@ -689,26 +702,6 @@ msgstr ""
 "Nicht unterstützter Aufbau\n"
 "\n"
 "Die Recovery des Releases nutzen, mit dem dieses System installiert wurde."
-
-msgid ""
-"Repair {{ARCH_OS_RECOVERY_DISK}}?\n"
-"\n"
-"Snapshot: {{ARCH_OS_RECOVERY_SNAPSHOT}}\n"
-"\n"
-"Rebuild the boot files: {{ARCH_OS_RECOVERY_BOOT}}\n"
-"\n"
-"A rollback saves the current system as a snapshot. /home stays unchanged."
-msgstr ""
-"{{ARCH_OS_RECOVERY_DISK}} reparieren?\n"
-"\n"
-"Snapshot: {{ARCH_OS_RECOVERY_SNAPSHOT}}\n"
-"\n"
-"Bootdateien neu erstellen: {{ARCH_OS_RECOVERY_BOOT}}\n"
-"\n"
-"Ein Rollback sichert das aktuelle System als Snapshot. /home bleibt unverändert."
-
-msgid "Restores kernel, initramfs and boot entries. Required after a rollback, recommended if the system no longer boots."
-msgstr "Stellt Kernel, Initramfs und Booteinträge wieder her. Nötig nach einem Rollback, empfohlen, wenn das System nicht mehr startet."
 
 msgid ""
 "Kernel image missing\n"
@@ -776,6 +769,9 @@ msgstr ""
 msgid "The disk with the installation to repair."
 msgstr "Der Datenträger mit der zu reparierenden Installation."
 
+msgid "Storage"
+msgstr "Speicher"
+
 msgid "Encryption password"
 msgstr "Verschlüsselungspasswort"
 
@@ -785,26 +781,32 @@ msgstr "Entsperrt den Datenträger. Wird nie gespeichert."
 msgid "Wrong password."
 msgstr "Falsches Passwort."
 
-msgid "The keyboard layout for this session."
-msgstr "Die Tastaturbelegung für diese Sitzung."
-
 msgid "Snapshot"
 msgstr "Snapshot"
 
 msgid "Rolls the system back to the chosen snapshot. None keeps the current system."
 msgstr "Setzt das System auf den gewählten Snapshot zurück. „Ohne“ behält das aktuelle System."
 
-msgid "Unlock and mount the system"
-msgstr "System entsperren und einhängen"
-
-msgid "Roll back to a snapshot"
-msgstr "Auf einen Snapshot zurücksetzen"
-
 msgid "Rebuild the boot files"
 msgstr "Bootdateien neu erstellen"
+
+msgid "Restores kernel, initramfs and boot entries. Required after a rollback, recommended if the system no longer boots."
+msgstr "Stellt Kernel, Initramfs und Booteinträge wieder her. Nötig nach einem Rollback, empfohlen, wenn das System nicht mehr startet."
+
+msgid "Console keyboard"
+msgstr "Konsolentastatur"
+
+msgid "The keyboard layout for this session."
+msgstr "Die Tastaturbelegung für diese Sitzung."
 
 msgid "Update"
 msgstr "Aktualisieren"
 
 msgid "Checks for a Recovery update."
 msgstr "Sucht nach einem Recovery-Update."
+
+msgid "Unlock and mount the system"
+msgstr "System entsperren und einhängen"
+
+msgid "Roll back to a snapshot"
+msgstr "Auf einen Snapshot zurücksetzen"

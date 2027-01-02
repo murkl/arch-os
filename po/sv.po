@@ -138,6 +138,9 @@ msgstr "Återställa alla svar?"
 msgid "Deletes all answers and their file, then starts at the first question."
 msgstr "Tar bort alla svar och deras fil och börjar sedan om med den första frågan."
 
+msgid "Checking"
+msgstr "Kontrollerar"
+
 msgid "Changes the language on screen and nothing else."
 msgstr "Ändrar endast språket på skärmen."
 
@@ -179,9 +182,6 @@ msgstr "De två inmatningarna stämmer inte överens."
 
 msgid "Repeat"
 msgstr "Upprepa"
-
-msgid "Checking"
-msgstr "Kontrollerar"
 
 msgid "This password was not accepted."
 msgstr "Lösenordet godkändes inte."
@@ -306,21 +306,6 @@ msgstr ""
 "\n"
 "Rensa nycklarna i den fasta programvarans inställningar och kör sedan sudo sbctl enroll-keys -m -f, eller bara med -m om -f misslyckas."
 
-msgid "No internet connection. Plug in a cable to continue."
-msgstr "Ingen internetanslutning. Anslut en kabel för att fortsätta."
-
-msgid "Arch Linux live system required. Boot from the Arch OS ISO."
-msgstr "Ett livesystem med Arch Linux krävs. Starta från Arch OS-ISO-filen."
-
-msgid "Root privileges required. Log in as root and start again."
-msgstr "Root-behörighet krävs. Logga in som root och starta igen."
-
-msgid "Secure Boot enabled. Disable it in the firmware settings and start again."
-msgstr "Secure Boot är aktiverat. Inaktivera det i den fasta programvarans inställningar och starta igen."
-
-msgid "UEFI required. Switch the firmware to UEFI mode and start again."
-msgstr "UEFI krävs. Växla den fasta programvaran till UEFI-läge och starta igen."
-
 msgid ""
 "Connection to {{ARCH_OS_WIFI_SSID}} failed\n"
 "\n"
@@ -384,20 +369,11 @@ msgstr "Tangentbord"
 msgid "The keyboard layout for the console and the desktop. Without a matching layout, the desktop starts with US."
 msgstr "Tangentbordslayout för konsolen och skrivbordet. Utan en motsvarande layout startar skrivbordet med US."
 
-msgid "Console keyboard"
-msgstr "Konsoltangentbord"
-
 msgid "Time zone"
 msgstr "Tidszon"
 
 msgid "Sets the system clock to local time."
 msgstr "Ställer systemklockan efter lokal tid."
-
-msgid "Mirror country"
-msgstr "Spegelland"
-
-msgid "The country of the package mirrors. None uses the fastest worldwide."
-msgstr "Landet för paketspeglarna. Ingen väljer de snabbaste i världen."
 
 msgid "Disk"
 msgstr "Disk"
@@ -405,8 +381,8 @@ msgstr "Disk"
 msgid "The target disk. All data on it is erased."
 msgstr "Måldisken. Alla data på den raderas."
 
-msgid "Storage"
-msgstr "Lagring"
+msgid "System"
+msgstr "System"
 
 msgid "Disk not found."
 msgstr "Disken hittades inte."
@@ -417,23 +393,23 @@ msgstr "Diskkryptering"
 msgid "Encrypts the system with LUKS."
 msgstr "Krypterar systemet med LUKS."
 
-msgid "Separate disk password"
-msgstr "Separat disklösenord"
-
-msgid "Asks for a disk password at boot, before the login. For shared machines."
-msgstr "Frågar efter ett disklösenord vid systemstart, före inloggningen. För delade datorer."
-
-msgid "Disk password"
-msgstr "Disklösenord"
-
-msgid "Unlocks the disk at every boot. Never saved."
-msgstr "Låser upp disken vid varje systemstart. Sparas aldrig."
-
 msgid "Secure Boot"
 msgstr "Secure Boot"
 
 msgid "Signs kernel and boot loader with own keys. Enable Secure Boot after the installation."
 msgstr "Signerar kärnan och starthanteraren med egna nycklar. Aktivera Secure Boot efter installationen."
+
+msgid "Desktop environment"
+msgstr "Skrivbordsmiljö"
+
+msgid "Installs GNOME. Without a desktop, only the console starts."
+msgstr "Installerar GNOME. Utan skrivbord startar bara konsolen."
+
+msgid "Kernel parameters"
+msgstr "Kärnparametrar"
+
+msgid "Additional kernel parameters, separated by spaces."
+msgstr "Ytterligare kärnparametrar, avgränsade med blanksteg."
 
 msgid "Boot"
 msgstr "Systemstart"
@@ -450,26 +426,17 @@ msgstr "Startskärm"
 msgid "Shows a logo instead of boot messages."
 msgstr "Visar en logotyp i stället för startmeddelanden."
 
-msgid "Kernel parameters"
-msgstr "Kärnparametrar"
+msgid "Separate disk password"
+msgstr "Separat disklösenord"
 
-msgid "Additional kernel parameters, separated by spaces."
-msgstr "Ytterligare kärnparametrar, avgränsade med blanksteg."
+msgid "Asks for a disk password at boot, before the login. For shared machines."
+msgstr "Frågar efter ett disklösenord vid systemstart, före inloggningen. För delade datorer."
 
-msgid "32-bit support"
-msgstr "32-bitarsstöd"
+msgid "Disk password"
+msgstr "Disklösenord"
 
-msgid "32-bit libraries for Steam and Wine."
-msgstr "32-bitarsbibliotek för Steam och Wine."
-
-msgid "System"
-msgstr "System"
-
-msgid "AUR helper"
-msgstr "AUR-hjälpprogram"
-
-msgid "Paru as AUR helper. The build takes about 15 minutes."
-msgstr "Paru som AUR-hjälpprogram. Bygget tar ungefär 15 minuter."
+msgid "Unlocks the disk at every boot. Never saved."
+msgstr "Låser upp disken vid varje systemstart. Sparas aldrig."
 
 msgid "Container engine"
 msgstr "Behållarmotor"
@@ -477,11 +444,11 @@ msgstr "Behållarmotor"
 msgid "Docker uses a root daemon via sudo. Podman is daemonless and accepts docker commands. Both include Compose."
 msgstr "Docker använder en root-demon via sudo. Podman saknar demon och accepterar Docker-kommandon. Båda inkluderar Compose."
 
-msgid "Firewall"
-msgstr "Brandvägg"
+msgid "Mirror country"
+msgstr "Spegelland"
 
-msgid "Blocks incoming connections except, with GNOME, printer discovery. Networks marked home also allow SSH, ports from 1025 and file sharing. Mark one as home: nmcli connection modify <name> connection.zone home"
-msgstr "Blockerar inkommande anslutningar utom, med GNOME, sökning efter skrivare. Nätverk märkta som hem tillåter även SSH, portar från 1025 och fildelning. Märk ett som hem: nmcli connection modify <name> connection.zone home"
+msgid "The country of the package mirrors. None uses the fastest worldwide."
+msgstr "Landet för paketspeglarna. Ingen väljer de snabbaste i världen."
 
 msgid "Text editor"
 msgstr "Textredigerare"
@@ -489,23 +456,41 @@ msgstr "Textredigerare"
 msgid "The default editor for sudoedit, git and systemctl edit."
 msgstr "Standardredigeraren för sudoedit, git och systemctl edit."
 
+msgid "32-bit support"
+msgstr "32-bitarsstöd"
+
+msgid "32-bit libraries for Steam and Wine."
+msgstr "32-bitarsbibliotek för Steam och Wine."
+
+msgid "AUR helper"
+msgstr "AUR-hjälpprogram"
+
+msgid "Paru as AUR helper. The build takes about 15 minutes."
+msgstr "Paru som AUR-hjälpprogram. Bygget tar ungefär 15 minuter."
+
+msgid "Firewall"
+msgstr "Brandvägg"
+
+msgid "Blocks incoming connections except, with GNOME, printer discovery. Networks marked home also allow SSH, ports from 1025 and file sharing. Mark one as home: nmcli connection modify <name> connection.zone home"
+msgstr "Blockerar inkommande anslutningar utom, med GNOME, sökning efter skrivare. Nätverk märkta som hem tillåter även SSH, portar från 1025 och fildelning. Märk ett som hem: nmcli connection modify <name> connection.zone home"
+
 msgid "System Manager"
 msgstr "System Manager"
 
 msgid "Updates, maintains and repairs Arch Linux, in the terminal or on the desktop."
 msgstr "Uppdaterar, underhåller och reparerar Arch Linux i terminalen eller på skrivbordet."
 
-msgid "Desktop environment"
-msgstr "Skrivbordsmiljö"
-
-msgid "Installs GNOME. Without a desktop, only the console starts."
-msgstr "Installerar GNOME. Utan skrivbord startar bara konsolen."
-
 msgid "Web browser"
 msgstr "Webbläsare"
 
 msgid "The default browser. Epiphany is GNOME Web. Vivaldi includes proprietary codecs."
 msgstr "Standardwebbläsaren. Epiphany är GNOME Web. Vivaldi innehåller proprietära kodekar."
+
+msgid "Flatpak"
+msgstr "Flatpak"
+
+msgid "Apps from Flathub, through GNOME Software or Bazaar. Required for Parental Controls."
+msgstr "Appar från Flathub, via GNOME Software eller Bazaar. Krävs för Föräldrakontroller."
 
 msgid "Terminal"
 msgstr "Terminal"
@@ -519,12 +504,6 @@ msgstr "Säkerhetskopiering"
 msgid "Scheduled backups of the home folder to a drive or server."
 msgstr "Schemalagda säkerhetskopior av hemkatalogen till en enhet eller server."
 
-msgid "Flatpak"
-msgstr "Flatpak"
-
-msgid "Apps from Flathub, through GNOME Software or Bazaar. Required for Parental Controls."
-msgstr "Appar från Flathub, via GNOME Software eller Bazaar. Krävs för Föräldrakontroller."
-
 msgid "File sharing"
 msgstr "Fildelning"
 
@@ -533,6 +512,36 @@ msgstr "Delar hemkatalogen och en offentlig mapp via SMB på hemnätverk eller, 
 
 msgid "Network"
 msgstr "Nätverk"
+
+msgid "Disk at risk"
+msgstr "Disken är i fara"
+
+msgid "Open a shell"
+msgstr "Öppna ett skal"
+
+msgid "Opens a shell in the system on the disk. Type exit to leave."
+msgstr "Öppnar ett skal i systemet på disken. Skriv exit för att lämna det."
+
+msgid "Restart"
+msgstr "Starta om"
+
+msgid "Restarts this machine."
+msgstr "Startar om datorn."
+
+msgid "Shut down"
+msgstr "Stäng av"
+
+msgid "Turns this machine off."
+msgstr "Stänger av datorn."
+
+msgid "Connect to Wi-Fi"
+msgstr "Anslut till Wi-Fi"
+
+msgid "Connects to a Wi-Fi network."
+msgstr "Ansluter till ett Wi-Fi-nätverk."
+
+msgid "Configuration"
+msgstr "Konfiguration"
 
 msgid "Rank the mirrors and refresh the keyring"
 msgstr "Rangordna speglarna och uppdatera nyckelringen"
@@ -569,9 +578,6 @@ msgstr "Konfigurera brandväggen"
 
 msgid "Set up housekeeping"
 msgstr "Konfigurera underhållet"
-
-msgid "Disk at risk"
-msgstr "Disken är i fara"
 
 msgid "Enable 32-bit support"
 msgstr "Aktivera 32-bitarsstöd"
@@ -627,35 +633,40 @@ msgstr "Konfigurera Secure Boot"
 msgid "Copy the answers and the log into the system"
 msgstr "Kopiera svaren och loggen till systemet"
 
-msgid "Open a shell"
-msgstr "Öppna ett skal"
+msgid "Arch Linux live system required. Boot from the Arch OS ISO."
+msgstr "Ett livesystem med Arch Linux krävs. Starta från Arch OS-ISO-filen."
 
-msgid "Opens a shell in the system on the disk. Type exit to leave."
-msgstr "Öppnar ett skal i systemet på disken. Skriv exit för att lämna det."
+msgid "Root privileges required. Log in as root and start again."
+msgstr "Root-behörighet krävs. Logga in som root och starta igen."
 
-msgid "Restart"
-msgstr "Starta om"
+msgid "UEFI required. Switch the firmware to UEFI mode and start again."
+msgstr "UEFI krävs. Växla den fasta programvaran till UEFI-läge och starta igen."
 
-msgid "Restarts this machine."
-msgstr "Startar om datorn."
+msgid "Secure Boot enabled. Disable it in the firmware settings and start again."
+msgstr "Secure Boot är aktiverat. Inaktivera det i den fasta programvarans inställningar och starta igen."
 
-msgid "Shut down"
-msgstr "Stäng av"
-
-msgid "Turns this machine off."
-msgstr "Stänger av datorn."
-
-msgid "Connect to Wi-Fi"
-msgstr "Anslut till Wi-Fi"
-
-msgid "Connects to a Wi-Fi network."
-msgstr "Ansluter till ett Wi-Fi-nätverk."
-
-msgid "Configuration"
-msgstr "Konfiguration"
+msgid "No internet connection. Plug in a cable to continue."
+msgstr "Ingen internetanslutning. Anslut en kabel för att fortsätta."
 
 msgid "Repair now"
 msgstr "Reparera nu"
+
+msgid ""
+"Repair {{ARCH_OS_RECOVERY_DISK}}?\n"
+"\n"
+"Snapshot: {{ARCH_OS_RECOVERY_SNAPSHOT}}\n"
+"\n"
+"Rebuild the boot files: {{ARCH_OS_RECOVERY_BOOT}}\n"
+"\n"
+"A rollback saves the current system as a snapshot. /home stays unchanged."
+msgstr ""
+"Reparera {{ARCH_OS_RECOVERY_DISK}}?\n"
+"\n"
+"Ögonblicksbild: {{ARCH_OS_RECOVERY_SNAPSHOT}}\n"
+"\n"
+"Bygg om startfilerna: {{ARCH_OS_RECOVERY_BOOT}}\n"
+"\n"
+"En återgång sparar det aktuella systemet som en ögonblicksbild. /home förblir oförändrad."
 
 msgid ""
 "No internet connection\n"
@@ -692,26 +703,6 @@ msgstr ""
 "Layouten stöds inte\n"
 "\n"
 "Använd Recovery från den version som systemet installerades med."
-
-msgid ""
-"Repair {{ARCH_OS_RECOVERY_DISK}}?\n"
-"\n"
-"Snapshot: {{ARCH_OS_RECOVERY_SNAPSHOT}}\n"
-"\n"
-"Rebuild the boot files: {{ARCH_OS_RECOVERY_BOOT}}\n"
-"\n"
-"A rollback saves the current system as a snapshot. /home stays unchanged."
-msgstr ""
-"Reparera {{ARCH_OS_RECOVERY_DISK}}?\n"
-"\n"
-"Ögonblicksbild: {{ARCH_OS_RECOVERY_SNAPSHOT}}\n"
-"\n"
-"Bygg om startfilerna: {{ARCH_OS_RECOVERY_BOOT}}\n"
-"\n"
-"En återgång sparar det aktuella systemet som en ögonblicksbild. /home förblir oförändrad."
-
-msgid "Restores kernel, initramfs and boot entries. Required after a rollback, recommended if the system no longer boots."
-msgstr "Återställer kärnan, initramfs och startposter. Krävs efter en återgång, rekommenderas om systemet inte längre startar."
 
 msgid ""
 "Kernel image missing\n"
@@ -779,6 +770,9 @@ msgstr ""
 msgid "The disk with the installation to repair."
 msgstr "Disken med installationen som ska repareras."
 
+msgid "Storage"
+msgstr "Lagring"
+
 msgid "Encryption password"
 msgstr "Krypteringslösenord"
 
@@ -788,26 +782,32 @@ msgstr "Låser upp disken. Sparas aldrig."
 msgid "Wrong password."
 msgstr "Fel lösenord."
 
-msgid "The keyboard layout for this session."
-msgstr "Tangentbordslayout för den här sessionen."
-
 msgid "Snapshot"
 msgstr "Ögonblicksbild"
 
 msgid "Rolls the system back to the chosen snapshot. None keeps the current system."
 msgstr "Återställer systemet till den valda ögonblicksbilden. ”Ingen” behåller det aktuella systemet."
 
-msgid "Unlock and mount the system"
-msgstr "Lås upp och montera systemet"
-
-msgid "Roll back to a snapshot"
-msgstr "Återgå till en ögonblicksbild"
-
 msgid "Rebuild the boot files"
 msgstr "Bygg om startfilerna"
+
+msgid "Restores kernel, initramfs and boot entries. Required after a rollback, recommended if the system no longer boots."
+msgstr "Återställer kärnan, initramfs och startposter. Krävs efter en återgång, rekommenderas om systemet inte längre startar."
+
+msgid "Console keyboard"
+msgstr "Konsoltangentbord"
+
+msgid "The keyboard layout for this session."
+msgstr "Tangentbordslayout för den här sessionen."
 
 msgid "Update"
 msgstr "Uppdatera"
 
 msgid "Checks for a Recovery update."
 msgstr "Söker efter en Recovery-uppdatering."
+
+msgid "Unlock and mount the system"
+msgstr "Lås upp och montera systemet"
+
+msgid "Roll back to a snapshot"
+msgstr "Återgå till en ögonblicksbild"
