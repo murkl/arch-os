@@ -353,7 +353,7 @@ tasks:
         Secure Boot keys not enrolled
 
         Clear the keys in the firmware settings, then run sudo sbctl
-        enroll-keys -m -f.
+        enroll-keys -m -f, or with -m alone if -f fails.
 
 report: Arch OS installed
 

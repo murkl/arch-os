@@ -245,6 +245,22 @@ for name in "${hidden[@]}"; do
     } >"${applications}/${name}.desktop"
 done
 
+# ----------------------------------------------------------------------------
+
+# Show Ptyxis as Terminal, its GenericName holds the word in every language. The
+# icon is the one of GNOME Console (gnome-console 51.0, GPL-3.0-or-later).
+if [ "$ARCH_OS_TERMINAL" = "ptyxis" ]; then
+    ptyxis="org.gnome.Ptyxis.desktop"
+    {
+        echo "# Written by Arch OS. Masks the package's entry of the same name."
+        sed -e '1,/^\[Desktop Action/{' -e '/^Name[=[]/d; s/^GenericName/Name/' \
+            -e 's/^Icon=.*/Icon=arch-os-terminal/' -e '}' \
+            "${MNT}/usr/share/applications/${ptyxis}"
+    } >"${applications}/${ptyxis}"
+    install -D -m 644 "$(installer_data)/system/arch-os-terminal.svg" \
+        "${MNT}/usr/local/share/icons/hicolor/scalable/apps/arch-os-terminal.svg"
+fi
+
 # ////////////////////////////////////////////////////////////////////////////
 # SETTINGS
 # ////////////////////////////////////////////////////////////////////////////
@@ -299,11 +315,16 @@ esac
 favorites+=(org.gnome.Settings.desktop)
 favorite_apps="$(printf "'%s', " "${favorites[@]}")"
 
-# Set favorites, theming, input sources, file chooser & keybindings
+# Set favorites, app folders, theming, input sources, file chooser & keybindings.
+# GNOME fills its own folders only where none is set, an empty one stays hidden
+# (gnome-shell 51, appDisplay.js).
 {
     echo "# Written by Arch OS."
     echo "[org/gnome/shell]"
     echo "favorite-apps=[${favorite_apps%, }]"
+    echo
+    echo "[org/gnome/desktop/app-folders]"
+    echo "folder-children=['System']"
     echo
     echo "[org/gnome/desktop/interface]"
     echo "gtk-theme='adw-gtk3'"
