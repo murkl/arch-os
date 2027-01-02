@@ -247,22 +247,18 @@ done
 
 # ----------------------------------------------------------------------------
 
-# Show Ptyxis as Terminal, its GenericName holds the word in every language
+# Show Ptyxis as Terminal, its GenericName holds the word in every language. The
+# icon is the one of GNOME Console (gnome-console 51.0, GPL-3.0-or-later).
 if [ "$ARCH_OS_TERMINAL" = "ptyxis" ]; then
     ptyxis="org.gnome.Ptyxis.desktop"
     {
         echo "# Written by Arch OS. Masks the package's entry of the same name."
         sed -e '1,/^\[Desktop Action/{' -e '/^Name[=[]/d; s/^GenericName/Name/' \
-            -e 's/^Icon=.*/Icon=org.gnome.Console/' -e '}' \
+            -e 's/^Icon=.*/Icon=arch-os-terminal/' -e '}' \
             "${MNT}/usr/share/applications/${ptyxis}"
     } >"${applications}/${ptyxis}"
-
-    # Add icon of GNOME Console (from its package, downloaded only)
-    icon="share/icons/hicolor/scalable/apps/org.gnome.Console.svg"
-    chroot_pacman_install -w -dd gnome-console
-    mkdir -p "${MNT}/usr/local/${icon%/*}"
-    bsdtar -xOf "$MNT"/var/cache/pacman/pkg/gnome-console-[0-9]*.pkg.tar.zst "usr/${icon}" \
-        >"${MNT}/usr/local/${icon}"
+    install -D -m 644 "$(installer_data)/system/arch-os-terminal.svg" \
+        "${MNT}/usr/local/share/icons/hicolor/scalable/apps/arch-os-terminal.svg"
 fi
 
 # ////////////////////////////////////////////////////////////////////////////
